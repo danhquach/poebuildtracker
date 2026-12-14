@@ -18,7 +18,7 @@ export function gemFamily(id: string): { family: string; tier: 1 | 2 | 3 } {
 /** Display name from the bundled PoB table, else the id de-camelled (`SkillGemFrostBomb` → "Frost Bomb"). */
 export function gemName(id: string): string {
   const n = normGemId(id);
-  const known = NAMES[n];
+  const known = Object.hasOwn(NAMES, n) ? NAMES[n] : undefined;
   if (known) return known;
   return n
     .replace(/^(SkillGem|SupportGem)/, '')

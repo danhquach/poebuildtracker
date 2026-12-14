@@ -29,7 +29,7 @@ function gemRef(g: RawGem): GemRef {
 function slotName(s: RawSlot): string {
   if (s.inventory_id === 'Flask1') return `Flask ${(s.slot_x ?? 0) + 1}`;
   if (s.inventory_id === 'Charm1') return `Charm ${(s.slot_x ?? 0) + 1}`;
-  return SLOT_MAP[s.inventory_id] ?? s.inventory_id;
+  return Object.hasOwn(SLOT_MAP, s.inventory_id) ? SLOT_MAP[s.inventory_id]! : s.inventory_id;
 }
 
 function gearSlot(s: RawSlot): GuideSlot {

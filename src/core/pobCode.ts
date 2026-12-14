@@ -62,7 +62,7 @@ export function parseItemText(text: string): CharItem | undefined {
       const v = /\{variant:([\d,]+)\}/.exec(l)?.[1];
       return !v || selected === undefined || v.split(',').includes(selected);
     })
-    .map((l) => l.replace(/\{[^}]*\}/g, '').trim())
+    .map((l) => l.replace(/\{[^{}]*\}/g, '').trim())
     .filter((l) => l && !FLAG_LINES.has(l));
   return { rarity, name, base, mods };
 }
@@ -86,7 +86,8 @@ export function parseCharacter(xml: string, takenAt: string): CharacterSnapshot 
     if (parsed) byId.set(String(it.id), parsed);
   }
   const slotNodes: Node[] = pick(itemsNode.ItemSet, itemsNode.activeItemSet)?.Slot ?? itemsNode.Slot ?? [];
-  const items: Record<string, CharItem> = {};
+  // Slot names come from the pasted code: a null-prototype map stops `__proto__` from swapping the prototype.
+  const items: Record<string, CharItem> = Object.create(null);
   for (const s of slotNodes) {
     const item = byId.get(String(s.itemId));
     if (String(s.itemId) !== '0' && item) items[String(s.name)] = item;

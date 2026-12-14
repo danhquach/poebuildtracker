@@ -51,12 +51,13 @@ export function compareGems(stage: Stage, snap: CharacterSnapshot): GemResult[] 
 
 /** Numbers become `#`, the sign stays: "+6% to Cold Resistance" → "+#% to Cold Resistance". */
 export function normMod(s: string): string {
-  return s.replace(/\{[^}]*\}/g, '').replace(/\d+(\.\d+)?/g, '#').trim();
+  // `[^{}]`, not `[^}]`: a long run of `{` with no `}` would otherwise take quadratic time.
+  return s.replace(/\{[^{}]*\}/g, '').replace(/\d+(\.\d+)?/g, '#').trim();
 }
 
 export function compareGear(stage: Stage, snap: CharacterSnapshot): GearResult[] {
   const rows = stage.gear.map((want) => {
-    const item = snap.items[want.slot];
+    const item = Object.hasOwn(snap.items, want.slot) ? snap.items[want.slot] : undefined;
     const upcoming = gated(want, snap.level) ? want.levelMin : undefined;
     let baseMatch = false;
     let pct = 0;
