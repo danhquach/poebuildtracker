@@ -1,0 +1,722 @@
+2026/05/30 18:56:42 ***** LOG FILE OPENING *****
+2026/05/30 18:56:48 1328685953 7fbd1225 [INFO Client 15008] [SCENE] Set Source [(unknown)]
+2026/05/30 19:03:10 1329067937 7fbd1225 [INFO Client 15008] [SCENE] Set Source [(null)]
+2026/05/30 19:03:10 1329068171 2caa233f [DEBUG Client 15008] Generating level 1 area "G1_1" with seed 1435595691
+2026/05/30 19:03:11 1329068765 7fbd1225 [INFO Client 15008] [SCENE] Set Source [The Riverbank]
+2026/05/30 19:04:31 1329149390 7fbd1225 [INFO Client 15008] [SCENE] Set Source [Act 1]
+2026/05/30 19:04:34 1329151546 7fbd1225 [INFO Client 15008] [SCENE] Set Source [(null)]
+2026/05/30 19:04:34 1329151546 7fbd1225 [INFO Client 15008] [SCENE] Set Source [The Riverbank]
+2026/05/30 19:04:39 1329156609 7fbd1225 [INFO Client 15008] [SCENE] Set Source [(unknown)]
+2026/05/30 19:04:43 1329160953 7fbd1225 [INFO Client 15008] [SCENE] Set Source [The Riverbank]
+2026/05/30 19:11:55 1329593468 3ef23347 [INFO Client 15008] : CharC (Witch) is now level 2
+2026/05/30 19:12:21 1329618937 f4ab5af9 [INFO Client 15008] Successfully allocated passive skill id: spells18, name: Spell Damage
+2026/05/30 19:15:01 1329778875 2caa233f [DEBUG Client 15008] Generating level 15 area "G1_town" with seed 1
+2026/05/30 19:15:02 1329779796 7fbd1225 [INFO Client 15008] [SCENE] Set Source [(null)]
+2026/05/30 19:15:02 1329779796 7fbd1225 [INFO Client 15008] [SCENE] Set Source [Clearfell Encampment]
+2026/05/30 19:20:05 1330082703 7fbd1225 [INFO Client 15008] [SCENE] Set Source [(unknown)]
+2026/05/30 19:20:06 1330084000 7fbd1225 [INFO Client 15008] [SCENE] Set Source [Clearfell Encampment]
+2026/05/30 19:21:04 1330142359 2caa233f [DEBUG Client 15008] Generating level 2 area "G1_2" with seed 1702535821
+2026/05/30 19:21:05 1330143015 7fbd1225 [INFO Client 15008] [SCENE] Set Source [(null)]
+2026/05/30 19:21:05 1330143031 7fbd1225 [INFO Client 15008] [SCENE] Set Source [Clearfell]
+2026/05/31 00:37:50 ***** LOG FILE OPENING *****
+2026/05/31 00:37:56 1349153656 7fbd1225 [INFO Client 4156] [SCENE] Set Source [(unknown)]
+2026/05/31 00:38:10 1349168390 7fbd1225 [INFO Client 4156] [SCENE] Set Source [(null)]
+2026/05/31 00:38:11 1349168609 2caa233f [DEBUG Client 4156] Generating level 2 area "G1_2" with seed 1702535821
+2026/05/31 00:38:11 1349169359 7fbd1225 [INFO Client 4156] [SCENE] Set Source [Clearfell]
+2026/05/31 00:42:07 1349404890 3ef23347 [INFO Client 4156] : CharC (Witch) is now level 3
+2026/05/31 00:44:44 1349562187 f4ab5af9 [INFO Client 4156] Successfully allocated passive skill id: spells15, name: Spell Damage
+2026/05/31 00:46:26 1349664078 2caa233f [DEBUG Client 4156] Generating level 15 area "G1_town" with seed 1
+2026/05/31 00:46:27 1349664531 7fbd1225 [INFO Client 4156] [SCENE] Set Source [(null)]
+2026/05/31 00:46:27 1349664546 7fbd1225 [INFO Client 4156] [SCENE] Set Source [Clearfell Encampment]
+2026/05/31 00:52:05 1350003078 2caa233f [DEBUG Client 4156] Generating level 2 area "G1_2" with seed 1702535821
+2026/05/31 00:52:05 1350003437 7fbd1225 [INFO Client 4156] [SCENE] Set Source [(null)]
+2026/05/31 00:52:05 1350003437 7fbd1225 [INFO Client 4156] [SCENE] Set Source [Clearfell]
+2026/05/31 00:52:29 1350027250 2caa233f [DEBUG Client 4156] Generating level 3 area "G1_3" with seed 3351828536
+2026/05/31 00:52:30 1350027515 7fbd1225 [INFO Client 4156] [SCENE] Set Source [(null)]
+2026/05/31 00:52:30 1350027531 7fbd1225 [INFO Client 4156] [SCENE] Set Source [Mud Burrow]
+2026/05/31 00:54:07 1350124609 3ef23347 [INFO Client 4156] : CharC (Witch) is now level 4
+2026/05/31 00:54:41 1350158937 7fbd1225 [INFO Client 4156] [SCENE] Set Source [Act 1]
+2026/05/31 00:54:42 1350159968 7fbd1225 [INFO Client 4156] [SCENE] Set Source [(null)]
+2026/05/31 00:54:42 1350159984 7fbd1225 [INFO Client 4156] [SCENE] Set Source [Mud Burrow]
+2026/05/31 00:55:15 1350192609 f4ab5af9 [INFO Client 4156] Successfully allocated passive skill id: spell_criticals2__, name: Spell Damage
+2026/05/31 00:57:39 1350336765 2caa233f [DEBUG Client 4156] Generating level 3 area "G1_3" with seed 3351828536
+2026/05/31 00:57:39 1350336859 7fbd1225 [INFO Client 4156] [SCENE] Set Source [(null)]
+2026/05/31 00:57:39 1350336859 7fbd1225 [INFO Client 4156] [SCENE] Set Source [Mud Burrow]
+2026/05/31 00:57:47 1350345031 7fbd1225 [INFO Client 4156] [SCENE] Set Source [(unknown)]
+2026/05/31 00:57:49 1350346484 7fbd1225 [INFO Client 4156] [SCENE] Set Source [Mud Burrow]
+2026/05/31 01:03:32 1350690093 2caa233f [DEBUG Client 4156] Generating level 15 area "G1_town" with seed 1
+2026/05/31 01:03:33 1350690625 7fbd1225 [INFO Client 4156] [SCENE] Set Source [(null)]
+2026/05/31 01:03:33 1350690625 7fbd1225 [INFO Client 4156] [SCENE] Set Source [Clearfell Encampment]
+2026/05/31 01:07:01 1350898562 7fbd1225 [INFO Client 4156] [SCENE] Set Source [Act 1]
+2026/05/31 01:07:29 1350927406 2caa233f [DEBUG Client 4156] Generating level 2 area "G1_2" with seed 1702535821
+2026/05/31 01:07:30 1350927875 7fbd1225 [INFO Client 4156] [SCENE] Set Source [(null)]
+2026/05/31 01:07:30 1350927875 7fbd1225 [INFO Client 4156] [SCENE] Set Source [Clearfell]
+2026/05/31 01:08:58 1351015859 2caa233f [DEBUG Client 4156] Generating level 4 area "G1_4" with seed 2245740424
+2026/05/31 01:08:58 1351016421 7fbd1225 [INFO Client 4156] [SCENE] Set Source [(null)]
+2026/05/31 01:08:58 1351016437 7fbd1225 [INFO Client 4156] [SCENE] Set Source [The Grelwood]
+2026/05/31 01:09:05 1351022859 7fbd1225 [INFO Client 4156] [SCENE] Set Source [Act 1]
+2026/05/31 01:09:22 1351040000 7fbd1225 [INFO Client 4156] [SCENE] Set Source [(null)]
+2026/05/31 01:09:22 1351040000 7fbd1225 [INFO Client 4156] [SCENE] Set Source [The Grelwood]
+2026/05/31 01:10:56 1351134343 3ef23347 [INFO Client 4156] : CharC (Witch) is now level 5
+2026/05/31 01:11:21 1351158953 f4ab5af9 [INFO Client 4156] Successfully allocated passive skill id: mana25, name: Mana Regeneration
+2026/05/31 01:15:50 1351427671 2caa233f [DEBUG Client 4156] Generating level 6 area "G1_6" with seed 2939946984
+2026/05/31 01:15:50 1351428265 7fbd1225 [INFO Client 4156] [SCENE] Set Source [(null)]
+2026/05/31 01:15:50 1351428281 7fbd1225 [INFO Client 4156] [SCENE] Set Source [The Grim Tangle]
+2026/05/31 01:16:13 1351451000 2caa233f [DEBUG Client 4156] Generating level 4 area "G1_4" with seed 2245740424
+2026/05/31 01:16:13 1351451312 7fbd1225 [INFO Client 4156] [SCENE] Set Source [(null)]
+2026/05/31 01:16:13 1351451328 7fbd1225 [INFO Client 4156] [SCENE] Set Source [The Grelwood]
+2026/05/31 01:21:54 1351791781 7fbd1225 [INFO Client 4156] [SCENE] Set Source [Act 1]
+2026/05/31 01:21:55 1351793390 2caa233f [DEBUG Client 4156] Generating level 15 area "G1_town" with seed 1
+2026/05/31 01:21:56 1351793703 7fbd1225 [INFO Client 4156] [SCENE] Set Source [(null)]
+2026/05/31 01:21:56 1351793703 7fbd1225 [INFO Client 4156] [SCENE] Set Source [Clearfell Encampment]
+2026/12/11 12:45:12 ***** LOG FILE OPENING *****
+2026/12/11 12:45:21 2216968 775ae813 [INFO Client 1896] [SCENE] Set Source [(unknown)]
+2026/12/11 14:41:19 ***** LOG FILE OPENING *****
+2026/12/11 14:41:26 9182312 775ae813 [INFO Client 20108] [SCENE] Set Source [(unknown)]
+2026/12/11 14:54:23 9959328 775ae813 [INFO Client 20108] [SCENE] Set Source [(null)]
+2026/12/11 14:54:23 9959500 2caa05ff [DEBUG Client 20108] Generating level 1 area "G1_1" with seed 736619172
+2026/12/11 14:54:24 9960031 775ae813 [INFO Client 20108] [SCENE] Set Source [The Riverbank]
+2026/12/11 15:01:13 10368984 3ef23181 [INFO Client 20108] : CharB (Druid) is now level 2
+2026/12/11 15:01:57 10413156 f4ab5b1d [INFO Client 20108] Successfully allocated passive skill id: placeholder2, name: Spell and Attack Damage
+2026/12/11 15:02:04 10420156 2caa05ff [DEBUG Client 20108] Generating level 15 area "G1_town" with seed 1
+2026/12/11 15:02:04 10420562 775ae813 [INFO Client 20108] [SCENE] Set Source [(null)]
+2026/12/11 15:02:04 10420562 775ae813 [INFO Client 20108] [SCENE] Set Source [Clearfell Encampment]
+2026/12/11 15:10:55 10950859 2caa05ff [DEBUG Client 20108] Generating level 2 area "G1_2" with seed 2139760503
+2026/12/11 15:10:55 10951375 775ae813 [INFO Client 20108] [SCENE] Set Source [(null)]
+2026/12/11 15:10:55 10951390 775ae813 [INFO Client 20108] [SCENE] Set Source [Clearfell]
+2026/12/11 15:14:50 11186046 775ae813 [INFO Client 20108] [SCENE] Set Source [Act 1]
+2026/12/11 15:14:57 11192843 775ae813 [INFO Client 20108] [SCENE] Set Source [(null)]
+2026/12/11 15:14:57 11192843 775ae813 [INFO Client 20108] [SCENE] Set Source [Clearfell]
+2026/12/11 15:18:45 11421796 3ef23181 [INFO Client 20108] : CharB (Druid) is now level 3
+2026/12/11 15:19:27 11463484 f4ab5b1d [INFO Client 20108] Successfully allocated passive skill id: area_attacks5_, name: Attack Area
+2026/12/11 15:30:44 12140671 2caa05ff [DEBUG Client 20108] Generating level 3 area "G1_3" with seed 1061306616
+2026/12/11 15:30:45 12140843 775ae813 [INFO Client 20108] [SCENE] Set Source [(null)]
+2026/12/11 15:30:45 12140843 775ae813 [INFO Client 20108] [SCENE] Set Source [Mud Burrow]
+2026/12/11 15:35:34 12430750 3ef23181 [INFO Client 20108] : CharB (Druid) is now level 4
+2026/12/11 15:39:50 12686343 2caa05ff [DEBUG Client 20108] Generating level 15 area "G1_town" with seed 1
+2026/12/11 15:39:50 12686484 775ae813 [INFO Client 20108] [SCENE] Set Source [(null)]
+2026/12/11 15:39:50 12686484 775ae813 [INFO Client 20108] [SCENE] Set Source [Clearfell Encampment]
+2026/12/11 15:39:59 12695109 f4ab5b1d [INFO Client 20108] Successfully allocated passive skill id: melee2, name: Melee Damage
+2026/12/11 15:41:34 12790703 775ae813 [INFO Client 20108] [SCENE] Set Source [Act 1]
+2026/12/11 15:41:50 12805968 775ae813 [INFO Client 20108] [SCENE] Set Source [(null)]
+2026/12/11 15:41:50 12805968 775ae813 [INFO Client 20108] [SCENE] Set Source [Clearfell Encampment]
+2026/12/11 15:44:24 12960453 775ae813 [INFO Client 20108] [SCENE] Set Source [Act 1]
+2026/12/11 15:44:34 12970578 2caa05ff [DEBUG Client 20108] Generating level 5 area "Conquerors_ForestCamp" with seed 4006833091
+2026/12/11 15:44:35 12971437 775ae813 [INFO Client 20108] [SCENE] Set Source [(null)]
+2026/12/11 15:44:35 12971437 775ae813 [INFO Client 20108] [SCENE] Set Source [Forest Outpost]
+2026/12/11 15:49:31 13266906 2caa05ff [DEBUG Client 20108] Generating level 15 area "G1_town" with seed 1
+2026/12/11 15:49:31 13266984 775ae813 [INFO Client 20108] [SCENE] Set Source [(null)]
+2026/12/11 15:49:31 13266984 775ae813 [INFO Client 20108] [SCENE] Set Source [Clearfell Encampment]
+2026/12/11 15:50:08 13304031 775ae813 [INFO Client 20108] [SCENE] Set Source [Act 1]
+2026/12/11 15:50:25 13320875 775ae813 [INFO Client 20108] [SCENE] Set Source [(null)]
+2026/12/11 15:50:25 13320875 775ae813 [INFO Client 20108] [SCENE] Set Source [Clearfell Encampment]
+2026/12/11 15:50:29 13325718 775ae813 [INFO Client 20108] [SCENE] Set Source [Act 1]
+2026/12/11 15:50:35 13331671 775ae813 [INFO Client 20108] [SCENE] Set Source [(null)]
+2026/12/11 15:50:35 13331671 775ae813 [INFO Client 20108] [SCENE] Set Source [Clearfell Encampment]
+2026/12/11 16:06:01 14257671 775ae813 [INFO Client 20108] [SCENE] Set Source [Act 1]
+2026/12/11 16:06:28 14284312 2caa05ff [DEBUG Client 20108] Generating level 2 area "G1_2" with seed 1409763768
+2026/12/11 16:06:28 14284640 775ae813 [INFO Client 20108] [SCENE] Set Source [(null)]
+2026/12/11 16:06:28 14284640 775ae813 [INFO Client 20108] [SCENE] Set Source [Clearfell]
+2026/12/11 16:07:52 14368281 2caa05ff [DEBUG Client 20108] Generating level 4 area "G1_4" with seed 1465721250
+2026/12/11 16:07:53 14368890 775ae813 [INFO Client 20108] [SCENE] Set Source [(null)]
+2026/12/11 16:07:53 14368890 775ae813 [INFO Client 20108] [SCENE] Set Source [The Grelwood]
+2026/12/11 16:10:28 14524640 775ae813 [INFO Client 20108] [SCENE] Set Source [Act 1]
+2026/12/11 16:10:35 14530953 2caa05ff [DEBUG Client 20108] Generating level 15 area "G1_town" with seed 1
+2026/12/11 16:10:35 14531046 775ae813 [INFO Client 20108] [SCENE] Set Source [(null)]
+2026/12/11 16:10:35 14531046 775ae813 [INFO Client 20108] [SCENE] Set Source [Clearfell Encampment]
+2026/12/11 16:10:50 14546343 775ae813 [INFO Client 20108] [SCENE] Set Source [Act 1]
+2026/12/11 16:10:54 14550000 2caa05ff [DEBUG Client 20108] Generating level 4 area "G1_4" with seed 1465721250
+2026/12/11 16:10:54 14550140 775ae813 [INFO Client 20108] [SCENE] Set Source [(null)]
+2026/12/11 16:10:54 14550140 775ae813 [INFO Client 20108] [SCENE] Set Source [The Grelwood]
+2026/12/11 16:15:14 14810718 3ef23181 [INFO Client 20108] : CharB (Druid) is now level 5
+2026/12/11 16:15:27 14823156 f4ab5b1d [INFO Client 20108] Successfully allocated passive skill id: area_attacks4, name: Attack Area
+2026/12/11 16:15:52 14848234 775ae813 [INFO Client 20108] [SCENE] Set Source [(unknown)]
+2026/12/11 16:15:53 14849484 775ae813 [INFO Client 20108] [SCENE] Set Source [The Grelwood]
+2026/12/11 16:17:13 14929234 2caa05ff [DEBUG Client 20108] Generating level 15 area "G1_town" with seed 1
+2026/12/11 16:17:13 14929265 775ae813 [INFO Client 20108] [SCENE] Set Source [(null)]
+2026/12/11 16:17:13 14929265 775ae813 [INFO Client 20108] [SCENE] Set Source [Clearfell Encampment]
+2026/12/11 16:18:51 15027593 2caa05ff [DEBUG Client 20108] Generating level 4 area "G1_4" with seed 1465721250
+2026/12/11 16:18:51 15027718 775ae813 [INFO Client 20108] [SCENE] Set Source [(null)]
+2026/12/11 16:18:51 15027718 775ae813 [INFO Client 20108] [SCENE] Set Source [The Grelwood]
+2026/12/11 16:22:26 15242578 2caa05ff [DEBUG Client 20108] Generating level 6 area "G1_6" with seed 1609898886
+2026/12/11 16:22:27 15243500 775ae813 [INFO Client 20108] [SCENE] Set Source [(null)]
+2026/12/11 16:22:27 15243500 775ae813 [INFO Client 20108] [SCENE] Set Source [The Grim Tangle]
+2026/12/11 16:22:32 15248046 775ae813 [INFO Client 20108] [SCENE] Set Source [Act 1]
+2026/12/11 16:22:34 15250296 775ae813 [INFO Client 20108] [SCENE] Set Source [(null)]
+2026/12/11 16:22:34 15250312 775ae813 [INFO Client 20108] [SCENE] Set Source [The Grim Tangle]
+2026/12/11 16:22:42 15257984 2caa05ff [DEBUG Client 20108] Generating level 4 area "G1_4" with seed 1465721250
+2026/12/11 16:22:42 15258171 775ae813 [INFO Client 20108] [SCENE] Set Source [(null)]
+2026/12/11 16:22:42 15258171 775ae813 [INFO Client 20108] [SCENE] Set Source [The Grelwood]
+2026/12/11 16:23:49 15325187 2caa05ff [DEBUG Client 20108] Generating level 5 area "G1_5" with seed 2639222967
+2026/12/11 16:23:49 15325687 775ae813 [INFO Client 20108] [SCENE] Set Source [(null)]
+2026/12/11 16:23:49 15325687 775ae813 [INFO Client 20108] [SCENE] Set Source [The Red Vale]
+2026/12/11 16:23:55 15331500 775ae813 [INFO Client 20108] [SCENE] Set Source [Act 1]
+2026/12/11 16:23:57 15333687 2caa05ff [DEBUG Client 20108] Generating level 15 area "G1_town" with seed 1
+2026/12/11 16:23:58 15334000 775ae813 [INFO Client 20108] [SCENE] Set Source [(null)]
+2026/12/11 16:23:58 15334000 775ae813 [INFO Client 20108] [SCENE] Set Source [Clearfell Encampment]
+2026/12/11 16:27:25 15541625 775ae813 [INFO Client 20108] [SCENE] Set Source [Act 1]
+2026/12/11 16:27:32 15547968 2caa05ff [DEBUG Client 20108] Generating level 5 area "G1_5" with seed 2639222967
+2026/12/11 16:27:32 15548125 775ae813 [INFO Client 20108] [SCENE] Set Source [(null)]
+2026/12/11 16:27:32 15548125 775ae813 [INFO Client 20108] [SCENE] Set Source [The Red Vale]
+2026/12/11 16:29:12 15648281 3ef23181 [INFO Client 20108] : CharB (Druid) is now level 6
+2026/12/11 16:29:18 15654718 f4ab5b1d [INFO Client 20108] Successfully allocated passive skill id: templar_druid_notable1, name: Relentless Vindicator
+2026/12/11 16:31:38 15793984 775ae813 [INFO Client 20108] [SCENE] Set Source [Act 1]
+2026/12/11 16:31:45 15801312 775ae813 [INFO Client 20108] [SCENE] Set Source [(null)]
+2026/12/11 16:31:45 15801312 775ae813 [INFO Client 20108] [SCENE] Set Source [The Red Vale]
+2026/12/11 16:39:01 16237250 775ae813 [INFO Client 20108] [SCENE] Set Source [Act 1]
+2026/12/11 16:39:05 16240984 2caa05ff [DEBUG Client 20108] Generating level 2 area "G1_2" with seed 3776843587
+2026/12/11 16:39:05 16241312 775ae813 [INFO Client 20108] [SCENE] Set Source [(null)]
+2026/12/11 16:39:05 16241312 775ae813 [INFO Client 20108] [SCENE] Set Source [Clearfell]
+2026/12/11 16:39:14 16250171 775ae813 [INFO Client 20108] [SCENE] Set Source [Act 1]
+2026/12/11 16:39:16 16252265 2caa05ff [DEBUG Client 20108] Generating level 15 area "G1_town" with seed 1
+2026/12/11 16:39:16 16252406 775ae813 [INFO Client 20108] [SCENE] Set Source [(null)]
+2026/12/11 16:39:16 16252406 775ae813 [INFO Client 20108] [SCENE] Set Source [Clearfell Encampment]
+2026/12/11 16:41:58 16414437 775ae813 [INFO Client 20108] [SCENE] Set Source [(unknown)]
+2026/12/11 16:42:51 16467796 775ae813 [INFO Client 20108] [SCENE] Set Source [Clearfell Encampment]
+2026/12/11 16:42:57 16473421 775ae813 [INFO Client 20108] [SCENE] Set Source [(unknown)]
+2026/12/11 16:44:48 16584625 775ae813 [INFO Client 20108] [SCENE] Set Source [Clearfell Encampment]
+2026/12/11 16:45:38 16634625 775ae813 [INFO Client 20108] [SCENE] Set Source [Act 1]
+2026/12/11 16:46:11 16666812 775ae813 [INFO Client 20108] [SCENE] Set Source [(null)]
+2026/12/11 16:46:11 16666812 775ae813 [INFO Client 20108] [SCENE] Set Source [Clearfell Encampment]
+2026/12/11 16:46:18 16674703 775ae813 [INFO Client 20108] [SCENE] Set Source [Act 1]
+2026/12/11 16:46:23 16678875 2caa05ff [DEBUG Client 20108] Generating level 4 area "G1_4" with seed 1731375270
+2026/12/11 16:46:23 16679296 775ae813 [INFO Client 20108] [SCENE] Set Source [(null)]
+2026/12/11 16:46:23 16679296 775ae813 [INFO Client 20108] [SCENE] Set Source [The Grelwood]
+2026/12/11 16:47:06 16722218 775ae813 [INFO Client 20108] [SCENE] Set Source [Act 1]
+2026/12/11 16:47:08 16724109 2caa05ff [DEBUG Client 20108] Generating level 15 area "G1_town" with seed 1
+2026/12/11 16:47:08 16724156 775ae813 [INFO Client 20108] [SCENE] Set Source [(null)]
+2026/12/11 16:47:08 16724156 775ae813 [INFO Client 20108] [SCENE] Set Source [Clearfell Encampment]
+2026/12/11 16:47:58 16774671 775ae813 [INFO Client 20108] [SCENE] Set Source [Act 1]
+2026/12/11 16:48:02 16778031 2caa05ff [DEBUG Client 20108] Generating level 6 area "G1_6" with seed 3050683206
+2026/12/11 16:48:02 16778640 775ae813 [INFO Client 20108] [SCENE] Set Source [(null)]
+2026/12/11 16:48:02 16778640 775ae813 [INFO Client 20108] [SCENE] Set Source [The Grim Tangle]
+2026/12/11 16:48:10 16786125 775ae813 [INFO Client 20108] [SCENE] Set Source [Act 1]
+2026/12/11 16:48:11 16787171 775ae813 [INFO Client 20108] [SCENE] Set Source [(null)]
+2026/12/11 16:48:11 16787171 775ae813 [INFO Client 20108] [SCENE] Set Source [The Grim Tangle]
+2026/12/11 16:48:33 16809250 775ae813 [INFO Client 20108] [SCENE] Set Source [Act 1]
+2026/12/11 16:48:42 16818218 2caa05ff [DEBUG Client 20108] Generating level 15 area "G1_town" with seed 1
+2026/12/11 16:48:42 16818250 775ae813 [INFO Client 20108] [SCENE] Set Source [(null)]
+2026/12/11 16:48:42 16818265 775ae813 [INFO Client 20108] [SCENE] Set Source [Clearfell Encampment]
+2026/12/11 16:48:55 16830875 775ae813 [INFO Client 20108] [SCENE] Set Source [Act 1]
+2026/12/11 16:49:15 16850906 2caa05ff [DEBUG Client 20108] Generating level 7 area "Conquerors_Village_Offense" with seed 1040859268
+2026/12/11 16:49:15 16851750 775ae813 [INFO Client 20108] [SCENE] Set Source [(null)]
+2026/12/11 16:49:15 16851750 775ae813 [INFO Client 20108] [SCENE] Set Source [Corrupted Hamlet]
+2026/12/11 16:51:16 16972406 3ef23181 [INFO Client 20108] : CharB (Druid) is now level 7
+2026/12/11 16:53:41 17117640 f4ab5b1d [INFO Client 20108] Successfully allocated passive skill id: area_of_effect1, name: Area of Effect
+2026/12/11 16:58:36 17411828 2caa05ff [DEBUG Client 20108] Generating level 15 area "G1_town" with seed 1
+2026/12/11 16:58:36 17411906 775ae813 [INFO Client 20108] [SCENE] Set Source [(null)]
+2026/12/11 16:58:36 17411906 775ae813 [INFO Client 20108] [SCENE] Set Source [Clearfell Encampment]
+2026/12/11 17:00:31 17527468 775ae813 [INFO Client 20108] [SCENE] Set Source [Act 1]
+2026/12/11 17:00:46 17542656 775ae813 [INFO Client 20108] [SCENE] Set Source [(null)]
+2026/12/11 17:00:46 17542656 775ae813 [INFO Client 20108] [SCENE] Set Source [Clearfell Encampment]
+2026/12/11 17:00:53 17549203 2caa05ff [DEBUG Client 20108] Generating level 7 area "Conquerors_Village_Offense" with seed 1040859268
+2026/12/11 17:00:53 17549312 775ae813 [INFO Client 20108] [SCENE] Set Source [(null)]
+2026/12/11 17:00:53 17549312 775ae813 [INFO Client 20108] [SCENE] Set Source [Corrupted Hamlet]
+2026/12/11 17:02:40 17656281 2caa05ff [DEBUG Client 20108] Generating level 15 area "G1_town" with seed 1
+2026/12/11 17:02:40 17656312 775ae813 [INFO Client 20108] [SCENE] Set Source [(null)]
+2026/12/11 17:02:40 17656312 775ae813 [INFO Client 20108] [SCENE] Set Source [Clearfell Encampment]
+2026/12/11 17:03:17 17692906 775ae813 [INFO Client 20108] [SCENE] Set Source [Act 1]
+2026/12/11 17:03:24 17700093 2caa05ff [DEBUG Client 20108] Generating level 6 area "G1_6" with seed 2678330683
+2026/12/11 17:03:24 17700734 775ae813 [INFO Client 20108] [SCENE] Set Source [(null)]
+2026/12/11 17:03:24 17700734 775ae813 [INFO Client 20108] [SCENE] Set Source [The Grim Tangle]
+2026/12/11 23:08:25 ***** LOG FILE OPENING *****
+2026/12/11 23:08:35 3468500 775ae813 [INFO Client 8524] [SCENE] Set Source [(unknown)]
+2026/12/11 23:10:19 3572265 775ae813 [INFO Client 8524] [SCENE] Set Source [(null)]
+2026/12/11 23:10:19 3572421 2caa05ff [DEBUG Client 8524] Generating level 6 area "G1_6" with seed 2678330683
+2026/12/11 23:10:20 3573390 775ae813 [INFO Client 8524] [SCENE] Set Source [The Grim Tangle]
+2026/12/11 23:10:31 3583859 2caa05ff [DEBUG Client 8524] Generating level 4 area "G1_4" with seed 1710367625
+2026/12/11 23:10:31 3584593 775ae813 [INFO Client 8524] [SCENE] Set Source [(null)]
+2026/12/11 23:10:31 3584593 775ae813 [INFO Client 8524] [SCENE] Set Source [The Grelwood]
+2026/12/11 23:10:34 3587156 2caa05ff [DEBUG Client 8524] Generating level 6 area "G1_6" with seed 2678330683
+2026/12/11 23:10:34 3587281 775ae813 [INFO Client 8524] [SCENE] Set Source [(null)]
+2026/12/11 23:10:34 3587281 775ae813 [INFO Client 8524] [SCENE] Set Source [The Grim Tangle]
+2026/12/11 23:18:25 4058406 2caa05ff [DEBUG Client 8524] Generating level 7 area "G1_7" with seed 260859952
+2026/12/11 23:18:26 4059000 775ae813 [INFO Client 8524] [SCENE] Set Source [(null)]
+2026/12/11 23:18:26 4059000 775ae813 [INFO Client 8524] [SCENE] Set Source [Cemetery of the Eternals]
+2026/12/11 23:18:28 4061468 775ae813 [INFO Client 8524] [SCENE] Set Source [Act 1]
+2026/12/11 23:18:30 4063765 775ae813 [INFO Client 8524] [SCENE] Set Source [(null)]
+2026/12/11 23:18:30 4063765 775ae813 [INFO Client 8524] [SCENE] Set Source [Cemetery of the Eternals]
+2026/12/11 23:18:35 4067968 775ae813 [INFO Client 8524] [SCENE] Set Source [Act 1]
+2026/12/11 23:18:36 4069765 2caa05ff [DEBUG Client 8524] Generating level 15 area "G1_town" with seed 1
+2026/12/11 23:18:37 4070218 775ae813 [INFO Client 8524] [SCENE] Set Source [(null)]
+2026/12/11 23:18:37 4070218 775ae813 [INFO Client 8524] [SCENE] Set Source [Clearfell Encampment]
+2026/12/11 23:21:41 4254500 775ae813 [INFO Client 8524] [SCENE] Set Source [Act 1]
+2026/12/11 23:21:45 4258546 2caa05ff [DEBUG Client 8524] Generating level 7 area "G1_7" with seed 260859952
+2026/12/11 23:21:45 4258656 775ae813 [INFO Client 8524] [SCENE] Set Source [(null)]
+2026/12/11 23:21:45 4258656 775ae813 [INFO Client 8524] [SCENE] Set Source [Cemetery of the Eternals]
+2026/12/11 23:23:17 4350078 3ef23181 [INFO Client 8524] : CharB (Druid) is now level 8
+2026/12/11 23:24:01 4394234 f4ab5b1d [INFO Client 8524] Successfully allocated passive skill id: auras1, name: Aura Effect
+2026/12/11 23:30:57 4810140 2caa05ff [DEBUG Client 8524] Generating level 8 area "G1_9" with seed 1551000156
+2026/12/11 23:30:57 4810390 775ae813 [INFO Client 8524] [SCENE] Set Source [(null)]
+2026/12/11 23:30:57 4810390 775ae813 [INFO Client 8524] [SCENE] Set Source [Tomb of the Consort]
+2026/12/11 23:35:13 5066250 3ef23181 [INFO Client 8524] : CharB (Druid) is now level 9
+2026/12/11 23:38:06 5239062 f4ab5b1d [INFO Client 8524] Successfully allocated passive skill id: auras18, name: Bolstering Presence
+2026/12/11 23:38:11 5244781 2caa05ff [DEBUG Client 8524] Generating level 15 area "G1_town" with seed 1
+2026/12/11 23:38:12 5245046 775ae813 [INFO Client 8524] [SCENE] Set Source [(null)]
+2026/12/11 23:38:12 5245046 775ae813 [INFO Client 8524] [SCENE] Set Source [Clearfell Encampment]
+2026/12/11 23:39:00 5293125 2caa05ff [DEBUG Client 8524] Generating level 8 area "G1_9" with seed 1551000156
+2026/12/11 23:39:00 5293171 775ae813 [INFO Client 8524] [SCENE] Set Source [(null)]
+2026/12/11 23:39:00 5293171 775ae813 [INFO Client 8524] [SCENE] Set Source [Tomb of the Consort]
+2026/12/11 23:39:49 5341968 2caa05ff [DEBUG Client 8524] Generating level 7 area "G1_7" with seed 260859952
+2026/12/11 23:39:49 5342234 775ae813 [INFO Client 8524] [SCENE] Set Source [(null)]
+2026/12/11 23:39:49 5342250 775ae813 [INFO Client 8524] [SCENE] Set Source [Cemetery of the Eternals]
+2026/12/11 23:41:26 5439375 2caa05ff [DEBUG Client 8524] Generating level 9 area "G1_8" with seed 293473370
+2026/12/11 23:41:26 5439656 775ae813 [INFO Client 8524] [SCENE] Set Source [(null)]
+2026/12/11 23:41:26 5439656 775ae813 [INFO Client 8524] [SCENE] Set Source [Mausoleum of the Praetor]
+2026/12/11 23:41:28 5441593 775ae813 [INFO Client 8524] [SCENE] Set Source [Act 1]
+2026/12/11 23:41:32 5445484 775ae813 [INFO Client 8524] [SCENE] Set Source [(null)]
+2026/12/11 23:41:32 5445484 775ae813 [INFO Client 8524] [SCENE] Set Source [Mausoleum of the Praetor]
+2026/12/11 23:41:37 5450453 775ae813 [INFO Client 8524] [SCENE] Set Source [Act 1]
+2026/12/11 23:41:39 5452781 2caa05ff [DEBUG Client 8524] Generating level 15 area "G1_town" with seed 1
+2026/12/11 23:41:40 5453171 775ae813 [INFO Client 8524] [SCENE] Set Source [(null)]
+2026/12/11 23:41:40 5453171 775ae813 [INFO Client 8524] [SCENE] Set Source [Clearfell Encampment]
+2026/12/11 23:47:12 5785140 775ae813 [INFO Client 8524] [SCENE] Set Source [Act 1]
+2026/12/11 23:47:16 5789718 2caa05ff [DEBUG Client 8524] Generating level 9 area "G1_8" with seed 293473370
+2026/12/11 23:47:16 5789765 775ae813 [INFO Client 8524] [SCENE] Set Source [(null)]
+2026/12/11 23:47:16 5789765 775ae813 [INFO Client 8524] [SCENE] Set Source [Mausoleum of the Praetor]
+2026/12/11 23:47:26 5799078 775ae813 [INFO Client 8524] [SCENE] Set Source [Act 1]
+2026/12/11 23:47:29 5802578 2caa05ff [DEBUG Client 8524] Generating level 15 area "G1_town" with seed 1
+2026/12/11 23:47:29 5802671 775ae813 [INFO Client 8524] [SCENE] Set Source [(null)]
+2026/12/11 23:47:29 5802671 775ae813 [INFO Client 8524] [SCENE] Set Source [Clearfell Encampment]
+2026/12/11 23:55:07 6260562 775ae813 [INFO Client 8524] [SCENE] Set Source [Act 1]
+2026/12/11 23:55:14 6267546 2caa05ff [DEBUG Client 8524] Generating level 9 area "G1_8" with seed 293473370
+2026/12/11 23:55:14 6267609 775ae813 [INFO Client 8524] [SCENE] Set Source [(null)]
+2026/12/11 23:55:14 6267609 775ae813 [INFO Client 8524] [SCENE] Set Source [Mausoleum of the Praetor]
+2026/12/12 00:02:15 6688187 2caa05ff [DEBUG Client 8524] Generating level 9 area "G1_8" with seed 293473370
+2026/12/12 00:02:15 6688234 775ae813 [INFO Client 8524] [SCENE] Set Source [(null)]
+2026/12/12 00:02:15 6688234 775ae813 [INFO Client 8524] [SCENE] Set Source [Mausoleum of the Praetor]
+2026/12/12 00:02:53 6726093 2caa05ff [DEBUG Client 8524] Generating level 9 area "G1_8" with seed 293473370
+2026/12/12 00:02:53 6726125 775ae813 [INFO Client 8524] [SCENE] Set Source [(null)]
+2026/12/12 00:02:53 6726140 775ae813 [INFO Client 8524] [SCENE] Set Source [Mausoleum of the Praetor]
+2026/12/12 00:05:29 6882296 3ef23181 [INFO Client 8524] : CharB (Druid) is now level 10
+2026/12/12 00:11:27 7240375 f4ab5b1d [INFO Client 8524] Successfully allocated passive skill id: auras4, name: Aura Effect
+2026/12/12 00:12:04 7277640 2caa05ff [DEBUG Client 8524] Generating level 15 area "G1_town" with seed 1
+2026/12/12 00:12:05 7277906 775ae813 [INFO Client 8524] [SCENE] Set Source [(null)]
+2026/12/12 00:12:05 7277906 775ae813 [INFO Client 8524] [SCENE] Set Source [Clearfell Encampment]
+2026/12/12 00:13:34 7367468 2caa05ff [DEBUG Client 8524] Generating level 9 area "G1_8" with seed 293473370
+2026/12/12 00:13:34 7367546 775ae813 [INFO Client 8524] [SCENE] Set Source [(null)]
+2026/12/12 00:13:34 7367546 775ae813 [INFO Client 8524] [SCENE] Set Source [Mausoleum of the Praetor]
+2026/12/12 00:18:15 7648203 2caa05ff [DEBUG Client 8524] Generating level 7 area "G1_7" with seed 3492955931
+2026/12/12 00:18:15 7648515 775ae813 [INFO Client 8524] [SCENE] Set Source [(null)]
+2026/12/12 00:18:15 7648515 775ae813 [INFO Client 8524] [SCENE] Set Source [Cemetery of the Eternals]
+2026/12/12 00:20:17 7770406 775ae813 [INFO Client 8524] [SCENE] Set Source [Act 1]
+2026/12/12 00:20:19 7771953 2caa05ff [DEBUG Client 8524] Generating level 15 area "G1_town" with seed 1
+2026/12/12 00:20:19 7772281 775ae813 [INFO Client 8524] [SCENE] Set Source [(null)]
+2026/12/12 00:20:19 7772281 775ae813 [INFO Client 8524] [SCENE] Set Source [Clearfell Encampment]
+2026/12/12 00:23:54 7987687 775ae813 [INFO Client 8524] [SCENE] Set Source [Act 1]
+2026/12/12 00:23:57 7990062 775ae813 [INFO Client 8524] [SCENE] Set Source [(null)]
+2026/12/12 00:23:57 7990062 775ae813 [INFO Client 8524] [SCENE] Set Source [Clearfell Encampment]
+2026/12/12 00:25:58 8110890 775ae813 [INFO Client 8524] [SCENE] Set Source [Act 1]
+2026/12/12 00:26:37 8150390 2caa05ff [DEBUG Client 8524] Generating level 8 area "Conquerors_NobleCemetery" with seed 3389410936
+2026/12/12 00:26:38 8151406 775ae813 [INFO Client 8524] [SCENE] Set Source [(null)]
+2026/12/12 00:26:38 8151406 775ae813 [INFO Client 8524] [SCENE] Set Source [Crimson Cemetery]
+2026/12/12 00:34:58 8651125 2caa05ff [DEBUG Client 8524] Generating level 15 area "G1_town" with seed 1
+2026/12/12 00:34:58 8651187 775ae813 [INFO Client 8524] [SCENE] Set Source [(null)]
+2026/12/12 00:34:58 8651187 775ae813 [INFO Client 8524] [SCENE] Set Source [Clearfell Encampment]
+2026/12/12 00:36:08 8721546 2caa05ff [DEBUG Client 8524] Generating level 8 area "Conquerors_NobleCemetery" with seed 3389410936
+2026/12/12 00:36:08 8721640 775ae813 [INFO Client 8524] [SCENE] Set Source [(null)]
+2026/12/12 00:36:08 8721656 775ae813 [INFO Client 8524] [SCENE] Set Source [Crimson Cemetery]
+2026/12/12 00:37:04 8777531 2caa05ff [DEBUG Client 8524] Generating level 15 area "G1_town" with seed 1
+2026/12/12 00:37:04 8777562 775ae813 [INFO Client 8524] [SCENE] Set Source [(null)]
+2026/12/12 00:37:04 8777562 775ae813 [INFO Client 8524] [SCENE] Set Source [Clearfell Encampment]
+2026/12/12 00:38:41 8874578 2caa05ff [DEBUG Client 8524] Generating level 8 area "Conquerors_NobleCemetery" with seed 3389410936
+2026/12/12 00:38:41 8874656 775ae813 [INFO Client 8524] [SCENE] Set Source [(null)]
+2026/12/12 00:38:41 8874656 775ae813 [INFO Client 8524] [SCENE] Set Source [Crimson Cemetery]
+2026/12/12 00:38:57 8890421 775ae813 [INFO Client 8524] [SCENE] Set Source [Act 1]
+2026/12/12 00:39:03 8895921 775ae813 [INFO Client 8524] [SCENE] Set Source [(null)]
+2026/12/12 00:39:03 8895921 775ae813 [INFO Client 8524] [SCENE] Set Source [Crimson Cemetery]
+2026/12/12 00:39:19 8912281 2caa05ff [DEBUG Client 8524] Generating level 15 area "G1_town" with seed 1
+2026/12/12 00:39:19 8912296 775ae813 [INFO Client 8524] [SCENE] Set Source [(null)]
+2026/12/12 00:39:19 8912312 775ae813 [INFO Client 8524] [SCENE] Set Source [Clearfell Encampment]
+2026/12/12 00:39:22 8915796 775ae813 [INFO Client 8524] [SCENE] Set Source [Act 1]
+2026/12/12 00:39:26 8919031 2caa05ff [DEBUG Client 8524] Generating level 7 area "G1_7" with seed 3492955931
+2026/12/12 00:39:26 8919328 775ae813 [INFO Client 8524] [SCENE] Set Source [(null)]
+2026/12/12 00:39:26 8919328 775ae813 [INFO Client 8524] [SCENE] Set Source [Cemetery of the Eternals]
+2026/12/12 00:42:53 9126343 2caa05ff [DEBUG Client 8524] Generating level 10 area "G1_11" with seed 1598063703
+2026/12/12 00:42:54 9126968 775ae813 [INFO Client 8524] [SCENE] Set Source [(null)]
+2026/12/12 00:42:54 9126968 775ae813 [INFO Client 8524] [SCENE] Set Source [Hunting Grounds]
+2026/12/12 00:42:58 9131156 775ae813 [INFO Client 8524] [SCENE] Set Source [Act 1]
+2026/12/12 00:43:00 9133015 775ae813 [INFO Client 8524] [SCENE] Set Source [(null)]
+2026/12/12 00:43:00 9133015 775ae813 [INFO Client 8524] [SCENE] Set Source [Hunting Grounds]
+2026/12/12 00:43:04 9137046 775ae813 [INFO Client 8524] [SCENE] Set Source [Act 1]
+2026/12/12 00:43:07 9140328 2caa05ff [DEBUG Client 8524] Generating level 15 area "G1_town" with seed 1
+2026/12/12 00:43:07 9140656 775ae813 [INFO Client 8524] [SCENE] Set Source [(null)]
+2026/12/12 00:43:07 9140656 775ae813 [INFO Client 8524] [SCENE] Set Source [Clearfell Encampment]
+2026/12/12 00:45:01 9254109 775ae813 [INFO Client 8524] [SCENE] Set Source [Act 1]
+2026/12/12 00:45:16 9269812 775ae813 [INFO Client 8524] [SCENE] Set Source [(null)]
+2026/12/12 00:45:16 9269812 775ae813 [INFO Client 8524] [SCENE] Set Source [Clearfell Encampment]
+2026/12/12 00:47:02 9375000 775ae813 [INFO Client 8524] [SCENE] Set Source [Act 1]
+2026/12/12 00:47:54 9427000 775ae813 [INFO Client 8524] [SCENE] Set Source [(null)]
+2026/12/12 00:47:54 9427000 775ae813 [INFO Client 8524] [SCENE] Set Source [Clearfell Encampment]
+2026/12/12 00:57:13 9985953 775ae813 [INFO Client 8524] [SCENE] Set Source [(unknown)]
+2026/12/12 00:57:13 9986656 775ae813 [INFO Client 8524] [SCENE] Set Source [Clearfell Encampment]
+2026/12/12 01:03:22 10355390 775ae813 [INFO Client 8524] [SCENE] Set Source [(null)]
+2026/12/12 01:03:23 10356031 775ae813 [INFO Client 8524] [SCENE] Set Source [(unknown)]
+2026/12/12 10:27:27 ***** LOG FILE OPENING *****
+2026/12/12 10:27:37 689937 775ae813 [INFO Client 9960] [SCENE] Set Source [(unknown)]
+2026/12/12 11:22:41 ***** LOG FILE OPENING *****
+2026/12/12 11:22:47 4000640 775ae813 [INFO Client 7976] [SCENE] Set Source [(unknown)]
+2026/12/12 11:25:48 4181593 775ae813 [INFO Client 7976] [SCENE] Set Source [(null)]
+2026/12/12 11:25:48 4181750 2caa05ff [DEBUG Client 7976] Generating level 1 area "G1_1" with seed 777005400
+2026/12/12 11:25:49 4182171 775ae813 [INFO Client 7976] [SCENE] Set Source [The Riverbank]
+2026/12/12 11:29:16 4389296 3ef23181 [INFO Client 7976] : CharA (Witch) is now level 2
+2026/12/12 11:31:02 4495234 2caa05ff [DEBUG Client 7976] Generating level 15 area "G1_town" with seed 1
+2026/12/12 11:31:02 4495640 775ae813 [INFO Client 7976] [SCENE] Set Source [(null)]
+2026/12/12 11:31:02 4495640 775ae813 [INFO Client 7976] [SCENE] Set Source [Clearfell Encampment]
+2026/12/12 11:32:32 4585421 f4ab5b1d [INFO Client 7976] Successfully allocated passive skill id: spells18, name: Spell Damage
+2026/12/12 11:35:06 4739796 775ae813 [INFO Client 7976] [SCENE] Set Source [(null)]
+2026/12/12 11:35:07 4740328 775ae813 [INFO Client 7976] [SCENE] Set Source [(unknown)]
+2026/12/12 11:35:13 4746781 775ae813 [INFO Client 7976] [SCENE] Set Source [(null)]
+2026/12/12 11:35:14 4746906 2caa05ff [DEBUG Client 7976] Generating level 15 area "G1_town" with seed 1
+2026/12/12 11:35:14 4746953 775ae813 [INFO Client 7976] [SCENE] Set Source [Clearfell Encampment]
+2026/12/12 11:36:35 4828125 775ae813 [INFO Client 7976] [SCENE] Set Source [(null)]
+2026/12/12 11:36:35 4828312 775ae813 [INFO Client 7976] [SCENE] Set Source [(unknown)]
+2026/12/12 11:36:38 4830828 775ae813 [INFO Client 7976] [SCENE] Set Source [(null)]
+2026/12/12 11:36:38 4830937 2caa05ff [DEBUG Client 7976] Generating level 15 area "G1_town" with seed 1
+2026/12/12 11:36:38 4830968 775ae813 [INFO Client 7976] [SCENE] Set Source [Clearfell Encampment]
+2026/12/12 11:37:51 4904671 2caa05ff [DEBUG Client 7976] Generating level 2 area "G1_2" with seed 1894429425
+2026/12/12 11:37:52 4905218 775ae813 [INFO Client 7976] [SCENE] Set Source [(null)]
+2026/12/12 11:37:52 4905218 775ae813 [INFO Client 7976] [SCENE] Set Source [Clearfell]
+2026/12/12 11:39:54 5027125 775ae813 [INFO Client 7976] [SCENE] Set Source [Act 1]
+2026/12/12 11:39:56 5028937 775ae813 [INFO Client 7976] [SCENE] Set Source [(null)]
+2026/12/12 11:39:56 5028937 775ae813 [INFO Client 7976] [SCENE] Set Source [Clearfell]
+2026/12/12 11:41:29 5122390 3ef23181 [INFO Client 7976] : CharA (Witch) is now level 3
+2026/12/12 11:42:12 5165000 f4ab5b1d [INFO Client 7976] Successfully allocated passive skill id: spells15, name: Spell Damage
+2026/12/12 11:45:23 5356546 2caa05ff [DEBUG Client 7976] Generating level 3 area "G1_3" with seed 3965517411
+2026/12/12 11:45:23 5356734 775ae813 [INFO Client 7976] [SCENE] Set Source [(null)]
+2026/12/12 11:45:23 5356734 775ae813 [INFO Client 7976] [SCENE] Set Source [Mud Burrow]
+2026/12/12 11:50:13 5646671 3ef23181 [INFO Client 7976] : CharA (Witch) is now level 4
+2026/12/12 11:50:29 5662296 f4ab5b1d [INFO Client 7976] Successfully allocated passive skill id: spell_criticals2__, name: Spell Damage
+2026/12/12 11:52:47 5800343 2caa05ff [DEBUG Client 7976] Generating level 2 area "G1_2" with seed 1894429425
+2026/12/12 11:52:47 5800484 775ae813 [INFO Client 7976] [SCENE] Set Source [(null)]
+2026/12/12 11:52:47 5800484 775ae813 [INFO Client 7976] [SCENE] Set Source [Clearfell]
+2026/12/12 11:52:51 5804031 775ae813 [INFO Client 7976] [SCENE] Set Source [Act 1]
+2026/12/12 11:52:52 5805578 2caa05ff [DEBUG Client 7976] Generating level 15 area "G1_town" with seed 1
+2026/12/12 11:52:52 5805718 775ae813 [INFO Client 7976] [SCENE] Set Source [(null)]
+2026/12/12 11:52:52 5805718 775ae813 [INFO Client 7976] [SCENE] Set Source [Clearfell Encampment]
+2026/12/12 11:53:15 5827906 775ae813 [INFO Client 7976] [SCENE] Set Source [Act 1]
+2026/12/12 11:53:23 5836546 775ae813 [INFO Client 7976] [SCENE] Set Source [(null)]
+2026/12/12 11:53:23 5836546 775ae813 [INFO Client 7976] [SCENE] Set Source [Clearfell Encampment]
+2026/12/12 16:36:22 ***** LOG FILE OPENING *****
+2026/12/12 16:36:29 22822406 775ae813 [INFO Client 10032] [SCENE] Set Source [(unknown)]
+2026/12/12 16:37:00 22853703 775ae813 [INFO Client 10032] [SCENE] Set Source [(null)]
+2026/12/12 16:37:01 22853843 2caa05ff [DEBUG Client 10032] Generating level 15 area "G1_town" with seed 1
+2026/12/12 16:37:01 22854312 775ae813 [INFO Client 10032] [SCENE] Set Source [Clearfell Encampment]
+2026/12/12 16:38:43 22960578 19801445 [DEBUG Client 10032] [BuildPlanner] Successfully loaded build 'file:Act 1 - [0.5.5] ED Contagion Campaign Le.build'
+2026/12/12 16:38:43 22960578 19801445 [DEBUG Client 10032] [BuildPlanner] Successfully loaded build 'file:Act 2 - [0.5.5] ED Contagion Campaign Le.build'
+2026/12/12 16:38:43 22960578 19801445 [DEBUG Client 10032] [BuildPlanner] Successfully loaded build 'file:Act 3 - [0.5.5] ED Contagion Campaign Le.build'
+2026/12/12 16:38:43 22960578 19801445 [DEBUG Client 10032] [BuildPlanner] Successfully loaded build 'file:Act 4 - [0.5.5] ED Contagion Campaign Le.build'
+2026/12/12 20:29:10 ***** LOG FILE OPENING *****
+2026/12/12 20:29:16 36793906 775ae813 [INFO Client 23024] [SCENE] Set Source [(unknown)]
+2026/12/12 20:29:26 36803765 775ae813 [INFO Client 23024] [SCENE] Set Source [(null)]
+2026/12/12 20:29:26 36803796 19801445 [DEBUG Client 23024] [BuildPlanner] Successfully loaded build 'file:Act 1 - [0.5.5] ED Contagion Campaign Le.build'
+2026/12/12 20:29:26 36803796 19801445 [DEBUG Client 23024] [BuildPlanner] Successfully loaded build 'file:Act 2 - [0.5.5] ED Contagion Campaign Le.build'
+2026/12/12 20:29:26 36803796 19801445 [DEBUG Client 23024] [BuildPlanner] Successfully loaded build 'file:Act 3 - [0.5.5] ED Contagion Campaign Le.build'
+2026/12/12 20:29:26 36803796 19801445 [DEBUG Client 23024] [BuildPlanner] Successfully loaded build 'file:Act 4 - [0.5.5] ED Contagion Campaign Le.build'
+2026/12/12 20:29:26 36803906 2caa05ff [DEBUG Client 23024] Generating level 15 area "G1_town" with seed 1
+2026/12/12 20:29:27 36804250 775ae813 [INFO Client 23024] [SCENE] Set Source [Clearfell Encampment]
+2026/12/12 20:29:44 36820953 775ae813 [INFO Client 23024] [SCENE] Set Source [Act 1]
+2026/12/12 20:29:57 36834546 2caa05ff [DEBUG Client 23024] Generating level 5 area "Conquerors_ForestCamp" with seed 2494699296
+2026/12/12 20:29:58 36835328 775ae813 [INFO Client 23024] [SCENE] Set Source [(null)]
+2026/12/12 20:29:58 36835328 775ae813 [INFO Client 23024] [SCENE] Set Source [Forest Outpost]
+2026/12/12 20:33:16 37033250 2caa05ff [DEBUG Client 23024] Generating level 15 area "G1_town" with seed 1
+2026/12/12 20:33:16 37033312 775ae813 [INFO Client 23024] [SCENE] Set Source [(null)]
+2026/12/12 20:33:16 37033312 775ae813 [INFO Client 23024] [SCENE] Set Source [Clearfell Encampment]
+2026/12/12 20:33:25 37042546 775ae813 [INFO Client 23024] [SCENE] Set Source [Act 1]
+2026/12/12 20:33:36 37053234 775ae813 [INFO Client 23024] [SCENE] Set Source [(null)]
+2026/12/12 20:33:36 37053250 775ae813 [INFO Client 23024] [SCENE] Set Source [Clearfell Encampment]
+2026/12/12 20:34:49 37126812 775ae813 [INFO Client 23024] [SCENE] Set Source [Act 1]
+2026/12/12 20:34:53 37129937 775ae813 [INFO Client 23024] [SCENE] Set Source [(null)]
+2026/12/12 20:34:53 37129937 775ae813 [INFO Client 23024] [SCENE] Set Source [Clearfell Encampment]
+2026/12/12 20:37:25 37282625 775ae813 [INFO Client 23024] [SCENE] Set Source [Act 1]
+2026/12/12 20:37:34 37291468 2caa05ff [DEBUG Client 23024] Generating level 2 area "G1_2" with seed 2113561358
+2026/12/12 20:37:35 37291953 775ae813 [INFO Client 23024] [SCENE] Set Source [(null)]
+2026/12/12 20:37:35 37291953 775ae813 [INFO Client 23024] [SCENE] Set Source [Clearfell]
+2026/12/12 20:38:27 37344328 2caa05ff [DEBUG Client 23024] Generating level 4 area "G1_4" with seed 3067947696
+2026/12/12 20:38:28 37344968 775ae813 [INFO Client 23024] [SCENE] Set Source [(null)]
+2026/12/12 20:38:28 37344968 775ae813 [INFO Client 23024] [SCENE] Set Source [The Grelwood]
+2026/12/12 20:40:29 37466093 3ef23181 [INFO Client 23024] : CharA (Witch) is now level 5
+2026/12/12 20:40:41 37478671 f4ab5b1d [INFO Client 23024] Successfully allocated passive skill id: spell_criticals1, name: Spell Damage
+2026/12/12 20:42:46 37602984 2caa05ff [DEBUG Client 23024] Generating level 6 area "G1_6" with seed 2344446676
+2026/12/12 20:42:46 37603718 775ae813 [INFO Client 23024] [SCENE] Set Source [(null)]
+2026/12/12 20:42:46 37603734 775ae813 [INFO Client 23024] [SCENE] Set Source [The Grim Tangle]
+2026/12/12 20:42:59 37616125 2caa05ff [DEBUG Client 23024] Generating level 4 area "G1_4" with seed 3067947696
+2026/12/12 20:42:59 37616265 775ae813 [INFO Client 23024] [SCENE] Set Source [(null)]
+2026/12/12 20:42:59 37616265 775ae813 [INFO Client 23024] [SCENE] Set Source [The Grelwood]
+2026/12/12 20:47:57 37914765 3ef23181 [INFO Client 23024] : CharA (Witch) is now level 6
+2026/12/12 20:50:10 38047718 f4ab5b1d [INFO Client 23024] Successfully allocated passive skill id: witch_sorceress_notable1, name: Raw Power
+2026/12/12 20:51:09 38106046 2caa05ff [DEBUG Client 23024] Generating level 5 area "G1_5" with seed 3018201283
+2026/12/12 20:51:09 38106421 775ae813 [INFO Client 23024] [SCENE] Set Source [(null)]
+2026/12/12 20:51:09 38106421 775ae813 [INFO Client 23024] [SCENE] Set Source [The Red Vale]
+2026/12/12 20:51:14 38111296 775ae813 [INFO Client 23024] [SCENE] Set Source [Act 1]
+2026/12/12 20:51:16 38113296 2caa05ff [DEBUG Client 23024] Generating level 15 area "G1_town" with seed 1
+2026/12/12 20:51:16 38113484 775ae813 [INFO Client 23024] [SCENE] Set Source [(null)]
+2026/12/12 20:51:16 38113484 775ae813 [INFO Client 23024] [SCENE] Set Source [Clearfell Encampment]
+2026/12/12 20:53:17 38234609 775ae813 [INFO Client 23024] [SCENE] Set Source [(null)]
+2026/12/12 20:53:18 38235125 775ae813 [INFO Client 23024] [SCENE] Set Source [(unknown)]
+2026/12/12 20:53:22 38239656 775ae813 [INFO Client 23024] [SCENE] Set Source [(null)]
+2026/12/12 20:53:22 38239671 19801445 [DEBUG Client 23024] [BuildPlanner] Successfully loaded build 'file:Act 1 - [0.5.5] ED Contagion Campaign Le.build'
+2026/12/12 20:53:22 38239671 19801445 [DEBUG Client 23024] [BuildPlanner] Successfully loaded build 'file:Act 2 - [0.5.5] ED Contagion Campaign Le.build'
+2026/12/12 20:53:22 38239671 19801445 [DEBUG Client 23024] [BuildPlanner] Successfully loaded build 'file:Act 3 - [0.5.5] ED Contagion Campaign Le.build'
+2026/12/12 20:53:22 38239671 19801445 [DEBUG Client 23024] [BuildPlanner] Successfully loaded build 'file:Act 4 - [0.5.5] ED Contagion Campaign Le.build'
+2026/12/12 20:53:22 38239781 2caa05ff [DEBUG Client 23024] Generating level 15 area "G1_town" with seed 1
+2026/12/12 20:53:22 38239812 775ae813 [INFO Client 23024] [SCENE] Set Source [Clearfell Encampment]
+2026/12/12 20:54:07 38284109 775ae813 [INFO Client 23024] [SCENE] Set Source [(null)]
+2026/12/12 20:54:07 38284296 775ae813 [INFO Client 23024] [SCENE] Set Source [(unknown)]
+2026/12/12 20:54:09 38286031 775ae813 [INFO Client 23024] [SCENE] Set Source [(null)]
+2026/12/12 20:54:09 38286062 19801445 [DEBUG Client 23024] [BuildPlanner] Successfully loaded build 'file:Act 1 - [0.5.5] ED Contagion Campaign Le.build'
+2026/12/12 20:54:09 38286062 19801445 [DEBUG Client 23024] [BuildPlanner] Successfully loaded build 'file:Act 2 - [0.5.5] ED Contagion Campaign Le.build'
+2026/12/12 20:54:09 38286062 19801445 [DEBUG Client 23024] [BuildPlanner] Successfully loaded build 'file:Act 3 - [0.5.5] ED Contagion Campaign Le.build'
+2026/12/12 20:54:09 38286062 19801445 [DEBUG Client 23024] [BuildPlanner] Successfully loaded build 'file:Act 4 - [0.5.5] ED Contagion Campaign Le.build'
+2026/12/12 20:54:09 38286187 2caa05ff [DEBUG Client 23024] Generating level 15 area "G1_town" with seed 1
+2026/12/12 20:54:09 38286203 775ae813 [INFO Client 23024] [SCENE] Set Source [Clearfell Encampment]
+2026/12/12 20:55:31 38368468 775ae813 [INFO Client 23024] [SCENE] Set Source [Act 1]
+2026/12/12 20:55:53 38390703 2caa05ff [DEBUG Client 23024] Generating level 5 area "G1_5" with seed 3018201283
+2026/12/12 20:55:54 38391078 775ae813 [INFO Client 23024] [SCENE] Set Source [(null)]
+2026/12/12 20:55:54 38391078 775ae813 [INFO Client 23024] [SCENE] Set Source [The Red Vale]
+2026/12/12 21:02:15 38772703 3ef23181 [INFO Client 23024] : CharA (Witch) is now level 7
+2026/12/12 21:03:07 38824890 f4ab5b1d [INFO Client 23024] Successfully allocated passive skill id: cast_speed10, name: Cast Speed
+2026/12/12 21:07:00 39057343 775ae813 [INFO Client 23024] [SCENE] Set Source [Act 1]
+2026/12/12 21:07:02 39058921 2caa05ff [DEBUG Client 23024] Generating level 15 area "G1_town" with seed 1
+2026/12/12 21:07:02 39058968 775ae813 [INFO Client 23024] [SCENE] Set Source [(null)]
+2026/12/12 21:07:02 39058968 775ae813 [INFO Client 23024] [SCENE] Set Source [Clearfell Encampment]
+2026/12/12 21:09:36 39213062 775ae813 [INFO Client 23024] [SCENE] Set Source [Act 1]
+2026/12/12 21:10:04 39241671 2caa05ff [DEBUG Client 23024] Generating level 7 area "Conquerors_Village_Offense" with seed 4214230312
+2026/12/12 21:10:05 39242468 775ae813 [INFO Client 23024] [SCENE] Set Source [(null)]
+2026/12/12 21:10:05 39242468 775ae813 [INFO Client 23024] [SCENE] Set Source [Corrupted Hamlet]
+2026/12/12 21:16:18 39615750 2caa05ff [DEBUG Client 23024] Generating level 15 area "G1_town" with seed 1
+2026/12/12 21:16:18 39615812 775ae813 [INFO Client 23024] [SCENE] Set Source [(null)]
+2026/12/12 21:16:18 39615812 775ae813 [INFO Client 23024] [SCENE] Set Source [Clearfell Encampment]
+2026/12/12 21:16:27 39624015 775ae813 [INFO Client 23024] [SCENE] Set Source [Act 1]
+2026/12/12 21:16:38 39635078 775ae813 [INFO Client 23024] [SCENE] Set Source [(null)]
+2026/12/12 21:16:38 39635078 775ae813 [INFO Client 23024] [SCENE] Set Source [Clearfell Encampment]
+2026/12/12 21:18:04 39721234 775ae813 [INFO Client 23024] [SCENE] Set Source [Act 1]
+2026/12/12 21:18:10 39727375 2caa05ff [DEBUG Client 23024] Generating level 4 area "G1_4" with seed 416351483
+2026/12/12 21:18:10 39727828 775ae813 [INFO Client 23024] [SCENE] Set Source [(null)]
+2026/12/12 21:18:10 39727828 775ae813 [INFO Client 23024] [SCENE] Set Source [The Grelwood]
+2026/12/12 21:18:52 39769812 775ae813 [INFO Client 23024] [SCENE] Set Source [Act 1]
+2026/12/12 21:18:54 39771078 2caa05ff [DEBUG Client 23024] Generating level 15 area "G1_town" with seed 1
+2026/12/12 21:18:54 39771093 775ae813 [INFO Client 23024] [SCENE] Set Source [(null)]
+2026/12/12 21:18:54 39771093 775ae813 [INFO Client 23024] [SCENE] Set Source [Clearfell Encampment]
+2026/12/12 21:23:42 40059734 775ae813 [INFO Client 23024] [SCENE] Set Source [Act 1]
+2026/12/12 21:23:49 40066890 2caa05ff [DEBUG Client 23024] Generating level 6 area "G1_6" with seed 3298122907
+2026/12/12 21:23:50 40067390 775ae813 [INFO Client 23024] [SCENE] Set Source [(null)]
+2026/12/12 21:23:50 40067390 775ae813 [INFO Client 23024] [SCENE] Set Source [The Grim Tangle]
+2026/12/12 21:23:58 40075609 775ae813 [INFO Client 23024] [SCENE] Set Source [Act 1]
+2026/12/12 21:23:59 40076484 775ae813 [INFO Client 23024] [SCENE] Set Source [(null)]
+2026/12/12 21:23:59 40076500 775ae813 [INFO Client 23024] [SCENE] Set Source [The Grim Tangle]
+2026/12/12 21:26:01 40198046 3ef23181 [INFO Client 23024] : CharA (Witch) is now level 8
+2026/12/12 21:26:13 40210109 f4ab5b1d [INFO Client 23024] Successfully allocated passive skill id: elemental14, name: Elemental Damage
+2026/12/12 21:32:48 40605406 2caa05ff [DEBUG Client 23024] Generating level 7 area "G1_7" with seed 3364042844
+2026/12/12 21:32:49 40606015 775ae813 [INFO Client 23024] [SCENE] Set Source [(null)]
+2026/12/12 21:32:49 40606015 775ae813 [INFO Client 23024] [SCENE] Set Source [Cemetery of the Eternals]
+2026/12/12 21:32:51 40608437 775ae813 [INFO Client 23024] [SCENE] Set Source [Act 1]
+2026/12/12 21:32:55 40612562 775ae813 [INFO Client 23024] [SCENE] Set Source [(null)]
+2026/12/12 21:32:55 40612562 775ae813 [INFO Client 23024] [SCENE] Set Source [Cemetery of the Eternals]
+2026/12/12 21:37:52 40908968 775ae813 [INFO Client 23024] [SCENE] Set Source [Act 1]
+2026/12/12 21:37:52 40909406 775ae813 [INFO Client 23024] [SCENE] Set Source [(null)]
+2026/12/12 21:37:52 40909406 775ae813 [INFO Client 23024] [SCENE] Set Source [Cemetery of the Eternals]
+2026/12/12 21:38:43 40960406 3ef23181 [INFO Client 23024] : CharA (Witch) is now level 9
+2026/12/12 21:38:59 40976203 f4ab5b1d [INFO Client 23024] Successfully allocated passive skill id: cast_speed36_, name: Practiced Signs
+2026/12/12 21:42:37 41194187 2caa05ff [DEBUG Client 23024] Generating level 8 area "G1_8" with seed 2800522106
+2026/12/12 21:42:37 41194421 775ae813 [INFO Client 23024] [SCENE] Set Source [(null)]
+2026/12/12 21:42:37 41194421 775ae813 [INFO Client 23024] [SCENE] Set Source [Mausoleum of the Praetor]
+2026/12/12 21:42:39 41195937 775ae813 [INFO Client 23024] [SCENE] Set Source [Act 1]
+2026/12/12 21:42:43 41200093 775ae813 [INFO Client 23024] [SCENE] Set Source [(null)]
+2026/12/12 21:42:43 41200093 775ae813 [INFO Client 23024] [SCENE] Set Source [Mausoleum of the Praetor]
+2026/12/12 21:42:46 41203437 2caa05ff [DEBUG Client 23024] Generating level 7 area "G1_7" with seed 3364042844
+2026/12/12 21:42:46 41203546 775ae813 [INFO Client 23024] [SCENE] Set Source [(null)]
+2026/12/12 21:42:46 41203546 775ae813 [INFO Client 23024] [SCENE] Set Source [Cemetery of the Eternals]
+2026/12/12 21:42:53 41210125 2caa05ff [DEBUG Client 23024] Generating level 9 area "G1_9" with seed 2429205683
+2026/12/12 21:42:53 41210296 775ae813 [INFO Client 23024] [SCENE] Set Source [(null)]
+2026/12/12 21:42:53 41210296 775ae813 [INFO Client 23024] [SCENE] Set Source [Tomb of the Consort]
+2026/12/12 21:43:07 41224500 775ae813 [INFO Client 23024] [SCENE] Set Source [Act 1]
+2026/12/12 21:43:11 41228062 2caa05ff [DEBUG Client 23024] Generating level 15 area "G1_town" with seed 1
+2026/12/12 21:43:11 41228328 775ae813 [INFO Client 23024] [SCENE] Set Source [(null)]
+2026/12/12 21:43:11 41228343 775ae813 [INFO Client 23024] [SCENE] Set Source [Clearfell Encampment]
+2026/12/13 11:58:03 ***** LOG FILE OPENING *****
+2026/12/13 11:58:13 2267640 775ae813 [INFO Client 5724] [SCENE] Set Source [(unknown)]
+2026/12/13 11:58:24 2278343 775ae813 [INFO Client 5724] [SCENE] Set Source [(null)]
+2026/12/13 11:58:24 2278406 19801445 [DEBUG Client 5724] [BuildPlanner] Successfully loaded build 'file:Act 1 - [0.5.5] ED Contagion Campaign Le.build'
+2026/12/13 11:58:24 2278406 19801445 [DEBUG Client 5724] [BuildPlanner] Successfully loaded build 'file:Act 2 - [0.5.5] ED Contagion Campaign Le.build'
+2026/12/13 11:58:24 2278406 19801445 [DEBUG Client 5724] [BuildPlanner] Successfully loaded build 'file:Act 3 - [0.5.5] ED Contagion Campaign Le.build'
+2026/12/13 11:58:24 2278406 19801445 [DEBUG Client 5724] [BuildPlanner] Successfully loaded build 'file:Act 4 - [0.5.5] ED Contagion Campaign Le.build'
+2026/12/13 11:58:24 2278531 2caa05ff [DEBUG Client 5724] Generating level 15 area "G1_town" with seed 1
+2026/12/13 11:58:25 2279062 775ae813 [INFO Client 5724] [SCENE] Set Source [Clearfell Encampment]
+2026/12/13 11:59:02 2315906 775ae813 [INFO Client 5724] [SCENE] Set Source [Act 1]
+2026/12/13 11:59:07 2321296 2caa05ff [DEBUG Client 5724] Generating level 9 area "G1_8" with seed 3348485054
+2026/12/13 11:59:07 2321750 775ae813 [INFO Client 5724] [SCENE] Set Source [(null)]
+2026/12/13 11:59:07 2321750 775ae813 [INFO Client 5724] [SCENE] Set Source [Mausoleum of the Praetor]
+2026/12/13 11:59:13 2327046 775ae813 [INFO Client 5724] [SCENE] Set Source [Act 1]
+2026/12/13 11:59:23 2337218 2caa05ff [DEBUG Client 5724] Generating level 9 area "G1_9" with seed 1957075667
+2026/12/13 11:59:23 2337453 775ae813 [INFO Client 5724] [SCENE] Set Source [(null)]
+2026/12/13 11:59:23 2337453 775ae813 [INFO Client 5724] [SCENE] Set Source [Tomb of the Consort]
+2026/12/13 12:06:29 2763093 2caa05ff [DEBUG Client 5724] Generating level 7 area "G1_7" with seed 652174652
+2026/12/13 12:06:29 2763609 775ae813 [INFO Client 5724] [SCENE] Set Source [(null)]
+2026/12/13 12:06:29 2763609 775ae813 [INFO Client 5724] [SCENE] Set Source [Cemetery of the Eternals]
+2026/12/13 12:08:05 2859718 775ae813 [INFO Client 5724] [SCENE] Set Source [Act 1]
+2026/12/13 12:08:12 2866734 2caa05ff [DEBUG Client 5724] Generating level 15 area "G1_town" with seed 1
+2026/12/13 12:08:13 2867031 775ae813 [INFO Client 5724] [SCENE] Set Source [(null)]
+2026/12/13 12:08:13 2867031 775ae813 [INFO Client 5724] [SCENE] Set Source [Clearfell Encampment]
+2026/12/13 12:09:51 2965015 775ae813 [INFO Client 5724] [SCENE] Set Source [Act 1]
+2026/12/13 12:10:10 2984796 2caa05ff [DEBUG Client 5724] Generating level 13 area "Conquerors_Village_Defence" with seed 3693545639
+2026/12/13 12:10:11 2985468 775ae813 [INFO Client 5724] [SCENE] Set Source [(null)]
+2026/12/13 12:10:11 2985468 775ae813 [INFO Client 5724] [SCENE] Set Source [Threatened Village]
+2026/12/13 12:10:52 3026250 3ef23181 [INFO Client 5724] : CharA (Witch) is now level 10
+2026/12/13 12:11:33 3067359 f4ab5b1d [INFO Client 5724] Successfully allocated passive skill id: lightning6, name: Infused Spell Damage
+2026/12/13 12:13:50 3204656 2caa05ff [DEBUG Client 5724] Generating level 15 area "G1_town" with seed 1
+2026/12/13 12:13:50 3204718 775ae813 [INFO Client 5724] [SCENE] Set Source [(null)]
+2026/12/13 12:13:50 3204734 775ae813 [INFO Client 5724] [SCENE] Set Source [Clearfell Encampment]
+2026/12/13 12:15:28 3302593 775ae813 [INFO Client 5724] [SCENE] Set Source [Act 1]
+2026/12/13 12:15:55 3329125 775ae813 [INFO Client 5724] [SCENE] Set Source [(null)]
+2026/12/13 12:15:55 3329125 775ae813 [INFO Client 5724] [SCENE] Set Source [Clearfell Encampment]
+2026/12/13 12:16:39 3373562 775ae813 [INFO Client 5724] [SCENE] Set Source [Act 1]
+2026/12/13 12:16:44 3378125 2caa05ff [DEBUG Client 5724] Generating level 9 area "G1_8" with seed 4035548620
+2026/12/13 12:16:44 3378406 775ae813 [INFO Client 5724] [SCENE] Set Source [(null)]
+2026/12/13 12:16:44 3378406 775ae813 [INFO Client 5724] [SCENE] Set Source [Mausoleum of the Praetor]
+2026/12/13 12:28:41 4094812 2caa05ff [DEBUG Client 5724] Generating level 9 area "G1_8" with seed 4035548620
+2026/12/13 12:28:41 4094859 775ae813 [INFO Client 5724] [SCENE] Set Source [(null)]
+2026/12/13 12:28:41 4094859 775ae813 [INFO Client 5724] [SCENE] Set Source [Mausoleum of the Praetor]
+2026/12/13 12:28:53 4107328 2caa05ff [DEBUG Client 5724] Generating level 15 area "G1_town" with seed 1
+2026/12/13 12:28:53 4107609 775ae813 [INFO Client 5724] [SCENE] Set Source [(null)]
+2026/12/13 12:28:53 4107609 775ae813 [INFO Client 5724] [SCENE] Set Source [Clearfell Encampment]
+2026/12/13 12:36:55 4589750 775ae813 [INFO Client 5724] [SCENE] Set Source [Act 1]
+2026/12/13 12:37:06 4600218 775ae813 [INFO Client 5724] [SCENE] Set Source [(null)]
+2026/12/13 12:37:06 4600218 775ae813 [INFO Client 5724] [SCENE] Set Source [Clearfell Encampment]
+2026/12/13 12:38:12 4666296 2caa05ff [DEBUG Client 5724] Generating level 9 area "G1_8" with seed 4035548620
+2026/12/13 12:38:12 4666359 775ae813 [INFO Client 5724] [SCENE] Set Source [(null)]
+2026/12/13 12:38:12 4666359 775ae813 [INFO Client 5724] [SCENE] Set Source [Mausoleum of the Praetor]
+2026/12/13 12:40:10 4784375 3ef23181 [INFO Client 5724] : CharA (Witch) is now level 11
+2026/12/13 12:40:36 4809906 f4ab5b1d [INFO Client 5724] Successfully allocated passive skill id: lightning34, name: Principal Infusion
+2026/12/13 12:40:47 4821687 2caa05ff [DEBUG Client 5724] Generating level 7 area "G1_7" with seed 2070532277
+2026/12/13 12:40:48 4822015 775ae813 [INFO Client 5724] [SCENE] Set Source [(null)]
+2026/12/13 12:40:48 4822031 775ae813 [INFO Client 5724] [SCENE] Set Source [Cemetery of the Eternals]
+2026/12/13 12:41:43 4877703 2caa05ff [DEBUG Client 5724] Generating level 15 area "G1_town" with seed 1
+2026/12/13 12:41:44 4878000 775ae813 [INFO Client 5724] [SCENE] Set Source [(null)]
+2026/12/13 12:41:44 4878000 775ae813 [INFO Client 5724] [SCENE] Set Source [Clearfell Encampment]
+2026/12/13 12:43:10 4964781 775ae813 [INFO Client 5724] [SCENE] Set Source [Act 1]
+2026/12/13 12:43:28 4982031 2caa05ff [DEBUG Client 5724] Generating level 8 area "Conquerors_NobleCemetery" with seed 450762211
+2026/12/13 12:43:28 4982796 775ae813 [INFO Client 5724] [SCENE] Set Source [(null)]
+2026/12/13 12:43:28 4982796 775ae813 [INFO Client 5724] [SCENE] Set Source [Crimson Cemetery]
+2026/12/13 12:49:39 5353703 2caa05ff [DEBUG Client 5724] Generating level 15 area "G1_town" with seed 1
+2026/12/13 12:49:39 5353765 775ae813 [INFO Client 5724] [SCENE] Set Source [(null)]
+2026/12/13 12:49:39 5353765 775ae813 [INFO Client 5724] [SCENE] Set Source [Clearfell Encampment]
+2026/12/13 12:51:08 5441812 775ae813 [INFO Client 5724] [SCENE] Set Source [Act 1]
+2026/12/13 12:51:25 5459140 2caa05ff [DEBUG Client 5724] Generating level 7 area "G1_7" with seed 2070532277
+2026/12/13 12:51:25 5459421 775ae813 [INFO Client 5724] [SCENE] Set Source [(null)]
+2026/12/13 12:51:25 5459421 775ae813 [INFO Client 5724] [SCENE] Set Source [Cemetery of the Eternals]
+2026/12/13 12:53:41 5595609 2caa05ff [DEBUG Client 5724] Generating level 10 area "G1_11" with seed 1417620765
+2026/12/13 12:53:42 5596250 775ae813 [INFO Client 5724] [SCENE] Set Source [(null)]
+2026/12/13 12:53:42 5596250 775ae813 [INFO Client 5724] [SCENE] Set Source [Hunting Grounds]
+2026/12/13 12:53:50 5604265 775ae813 [INFO Client 5724] [SCENE] Set Source [Act 1]
+2026/12/13 12:53:52 5605921 2caa05ff [DEBUG Client 5724] Generating level 15 area "G1_town" with seed 1
+2026/12/13 12:53:52 5606171 775ae813 [INFO Client 5724] [SCENE] Set Source [(null)]
+2026/12/13 12:53:52 5606171 775ae813 [INFO Client 5724] [SCENE] Set Source [Clearfell Encampment]
+2026/12/13 12:58:51 5905562 775ae813 [INFO Client 5724] [SCENE] Set Source [(null)]
+2026/12/13 12:58:52 5906187 775ae813 [INFO Client 5724] [SCENE] Set Source [(unknown)]
+2026/12/13 12:58:58 5912250 775ae813 [INFO Client 5724] [SCENE] Set Source [(null)]
+2026/12/13 12:58:58 5912265 19801445 [DEBUG Client 5724] [BuildPlanner] Successfully loaded build 'file:Act 1 - [0.5.5] ED Contagion Campaign Le.build'
+2026/12/13 12:58:58 5912265 19801445 [DEBUG Client 5724] [BuildPlanner] Successfully loaded build 'file:Act 2 - [0.5.5] ED Contagion Campaign Le.build'
+2026/12/13 12:58:58 5912265 19801445 [DEBUG Client 5724] [BuildPlanner] Successfully loaded build 'file:Act 3 - [0.5.5] ED Contagion Campaign Le.build'
+2026/12/13 12:58:58 5912265 19801445 [DEBUG Client 5724] [BuildPlanner] Successfully loaded build 'file:Act 4 - [0.5.5] ED Contagion Campaign Le.build'
+2026/12/13 12:58:58 5912390 2caa05ff [DEBUG Client 5724] Generating level 15 area "G1_town" with seed 1
+2026/12/13 12:58:58 5912421 775ae813 [INFO Client 5724] [SCENE] Set Source [Clearfell Encampment]
+2026/12/13 13:00:30 6004203 775ae813 [INFO Client 5724] [SCENE] Set Source [(null)]
+2026/12/13 13:00:30 6004390 775ae813 [INFO Client 5724] [SCENE] Set Source [(unknown)]
+2026/12/13 13:00:38 6012078 775ae813 [INFO Client 5724] [SCENE] Set Source [(null)]
+2026/12/13 13:00:38 6012109 19801445 [DEBUG Client 5724] [BuildPlanner] Successfully loaded build 'file:Act 1 - [0.5.5] ED Contagion Campaign Le.build'
+2026/12/13 13:00:38 6012109 19801445 [DEBUG Client 5724] [BuildPlanner] Successfully loaded build 'file:Act 2 - [0.5.5] ED Contagion Campaign Le.build'
+2026/12/13 13:00:38 6012109 19801445 [DEBUG Client 5724] [BuildPlanner] Successfully loaded build 'file:Act 3 - [0.5.5] ED Contagion Campaign Le.build'
+2026/12/13 13:00:38 6012109 19801445 [DEBUG Client 5724] [BuildPlanner] Successfully loaded build 'file:Act 4 - [0.5.5] ED Contagion Campaign Le.build'
+2026/12/13 13:00:38 6012234 2caa05ff [DEBUG Client 5724] Generating level 15 area "G1_town" with seed 1
+2026/12/13 13:00:38 6012265 775ae813 [INFO Client 5724] [SCENE] Set Source [Clearfell Encampment]
+2026/12/13 13:02:29 6123265 775ae813 [INFO Client 5724] [SCENE] Set Source [Act 1]
+2026/12/13 13:02:40 6133859 775ae813 [INFO Client 5724] [SCENE] Set Source [(null)]
+2026/12/13 13:02:40 6133859 775ae813 [INFO Client 5724] [SCENE] Set Source [Clearfell Encampment]
+2026/12/13 13:02:44 6138781 775ae813 [INFO Client 5724] [SCENE] Set Source [Act 1]
+2026/12/13 13:02:48 6142265 775ae813 [INFO Client 5724] [SCENE] Set Source [(null)]
+2026/12/13 13:02:48 6142265 775ae813 [INFO Client 5724] [SCENE] Set Source [Clearfell Encampment]
+2026/12/13 13:02:52 6145859 775ae813 [INFO Client 5724] [SCENE] Set Source [Act 1]
+2026/12/13 13:02:55 6149421 2caa05ff [DEBUG Client 5724] Generating level 10 area "G1_11" with seed 1417620765
+2026/12/13 13:02:56 6149875 775ae813 [INFO Client 5724] [SCENE] Set Source [(null)]
+2026/12/13 13:02:56 6149875 775ae813 [INFO Client 5724] [SCENE] Set Source [Hunting Grounds]
+2026/12/13 13:08:36 6490468 3ef23181 [INFO Client 5724] : CharA (Witch) is now level 12
+2026/12/13 13:11:14 6648640 2caa05ff [DEBUG Client 5724] Generating level 15 area "G1_town" with seed 1
+2026/12/13 13:11:14 6648703 775ae813 [INFO Client 5724] [SCENE] Set Source [(null)]
+2026/12/13 13:11:14 6648703 775ae813 [INFO Client 5724] [SCENE] Set Source [Clearfell Encampment]
+2026/12/13 13:12:06 6700328 f4ab5b1d [INFO Client 5724] Successfully allocated passive skill id: sorcerer_start3, name: Infused Spell Damage
+2026/12/13 13:15:21 6894968 2caa05ff [DEBUG Client 5724] Generating level 10 area "G1_11" with seed 1417620765
+2026/12/13 13:15:21 6895109 775ae813 [INFO Client 5724] [SCENE] Set Source [(null)]
+2026/12/13 13:15:21 6895109 775ae813 [INFO Client 5724] [SCENE] Set Source [Hunting Grounds]
+2026/12/13 13:16:28 6962015 2caa05ff [DEBUG Client 5724] Generating level 12 area "G1_13_1" with seed 4282550332
+2026/12/13 13:16:28 6962453 775ae813 [INFO Client 5724] [SCENE] Set Source [(null)]
+2026/12/13 13:16:28 6962453 775ae813 [INFO Client 5724] [SCENE] Set Source [Ogham Farmlands]
+2026/12/13 13:20:18 7192484 3ef23181 [INFO Client 5724] : CharA (Witch) is now level 13
+2026/12/13 13:25:30 7504750 2caa05ff [DEBUG Client 5724] Generating level 13 area "G1_13_2" with seed 3306168488
+2026/12/13 13:25:31 7505656 775ae813 [INFO Client 5724] [SCENE] Set Source [(null)]
+2026/12/13 13:25:31 7505656 775ae813 [INFO Client 5724] [SCENE] Set Source [Ogham Village]
+2026/12/13 13:25:38 7512468 775ae813 [INFO Client 5724] [SCENE] Set Source [Act 1]
+2026/12/13 13:25:40 7514562 2caa05ff [DEBUG Client 5724] Generating level 15 area "G1_town" with seed 1
+2026/12/13 13:25:41 7515078 775ae813 [INFO Client 5724] [SCENE] Set Source [(null)]
+2026/12/13 13:25:41 7515078 775ae813 [INFO Client 5724] [SCENE] Set Source [Clearfell Encampment]
+2026/12/13 13:25:54 7528390 f4ab5b1d [INFO Client 5724] Successfully allocated passive skill id: elemental15, name: Elemental Damage
+2026/12/13 13:26:46 7580281 f4ab5b1d [INFO Client 5724] Successfully allocated passive skill id: intelligence15, name: Attribute
+2026/12/13 13:27:03 7597187 f4ab5b1d [INFO Client 5724] Successfully allocated passive skill id: intelligence16, name: Attribute
+2026/12/13 13:27:04 7598218 f4ab5976 [INFO Client 5724] Successfully unallocated passive skill id: intelligence16, name: Attribute
+2026/12/13 13:27:09 7602859 f4ab5b1d [INFO Client 5724] Successfully allocated passive skill id: intelligence16, name: Attribute
+2026/12/13 13:31:14 7848203 775ae813 [INFO Client 5724] [SCENE] Set Source [Act 1]
+2026/12/13 13:31:20 7854625 2caa05ff [DEBUG Client 5724] Generating level 10 area "G1_11" with seed 1417620765
+2026/12/13 13:31:21 7855250 775ae813 [INFO Client 5724] [SCENE] Set Source [(null)]
+2026/12/13 13:31:21 7855250 775ae813 [INFO Client 5724] [SCENE] Set Source [Hunting Grounds]
+2026/12/13 13:34:46 8060453 f4ab5b1d [INFO Client 5724] Successfully allocated passive skill id: spells1, name: Spell Damage
+2026/12/13 13:34:47 8061078 f4ab5b1d [INFO Client 5724] Successfully allocated passive skill id: spells3, name: Spell Damage
+2026/12/13 13:35:22 8096484 2caa05ff [DEBUG Client 5724] Generating level 11 area "G1_12" with seed 1933729402
+2026/12/13 13:35:23 8096890 775ae813 [INFO Client 5724] [SCENE] Set Source [(null)]
+2026/12/13 13:35:23 8096890 775ae813 [INFO Client 5724] [SCENE] Set Source [Freythorn]
+2026/12/13 13:38:34 8288625 3ef23181 [INFO Client 5724] : CharA (Witch) is now level 14
+2026/12/13 13:38:45 8298859 f4ab5b1d [INFO Client 5724] Successfully allocated passive skill id: spells12, name: Spell Damage
+2026/12/13 13:47:04 8798375 775ae813 [INFO Client 5724] [SCENE] Set Source [Act 1]
+2026/12/13 13:47:05 8799812 2caa05ff [DEBUG Client 5724] Generating level 15 area "G1_town" with seed 1
+2026/12/13 13:47:06 8800109 775ae813 [INFO Client 5724] [SCENE] Set Source [(null)]
+2026/12/13 13:47:06 8800109 775ae813 [INFO Client 5724] [SCENE] Set Source [Clearfell Encampment]
+2026/12/13 13:48:54 8907843 775ae813 [INFO Client 5724] [SCENE] Set Source [Act 1]
+2026/12/13 13:49:50 8964562 2caa05ff [DEBUG Client 5724] Generating level 15 area "Conquerors_Prison" with seed 3266935057
+2026/12/13 13:49:51 8965609 775ae813 [INFO Client 5724] [SCENE] Set Source [(null)]
+2026/12/13 13:49:51 8965609 775ae813 [INFO Client 5724] [SCENE] Set Source [Ogham Prison]
+2026/12/13 13:55:07 9281203 2caa05ff [DEBUG Client 5724] Generating level 15 area "G1_town" with seed 1
+2026/12/13 13:55:07 9281281 775ae813 [INFO Client 5724] [SCENE] Set Source [(null)]
+2026/12/13 13:55:07 9281281 775ae813 [INFO Client 5724] [SCENE] Set Source [Clearfell Encampment]
+2026/12/13 13:55:53 9327453 2caa05ff [DEBUG Client 5724] Generating level 15 area "Conquerors_Prison" with seed 3266935057
+2026/12/13 13:55:53 9327593 775ae813 [INFO Client 5724] [SCENE] Set Source [(null)]
+2026/12/13 13:55:53 9327593 775ae813 [INFO Client 5724] [SCENE] Set Source [Ogham Prison]
+2026/12/13 13:59:55 9568937 3ef23181 [INFO Client 5724] : CharA (Witch) is now level 15
+2026/12/13 14:01:06 9640140 f4ab5b1d [INFO Client 5724] Successfully allocated passive skill id: spells33, name: Potent Incantation
+2026/12/13 14:01:30 9664671 2caa05ff [DEBUG Client 5724] Generating level 15 area "G1_town" with seed 1
+2026/12/13 14:01:30 9664718 775ae813 [INFO Client 5724] [SCENE] Set Source [(null)]
+2026/12/13 14:01:30 9664718 775ae813 [INFO Client 5724] [SCENE] Set Source [Clearfell Encampment]
+2026/12/13 14:02:28 9722203 775ae813 [INFO Client 5724] [SCENE] Set Source [Act 1]
+2026/12/13 14:02:43 9737437 775ae813 [INFO Client 5724] [SCENE] Set Source [(null)]
+2026/12/13 14:02:43 9737453 775ae813 [INFO Client 5724] [SCENE] Set Source [Clearfell Encampment]
+2026/12/13 14:06:01 9935250 775ae813 [INFO Client 5724] [SCENE] Set Source [Act 1]
+2026/12/13 14:06:13 9947703 2caa05ff [DEBUG Client 5724] Generating level 13 area "G1_13_2" with seed 3506401638
+2026/12/13 14:06:14 9948468 775ae813 [INFO Client 5724] [SCENE] Set Source [(null)]
+2026/12/13 14:06:14 9948468 775ae813 [INFO Client 5724] [SCENE] Set Source [Ogham Village]
+2026/12/13 14:11:06 10239843 2caa05ff [DEBUG Client 5724] Generating level 15 area "G1_town" with seed 1
+2026/12/13 14:11:06 10239906 775ae813 [INFO Client 5724] [SCENE] Set Source [(null)]
+2026/12/13 14:11:06 10239921 775ae813 [INFO Client 5724] [SCENE] Set Source [Clearfell Encampment]
+2026/12/13 14:12:53 10347093 2caa05ff [DEBUG Client 5724] Generating level 13 area "G1_13_2" with seed 3506401638
+2026/12/13 14:12:53 10347250 775ae813 [INFO Client 5724] [SCENE] Set Source [(null)]
+2026/12/13 14:12:53 10347250 775ae813 [INFO Client 5724] [SCENE] Set Source [Ogham Village]
+2026/12/13 14:18:35 10689281 2caa05ff [DEBUG Client 5724] Generating level 14 area "G1_14" with seed 863363768
+2026/12/13 14:18:36 10689828 775ae813 [INFO Client 5724] [SCENE] Set Source [(null)]
+2026/12/13 14:18:36 10689828 775ae813 [INFO Client 5724] [SCENE] Set Source [The Manor Ramparts]
+2026/12/13 14:18:41 10695000 775ae813 [INFO Client 5724] [SCENE] Set Source [Act 1]
+2026/12/13 14:18:42 10696468 2caa05ff [DEBUG Client 5724] Generating level 15 area "G1_town" with seed 1
+2026/12/13 14:18:42 10696734 775ae813 [INFO Client 5724] [SCENE] Set Source [(null)]
+2026/12/13 14:18:42 10696734 775ae813 [INFO Client 5724] [SCENE] Set Source [Clearfell Encampment]
+2026/12/13 14:28:29 11283765 775ae813 [INFO Client 5724] [SCENE] Set Source [Act 1]
+2026/12/13 14:28:57 11311625 775ae813 [INFO Client 5724] [SCENE] Set Source [(null)]
+2026/12/13 14:28:57 11311625 775ae813 [INFO Client 5724] [SCENE] Set Source [Clearfell Encampment]
+2026/12/13 14:29:22 11336000 775ae813 [INFO Client 5724] [SCENE] Set Source [Act 1]
+2026/12/13 14:29:37 11351218 775ae813 [INFO Client 5724] [SCENE] Set Source [(null)]
+2026/12/13 14:29:37 11351218 775ae813 [INFO Client 5724] [SCENE] Set Source [Clearfell Encampment]
