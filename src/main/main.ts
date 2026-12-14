@@ -59,7 +59,7 @@ async function loadGuides(dir: string): Promise<void> {
     names = (await readdir(dir, { recursive: true })).filter((n) => /\.build$/i.test(n));
   } catch {
     guides = [];
-    guideNotice = `No BuildPlanner folder at ${dir}: load a guide in the game's Build Planner first`;
+    guideNotice = `No BuildPlanner folder at ${tidy(dir)}: load a guide in the game's Build Planner first`;
     return;
   }
   const files: { path: string; folder: string; content: string }[] = [];
@@ -74,7 +74,7 @@ async function loadGuides(dir: string): Promise<void> {
     }
   }
   guides = groupGuides(files);
-  guideNotice = guides.length ? undefined : `No guides in ${dir}: load a guide in the game's Build Planner first`;
+  guideNotice = guides.length ? undefined : `No guides in ${tidy(dir)}: load a guide in the game's Build Planner first`;
 }
 
 function snapshot(): CharacterSnapshot | undefined {
@@ -114,7 +114,7 @@ function poll(): Promise<void> {
       logState = await tailer.poll(logState);
       logError = undefined;
     } catch {
-      logError = `Can't read the game log at ${tailer.path}`;
+      logError = `Can't read the game log at ${tidy(tailer.path)}`;
     }
     if (tailer.offset !== before) {
       saveLog();
@@ -133,7 +133,7 @@ async function followLog(path: string | undefined) {
   tailer = undefined;
   if (!path) return;
   const saved = store.load<SavedLog | undefined>('log', undefined);
-  if (saved?.path === path && Number.isSafeInteger(saved.offset)) {
+  if (saved?.path === path && Number.isSafeInteger(saved.offset) && saved.offset >= 0 && saved.state?.chars) {
     logState = restoreLogState(saved.state);
     tailer = new LogTailer(path, readFromFile, saved.offset);
   } else {
@@ -167,34 +167,44 @@ function bindSnapshot(code: string): ViewModel | { error: string } {
 }
 
 const str = (v: unknown, max: number) => (typeof v === 'string' && v.length <= max ? v : undefined);
+/** Paths in notices start at the home folder, so a screenshot doesn't show the Windows user name. */
+const tidy = (p: string) => p.replace(app.getPath('home'), '~');
+
+/** Only the app's own page may call in. */
+function handle(channel: string, fn: (arg: unknown) => unknown) {
+  ipcMain.handle(channel, (e, arg: unknown) => {
+    if (!e.senderFrame?.url.startsWith('file://')) throw new Error('refused');
+    return fn(arg);
+  });
+}
 
 function registerIpc() {
-  ipcMain.handle('state:get', () => view());
-  ipcMain.handle('snapshot:paste', (_e, code: unknown) => {
+  handle('state:get', () => view());
+  handle('snapshot:paste', (code) => {
     const c = str(code, 4 * 1024 * 1024);
     return c ? bindSnapshot(c) : { error: 'not a valid PoB code' };
   });
-  ipcMain.handle('snapshot:maxroll', async (_e, url: unknown) => {
+  handle('snapshot:maxroll', async (url) => {
     try {
       return bindSnapshot(await fetchMaxrollCode(str(url, 200) ?? ''));
     } catch {
       return { error: MAXROLL_FAIL };
     }
   });
-  ipcMain.handle('stage:pick', (_e, name: unknown) => {
+  handle('stage:pick', (name) => {
     const s = str(name, 200);
     if (s !== undefined) settings.stagePick = { stage: s, act: logState.act };
     store.save('settings', settings);
     push();
   });
-  ipcMain.handle('guide:pick', (_e, key: unknown) => {
+  handle('guide:pick', (key) => {
     const k = str(key, 2000);
     if (k !== undefined) settings.guidePick = { key: k, loadedFile: logState.loadedGuideFile };
     delete settings.stagePick;
     store.save('settings', settings);
     push();
   });
-  ipcMain.handle('log:choose', async () => {
+  handle('log:choose', async () => {
     const r = await dialog.showOpenDialog(win!, {
       title: 'Choose Client.txt',
       properties: ['openFile'],
@@ -212,6 +222,7 @@ function registerIpc() {
 function lockDown() {
   // No network from the window, no new windows, no navigation, no permissions.
   session.defaultSession.setPermissionRequestHandler((_wc, _p, cb) => cb(false));
+  session.defaultSession.setPermissionCheckHandler(() => false);
   app.on('web-contents-created', (_e, wc) => {
     wc.setWindowOpenHandler(() => ({ action: 'deny' }));
     wc.on('will-navigate', (e) => e.preventDefault());
@@ -221,9 +232,10 @@ function lockDown() {
 async function start() {
   lockDown();
   store = new Store(app.getPath('userData'));
-  settings = store.load<Settings>('settings', {});
-  snapshots = store.load<Snapshots>('snapshots', { byChar: {} });
-  snapshots.byChar = Object.assign(Object.create(null), snapshots.byChar);
+  const obj = <T>(v: unknown, fb: T): T => (v && typeof v === 'object' && !Array.isArray(v) ? (v as T) : fb);
+  settings = obj(store.load('settings', {}), {} as Settings);
+  snapshots = obj(store.load('snapshots', {}), { byChar: {} } as Snapshots);
+  snapshots.byChar = Object.assign(Object.create(null), obj(snapshots.byChar, {}));
   registerIpc();
 
   // POE_LOG / POE_BUILDPLANNER point the app at fixtures when testing off Windows.

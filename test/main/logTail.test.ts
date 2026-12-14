@@ -27,7 +27,7 @@ describe('LogTailer', () => {
   });
 
   it('appended lines are applied once each', async () => {
-    const { f, readFrom } = memFile(`${P}: Ann (Witch) is now level 2\n`);
+    const { f, readFrom } = memFile(`${P}: CharA (Witch) is now level 2\n`);
     const t = new LogTailer('x', readFrom);
     let s = await t.poll(createLogState());
     f.text += `${P}Successfully allocated passive skill id: a1, name: A\n`;
@@ -35,8 +35,8 @@ describe('LogTailer', () => {
     s = await t.poll(s); // nothing new
     f.text += `${P}Successfully allocated passive skill id: a2, name: B\n${P}Successfully unallocated passive skill id: a1, name: A\n`;
     s = await t.poll(s);
-    expect([...s.chars.Ann!.passives]).toEqual(['a2']);
-    expect(s.chars.Ann!.level).toBe(2);
+    expect([...s.chars.CharA!.passives]).toEqual(['a2']);
+    expect(s.chars.CharA!.level).toBe(2);
   });
 
   it('Review Focus 1: a file that shrank is rescanned from 0, equal to a fresh scan', async () => {
@@ -44,7 +44,7 @@ describe('LogTailer', () => {
     const t = new LogTailer('x', readFrom);
     let s = await t.poll(createLogState());
     expect(s.chars.CharA).toBeDefined();
-    f.text = `${P}: Bob (Druid) is now level 3\n`;
+    f.text = `${P}: CharB (Druid) is now level 3\n`;
     s = await t.poll(s);
     expect(s).toEqual(fresh(f.text));
     expect(s.chars.CharA).toBeUndefined();
@@ -52,13 +52,13 @@ describe('LogTailer', () => {
   });
 
   it('Review Focus 2: a half line waits for its newline and is applied exactly once', async () => {
-    const { f, readFrom } = memFile(`${P}: Ann (Witch) is now lev`);
+    const { f, readFrom } = memFile(`${P}: CharA (Witch) is now lev`);
     const t = new LogTailer('x', readFrom);
     let s = await t.poll(createLogState());
-    expect(s.chars.Ann).toBeUndefined();
+    expect(s.chars.CharA).toBeUndefined();
     f.text += 'el 7\n';
     s = await t.poll(s);
-    expect(s.chars.Ann!.level).toBe(7);
+    expect(s.chars.CharA!.level).toBe(7);
     f.text += `${P}Successfully allocated passive skill id: a1, name: A\n`;
     s = await t.poll(s);
     expect(s).toEqual(fresh(f.text));
@@ -81,6 +81,15 @@ it('a saved state resumes where it stopped, with names kept as plain keys', asyn
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+it('a huge newline-less run is dropped, and the next full line still applies', async () => {
+  const { f, readFrom } = memFile('x'.repeat(100_000));
+  const t = new LogTailer('x', readFrom);
+  let s = await t.poll(createLogState());
+  f.text += `yyy\n${P}: CharA (Witch) is now level 2\n`;
+  s = await t.poll(s);
+  expect(s.chars.CharA!.level).toBe(2);
 });
 
 describe('readFromFile', () => {

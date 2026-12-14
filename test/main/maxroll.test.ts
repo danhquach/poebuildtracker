@@ -17,6 +17,7 @@ describe('fetchMaxrollCode', () => {
     ['bad inner JSON', reply(200, JSON.stringify({ data: '{nope' }))],
     ['no pobCode', reply(200, JSON.stringify({ data: JSON.stringify({ other: 1 }) }))],
     ['no data', reply(200, '{}')],
+    ['a huge body', reply(200, JSON.stringify({ data: JSON.stringify({ pobCode: 'x'.repeat(5 * 1024 * 1024) }) }))],
     ['a network error', vi.fn(async () => { throw new TypeError('fetch failed'); }) as unknown as typeof fetch],
   ])('%s → paste the code instead', async (_n, f) => {
     await expect(fetchMaxrollCode(URL_OK, f)).rejects.toThrow(/paste the code instead/);

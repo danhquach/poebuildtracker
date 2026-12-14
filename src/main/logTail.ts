@@ -2,6 +2,8 @@ import { open } from 'node:fs/promises';
 import { applyLogLines, createLogState } from '../core/clientLog';
 import type { LogState } from '../core/types';
 
+const MAX_LINE = 64 * 1024;
+
 /** Reads the file from `offset`. `size` is the offset to read from next time; below `offset` means the file shrank. */
 export type ReadFrom = (path: string, offset: number) => Promise<{ text: string; size: number }>;
 
@@ -31,6 +33,8 @@ export class LogTailer {
       this.offset = r.size;
       const lines = (this.carry + r.text).split('\n');
       this.carry = lines.pop()!;
+      // A "line" this long isn't a game log line: drop it rather than hold the whole file in memory.
+      if (this.carry.length > MAX_LINE) this.carry = '';
       applyLogLines(state, lines);
     }
   }
