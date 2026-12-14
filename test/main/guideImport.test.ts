@@ -2,12 +2,14 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { groupGuides } from '../../src/core/buildGuide';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { collectBuildFiles, guideRoots, importGuide, readGuideFiles } from '../../src/main/guideImport';
 
-const fxPath = (f: string) => new URL(`../fixtures/${f}`, import.meta.url).pathname;
+// fileURLToPath, not URL.pathname: on Windows the pathname is "/D:/…".
+const fxPath = (f: string) => fileURLToPath(new URL(`../fixtures/${f}`, import.meta.url));
 const read = (p: string) => readFile(p);
 const edFiles = () => readdirSync(fxPath('ed-contagion')).map((f) => ({ name: f, content: readFileSync(join(fxPath('ed-contagion'), f), 'utf8') }));
 
@@ -19,7 +21,7 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
-const walk = (d: string): string[] => readdirSync(d, { recursive: true }).map(String);
+const walk = (d: string): string[] => readdirSync(d, { recursive: true }).map((p) => String(p).replace(/\\/g, '/'));
 
 describe('collectBuildFiles', () => {
   it('a zip gives its .build files by basename; other files are dropped', async () => {
