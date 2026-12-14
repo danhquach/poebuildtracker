@@ -15,7 +15,7 @@ Status: v0.1 — core parsers, guide comparison and the desktop window. See [doc
    - **Paste code**: paste a code or a `https://maxroll.gg/poe2/pob/…` link.
 5. Play. The header follows your character, act and zone live, and so do passives. Gems and gear come from PoB: when the app says your character changed, save in PoB2 again (or Sync). The game log doesn't record gems or gear, and Mobalytics/poe.ninja links can't be read by the app.
 
-Everything stays on your PC. The only network request is the optional maxroll link. Settings and snapshots are JSON files in `%APPDATA%\poebuildtracker`.
+Everything stays on your PC. The app makes two kinds of network request: the optional maxroll link, and an update check against this repo's GitHub releases at start and once a day (untick **Check for updates** at the bottom of the window to turn it off). When a newer release is out, a banner offers **Download**, which opens the release page; replace your `.exe` with the new one. Settings and snapshots are JSON files in `%APPDATA%\poebuildtracker`.
 
 ## Development
 

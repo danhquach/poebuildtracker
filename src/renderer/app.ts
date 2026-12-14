@@ -1,7 +1,7 @@
 import { guideTitle } from './format';
 import type { ViewModel } from './view';
 
-type VM = ViewModel & { logPath?: string; needsLog: boolean; watching: boolean };
+type VM = ViewModel & { logPath?: string; needsLog: boolean; watching: boolean; appVersion: string; checkUpdates: boolean; update?: { version: string; url: string } };
 interface Api {
   get(): Promise<VM>;
   paste(code: string): Promise<VM | { error: string }>;
@@ -12,6 +12,8 @@ interface Api {
   sync(): Promise<VM | { error: string }>;
   watchPob(): Promise<void>;
   unwatchPob(): Promise<void>;
+  openUpdate(): Promise<void>;
+  setUpdates(on: boolean): Promise<void>;
   loadGuide(): Promise<{ error?: string; loaded?: boolean }>;
   onChange(cb: (vm: VM) => void): void;
 }
@@ -56,6 +58,10 @@ function render(vm: VM) {
 
   $('sync').textContent = vm.syncLine;
   $('guide-line').textContent = vm.guideLine;
+  $('update').hidden = !vm.update;
+  $('update-text').textContent = vm.update ? `v${vm.update.version} is available (you have v${vm.appVersion})` : '';
+  $<HTMLInputElement>('check-updates').checked = vm.checkUpdates;
+  $('app-version').textContent = `v${vm.appVersion}`;
   $('watch-pob').textContent = vm.watching ? 'Stop watching' : 'Watch PoB file';
   watching = vm.watching;
   const warning = $('warning');
@@ -200,6 +206,8 @@ maxrollForm.onsubmit = (e) => {
 
 $<HTMLSelectElement>('guide').onchange = (e) => void api.pickGuide((e.target as HTMLSelectElement).value);
 $('choose-log').onclick = () => void api.chooseLog();
+$('update-dl').onclick = () => void api.openUpdate();
+$<HTMLInputElement>('check-updates').onchange = (e) => void api.setUpdates((e.target as HTMLInputElement).checked);
 let watching = false;
 $('watch-pob').onclick = () => void (watching ? api.unwatchPob() : api.watchPob());
 
