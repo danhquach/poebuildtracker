@@ -9,7 +9,7 @@ import type { CharLogState, CharacterSnapshot, Stage } from '../../src/core/type
 const read = (f: string) => readFileSync(new URL(`../fixtures/${f}`, import.meta.url), 'utf8');
 const ACT1 = 'Act 1 - [0.5.5] ED Contagion Campaign Le.build';
 const act1 = parseBuildFile(read(`ed-contagion/${ACT1}`), ACT1);
-const snap = parseCharacter(decodePobCode(read('pob-character.txt').trim()), '2026-12-14T00:00:00Z');
+const snap = parseCharacter(decodePobCode(read('pob-sample-character.txt').trim()), '2026-12-14T00:00:00Z');
 const log = applyLogLines(createLogState(), read('client.txt').split('\n'));
 
 const stage = (s: Partial<Stage>): Stage => ({ name: 'Act 1', file: 'x.build', skills: [], gear: [], passives: [], ...s });
@@ -171,7 +171,7 @@ describe('gear', () => {
     const c = char({
       items: {
         Amulet: { rarity: 'UNIQUE', name: 'The Everlasting Gaze', base: 'Azure Amulet', mods: [] },
-        Boots: { rarity: 'RARE', name: 'Vengeance Road', base: 'Mail Sabatons', mods: ['+15 to maximum Life'] },
+        Boots: { rarity: 'RARE', name: 'Sample Road', base: 'Mail Sabatons', mods: ['+15 to maximum Life'] },
       },
     });
     const [amulet, belt, boots] = compareGear(g, c);

@@ -16,7 +16,7 @@ describe('nextSteps', () => {
     ];
     const rows = [
       gear('Helmet', 'Twig Circlet', 33, { have: 'Hat', missing: ['+30 to maximum Life', '+6% to Cold Resistance'], modsTotal: 3 }),
-      gear('Weapon 1', 'Withered Wand', 0, { have: 'Rapture Edge', baseMatch: true, missing: ['a', 'b', 'c'], modsTotal: 3 }),
+      gear('Weapon 1', 'Withered Wand', 0, { have: 'Sample Edge', baseMatch: true, missing: ['a', 'b', 'c'], modsTotal: 3 }),
       gear('Body Armour', 'Feathered Robe', 50, { modsTotal: 2, missing: ['x'] }),
       gear('Boots', 'Lattice Sandals', 100, { upcoming: 16, modsTotal: 1 }),
     ];
@@ -52,7 +52,7 @@ describe('nextSteps', () => {
   });
 
   it('a gated slot under 50% lists what the current item lacks, once, with the level', () => {
-    const rows = [gear('Boots', 'Lattice Sandals', 25, { have: 'Vengeance Road', upcoming: 16, missing: ['+11% to Lightning Resistance'], modsTotal: 4 })];
+    const rows = [gear('Boots', 'Lattice Sandals', 25, { have: 'Sample Road', upcoming: 16, missing: ['+11% to Lightning Resistance'], modsTotal: 4 })];
     expect(nextSteps([], rows, { total: 0 })).toEqual([
       { text: 'Boots: Lattice Sandals (25%)', detail: 'missing: +11% to Lightning Resistance (guide item at level 16)' },
     ]);

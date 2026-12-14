@@ -88,7 +88,7 @@ overlay, writing guides, GGG OAuth login, multiple characters at once.
   - `<Build className level ascendClassName>`.
   - `<Skills activeSkillSet>`: use only the SkillSet whose `id` equals `activeSkillSet`. In it, `<Skill><Gem gemId nameSpec .../>`: the first gem in a `<Skill>` is the active skill, the rest are its supports.
   - `<Items>`: each item's text (ignore the `<ModRange>` child tags). Line 1 is `Rarity: NORMAL|MAGIC|RARE|UNIQUE`.
-    - Name lines: RARE/UNIQUE have a name line then a base line (`Honour Visor` / `Horned Crown`). NORMAL has only the base. MAGIC has one line with the base inside (`Beryl Lazuli Ring of Excitement`), so its base matches if the line contains the guide's base name.
+    - Name lines: RARE/UNIQUE have a name line then a base line (`Sample Visor` / `Horned Crown`). NORMAL has only the base. MAGIC has one line with the base inside (`Beryl Lazuli Ring of Excitement`), so its base matches if the line contains the guide's base name.
     - Everything between the name/base lines and the `Implicits: N` line is header (Armour, Evasion, Energy Shield,
       Spirit, Charm Slots, Unique ID, Item Level, Quality, LevelReq…), so skip it. Every item in both samples has an
       `Implicits:` line.

@@ -9,7 +9,7 @@ const fx = (f: string) => readFileSync(new URL(`../fixtures/${f}`, import.meta.u
 const ED = 'ed-contagion';
 const [guide] = groupGuides(readdirSync(new URL(`../fixtures/${ED}`, import.meta.url)).map((f) => ({ path: f, folder: ED, content: fx(`${ED}/${f}`) })));
 const act1 = guide!.stages[0]!;
-const snap = parseCharacter(decodePobCode(fx('pob-character.txt').trim()), '2026-12-14T10:00:00Z');
+const snap = parseCharacter(decodePobCode(fx('pob-sample-character.txt').trim()), '2026-12-14T10:00:00Z');
 const guideSnap = parseCharacter(decodePobCode(fx('pob-guide.txt').trim()), '2026-12-14T10:00:00Z');
 const log = applyLogLines(createLogState(), fx('client.txt').split('\n'));
 const now = new Date('2026-12-14T12:00:00Z');
