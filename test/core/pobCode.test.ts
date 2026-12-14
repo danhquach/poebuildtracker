@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { PobCodeError, decodePobCode, parseCharacter, parseCharacterInput, parseItemText } from '../../src/core/pobCode';
 
 const fixture = (f: string) => readFileSync(new URL(`../fixtures/${f}`, import.meta.url), 'utf8').trim();
-const charCode = fixture('pob-character.txt');
+const charCode = fixture('pob-sample-character.txt');
 const snap = parseCharacter(decodePobCode(charCode), '2026-12-14T00:00:00Z');
 
 describe('character code', () => {
@@ -18,8 +18,8 @@ describe('character code', () => {
 
   it('reads items per slot', () => {
     const helm = snap.items['Helmet']!;
-    expect(helm).toMatchObject({ rarity: 'RARE', name: 'Honour Visor', base: 'Horned Crown' });
-    expect(helm.mods).toContain('+10% to Cold Resistance');
+    expect(helm).toMatchObject({ rarity: 'RARE', name: 'Sample Visor', base: 'Horned Crown' });
+    expect(helm.mods).toContain('+11% to Cold Resistance');
     expect(helm.mods).not.toContain('Armour: 52');
     expect(snap.items['Weapon 2']).toMatchObject({ rarity: 'MAGIC', name: 'Agitative Rattling Sceptre of the Wrestler' });
     expect(snap.items['Amulet']).toMatchObject({ rarity: 'UNIQUE', name: 'The Everlasting Gaze', base: 'Azure Amulet' });
@@ -27,7 +27,7 @@ describe('character code', () => {
 
   it('skips implicits and decodes entities', () => {
     const amulet = snap.items['Amulet']!;
-    expect(amulet.mods).not.toContain('20% increased Mana Regeneration Rate');
+    expect(amulet.mods).not.toContain('21% increased Mana Regeneration Rate');
     expect(amulet.mods).not.toContain('Grants Skill: Level 2 Blessing of Lunaris');
     expect(amulet.mods).toContain("Zealot's Oath");
   });
@@ -38,7 +38,7 @@ describe('character code', () => {
   });
 
   it('strips {fractured} tags', () => {
-    expect(snap.items['Weapon 1']!.mods[0]).toBe('24% more Spell Damage');
+    expect(snap.items['Weapon 1']!.mods[0]).toBe('25% more Spell Damage');
   });
 
   it('reads skill groups from the active skill set, in file order', () => {

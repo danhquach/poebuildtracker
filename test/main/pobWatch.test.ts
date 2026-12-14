@@ -4,7 +4,7 @@ import { decodePobCode } from '../../src/core/pobCode';
 import type { CharacterSnapshot } from '../../src/core/types';
 import { PobWatcher, shouldBind } from '../../src/main/pobWatch';
 
-const xml = decodePobCode(readFileSync(new URL('../fixtures/pob-character.txt', import.meta.url), 'utf8').trim());
+const xml = decodePobCode(readFileSync(new URL('../fixtures/pob-sample-character.txt', import.meta.url), 'utf8').trim());
 
 describe('PobWatcher', () => {
   beforeEach(() => vi.useFakeTimers());

@@ -16,8 +16,9 @@ function fail(msg) {
   process.exit(1);
 }
 
-// --- PoB codes: drop identity data (character/account hashes, per-item "Unique ID:" hashes), then re-encode. ---
-for (const [src, dst] of [['pob-character-code.txt', 'pob-character.txt'], ['pob-guide-code.txt', 'pob-guide.txt']]) {
+// --- PoB guide code: drop identity data (character/account hashes, per-item "Unique ID:" hashes), then re-encode. ---
+// The character fixture (pob-sample-character.txt) is made up by hand, not built from a real character.
+for (const [src, dst] of [['pob-guide-code.txt', 'pob-guide.txt']]) {
   const code = readFileSync(samples + src, 'utf8').trim();
   const xml = inflateSync(Buffer.from(code.replace(/-/g, '+').replace(/_/g, '/'), 'base64')).toString('utf8');
   const clean = xml
