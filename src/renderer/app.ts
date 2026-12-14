@@ -1,3 +1,4 @@
+import { guideTitle } from './format';
 import type { ViewModel } from './view';
 
 type VM = ViewModel & { logPath?: string; needsLog: boolean };
@@ -8,6 +9,9 @@ interface Api {
   pickStage(name: string): Promise<void>;
   pickGuide(key: string): Promise<void>;
   chooseLog(): Promise<void>;
+  sync(): Promise<VM | { error: string }>;
+  watchPob(): Promise<void>;
+  loadGuide(): Promise<{ error?: string; loaded?: boolean }>;
   onChange(cb: (vm: VM) => void): void;
 }
 const api = (window as unknown as { api: Api }).api;
@@ -34,8 +38,7 @@ function render(vm: VM) {
 
   const guide = $<HTMLSelectElement>('guide');
   guide.replaceChildren(...vm.guides.map((g) => {
-    // Guide titles are link slugs: "deadrabbit-crossbow-lich" → "Deadrabbit Crossbow Lich".
-    const o = el('option', undefined, g.title.replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()));
+    const o = el('option', undefined, guideTitle(g.title));
     o.value = g.key;
     o.selected = g.key === vm.guideKey;
     return o;
@@ -51,6 +54,7 @@ function render(vm: VM) {
   }));
 
   $('sync').textContent = vm.syncLine;
+  $('guide-line').textContent = vm.guideLine;
   const warning = $('warning');
   warning.hidden = !vm.warningText;
   warning.textContent = vm.warningText ?? '';
@@ -193,6 +197,26 @@ maxrollForm.onsubmit = (e) => {
 
 $<HTMLSelectElement>('guide').onchange = (e) => void api.pickGuide((e.target as HTMLSelectElement).value);
 $('choose-log').onclick = () => void api.chooseLog();
+$('watch-pob').onclick = () => void api.watchPob();
+
+/** Runs a button's action with the button disabled; an error goes to that row's alert. */
+async function action(button: HTMLButtonElement, errId: string, flashId: string, run: () => Promise<{ error?: string; loaded?: boolean } | VM>) {
+  const out = $(errId);
+  button.disabled = true;
+  try {
+    const r = await run();
+    out.hidden = !('error' in r && r.error);
+    out.textContent = 'error' in r && r.error ? r.error : '';
+    if ('syncLine' in r) render(r);
+    if ('syncLine' in r || ('loaded' in r && r.loaded)) flash($(flashId));
+  } finally {
+    button.disabled = false;
+  }
+}
+const syncBtn = $<HTMLButtonElement>('sync-btn');
+syncBtn.onclick = () => void action(syncBtn, 'sync-error', 'sync', () => api.sync());
+const loadBtn = $<HTMLButtonElement>('load-guide');
+loadBtn.onclick = () => void action(loadBtn, 'guide-error', 'guide-line', () => api.loadGuide());
 
 api.onChange(render);
 void api.get().then(render);

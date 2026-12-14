@@ -1,6 +1,7 @@
 import { checkBinding, compareGear, compareGems, comparePassives, type GearResult, type GemResult, type PassiveResult } from '../core/compare';
 import { nextSteps, type Step } from '../core/nextSteps';
 import type { CharacterSnapshot, Guide, LogState, Stage } from '../core/types';
+import { guideTitle } from './format';
 
 export type Warning = 'looks-like-guide' | 'class-mismatch' | 'stale';
 
@@ -8,6 +9,7 @@ export type Warning = 'looks-like-guide' | 'class-mismatch' | 'stale';
 export interface ViewModel {
   header: string;
   syncLine: string;
+  guideLine: string;
   warning?: Warning;
   warningText?: string;
   guides: { key: string; title: string }[];
@@ -20,6 +22,10 @@ export interface ViewModel {
   nextSteps: Step[];
   notices: string[];
 }
+
+export { guideTitle };
+
+const fileName = (p: string) => p.slice(Math.max(p.lastIndexOf('/'), p.lastIndexOf('\\')) + 1);
 
 export function age(fromIso: string, now: Date): string {
   const min = Math.floor((now.getTime() - Date.parse(fromIso)) / 60_000);
@@ -44,7 +50,7 @@ export function buildViewModel(
   stage: Stage | undefined,
   snap: CharacterSnapshot | undefined,
   log: LogState | undefined,
-  opts: { guides?: Guide[]; now?: Date } = {},
+  opts: { guides?: Guide[]; now?: Date; pobFile?: string; guideLoadedAt?: string } = {},
 ): ViewModel {
   const now = opts.now ?? new Date();
   const char = log?.active ? log.chars[log.active] : undefined;
@@ -79,7 +85,10 @@ export function buildViewModel(
 
   return {
     header,
-    syncLine: snap ? `Character synced ${age(snap.takenAt, now)} (Lv ${snap.level})` : 'No character yet: paste a PoB code',
+    syncLine: (snap ? `Character synced ${age(snap.takenAt, now)} (Lv ${snap.level})` : 'No character yet: paste a PoB code') + (opts.pobFile ? ` · watching ${fileName(opts.pobFile)}` : ''),
+    guideLine: guide
+      ? `Guide: ${guideTitle(guide.title)} · ${guide.stages.length} stage${guide.stages.length === 1 ? '' : 's'} · ${opts.guideLoadedAt ? `loaded ${age(opts.guideLoadedAt, now)}` : "from the game's Build Planner"}`
+      : 'No guide yet: load a Mobalytics .build zip',
     ...(warning ? { warning, warningText } : {}),
     guides: (opts.guides ?? (guide ? [guide] : [])).map((g) => ({ key: g.key, title: g.title })),
     ...(guide ? { guideKey: guide.key } : {}),

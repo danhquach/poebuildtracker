@@ -1,16 +1,18 @@
-import { app, BrowserWindow, dialog, ipcMain, session } from 'electron';
+import { app, BrowserWindow, clipboard, dialog, ipcMain, session } from 'electron';
 import { execFile } from 'node:child_process';
-import { watch, type FSWatcher } from 'node:fs';
+import { unwatchFile, watch, watchFile, type FSWatcher } from 'node:fs';
 import { access, readdir, readFile, stat } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { PobCodeError, decodePobCode, parseCharacter } from '../core/pobCode';
+import { PobCodeError, parseCharacterInput } from '../core/pobCode';
 import { groupGuides } from '../core/buildGuide';
 import { createLogState } from '../core/clientLog';
 import { pickGuide, pickStage } from '../core/stage';
 import type { CharacterSnapshot, Guide, LogState } from '../core/types';
 import { buildViewModel, type ViewModel } from '../renderer/view';
 import { LogTailer, readFromFile, restoreLogState } from './logTail';
+import { collectBuildFiles, importGuide } from './guideImport';
 import { MAXROLL_FAIL, fetchMaxrollCode } from './maxroll';
+import { PobWatcher } from './pobWatch';
 import { buildPlannerDir, discoverClientLog, parseRegQuery, type Fs } from './paths';
 import { Store } from './store';
 
@@ -18,19 +20,23 @@ interface Settings {
   logPath?: string;
   guidePick?: { key: string; loadedFile: string | undefined };
   stagePick?: { stage: string; act: number | undefined };
+  /** A saved PoB2 build the app re-reads on every save. */
+  pobFile?: string;
+  /** When each imported guide was loaded, by guide key. */
+  guideLoadedAt?: Record<string, string>;
 }
 /** Snapshots are bound to the game's active character at paste time ('' when there is no log). */
 interface Snapshots { byChar: Record<string, CharacterSnapshot>; last?: string }
 interface SavedLog { path: string; offset: number; state: LogState }
 
 const MAX_BUILD_FILE = 5 * 1024 * 1024;
+const MAX_POB_FILE = 4 * 1024 * 1024;
 const POLL_MS = 2000;
 
 let store: Store;
 let settings: Settings;
 let snapshots: Snapshots;
 let guides: Guide[] = [];
-let guideNotice: string | undefined;
 let logPath: string | undefined;
 let logState: LogState = createLogState();
 let logError: string | undefined;
@@ -38,6 +44,8 @@ let tailer: LogTailer | undefined;
 let watcher: FSWatcher | undefined;
 let timer: NodeJS.Timeout | undefined;
 let win: BrowserWindow | undefined;
+let pobWatcher: PobWatcher | undefined;
+let pobError: string | undefined;
 
 const realFs: Fs = {
   exists: (p) => access(p).then(() => true, () => false),
@@ -57,7 +65,6 @@ function steamPath(): Promise<string | undefined> {
  *  Imported folders are named `guides/<folder>`, so their keys can't collide with BuildPlanner ones. */
 async function loadGuides(roots: { dir: string; prefix: string }[]): Promise<void> {
   const files: { path: string; folder: string; content: string }[] = [];
-  let found = false;
   for (const { dir, prefix } of roots) {
     let names: string[];
     try {
@@ -65,7 +72,6 @@ async function loadGuides(roots: { dir: string; prefix: string }[]): Promise<voi
     } catch {
       continue;
     }
-    found ||= names.length > 0;
     for (const name of names) {
       const full = join(dir, name);
       const folder = prefix + dirname(name);
@@ -78,8 +84,8 @@ async function loadGuides(roots: { dir: string; prefix: string }[]): Promise<voi
       }
     }
   }
+  // With no guide, the guide line in the window says what to do.
   guides = groupGuides(files);
-  guideNotice = found && guides.length ? undefined : 'No guide yet: click Load guide and pick the Mobalytics .build zip';
 }
 
 const guideRoots = () => [
@@ -98,8 +104,13 @@ function snapshot(): CharacterSnapshot | undefined {
 function view(): ViewModel & { logPath?: string; needsLog: boolean } {
   const guide = pickGuide(guides, logState.loadedGuideFile, settings.guidePick);
   const stage = guide?.stages.length ? pickStage(guide, logState.act, settings.stagePick) : undefined;
-  const vm = buildViewModel(guide, stage, snapshot(), logPath ? logState : undefined, { guides });
-  const notices = [...(logError ? [logError] : []), ...(guideNotice ? [guideNotice] : []), ...vm.notices];
+  const loadedAt = guide && settings.guideLoadedAt && Object.hasOwn(settings.guideLoadedAt, guide.key) ? settings.guideLoadedAt[guide.key] : undefined;
+  const vm = buildViewModel(guide, stage, snapshot(), logPath ? logState : undefined, {
+    guides,
+    ...(settings.pobFile ? { pobFile: settings.pobFile } : {}),
+    ...(loadedAt ? { guideLoadedAt: loadedAt } : {}),
+  });
+  const notices = [...(logError ? [logError] : []), ...(pobError ? [pobError] : []), ...vm.notices];
   return { ...vm, notices, ...(logPath ? { logPath } : {}), needsLog: !logPath };
 }
 
@@ -160,14 +171,19 @@ async function followLog(path: string | undefined) {
   timer = setInterval(() => void poll(), POLL_MS);
 }
 
-function bindSnapshot(code: string): ViewModel | { error: string } {
+function bindSnapshot(text: string): ViewModel | { error: string } {
   let snap: CharacterSnapshot;
   try {
-    snap = parseCharacter(decodePobCode(code), new Date().toISOString());
+    snap = parseCharacterInput(text, new Date().toISOString());
   } catch (e) {
     // Review Focus 4: the old snapshot is kept.
     return { error: e instanceof PobCodeError ? e.message : 'not a valid PoB code' };
   }
+  return bindParsed(snap);
+}
+
+/** Binds a snapshot to the game's active character (or '' with no log). */
+function bindParsed(snap: CharacterSnapshot): ViewModel {
   const key = logState.active ?? '';
   snapshots.byChar[key] = snap;
   snapshots.last = key;
@@ -175,6 +191,37 @@ function bindSnapshot(code: string): ViewModel | { error: string } {
   const vm = view();
   push();
   return vm;
+}
+
+async function readPobFile(p: string): Promise<string> {
+  if ((await stat(p)).size > MAX_POB_FILE) throw new Error('too large');
+  return readFile(p, 'utf8');
+}
+
+/** Follows a saved PoB2 build: `watchFile` polls the file's stats, so PoB's save-by-replace is still seen. */
+async function watchPob(path: string | undefined) {
+  if (pobWatcher) {
+    unwatchFile(pobWatcher.path);
+    pobWatcher.close();
+  }
+  pobWatcher = undefined;
+  pobError = undefined;
+  if (!path) return;
+  const w = new PobWatcher(
+    path,
+    readPobFile,
+    (snap) => {
+      pobError = undefined;
+      bindParsed(snap);
+    },
+    (msg) => {
+      pobError = msg;
+      push();
+    },
+  );
+  pobWatcher = w;
+  watchFile(path, { interval: 1000 }, () => w.trigger());
+  await w.flush();
 }
 
 const str = (v: unknown, max: number) => (typeof v === 'string' && v.length <= max ? v : undefined);
@@ -201,6 +248,45 @@ function registerIpc() {
     } catch {
       return { error: MAXROLL_FAIL };
     }
+  });
+  handle('snapshot:sync', async () => {
+    const text = await clipboard.readText();
+    const r = text.length <= 4 * 1024 * 1024 && text.trim() ? bindSnapshot(text) : { error: '' };
+    return 'error' in r ? { error: 'No PoB code on the clipboard: copy one in PoB2 (Generate) or poe.ninja first' } : r;
+  });
+  handle('pob:watch', async () => {
+    const r = await dialog.showOpenDialog(win!, {
+      title: 'Choose your saved PoB2 build',
+      properties: ['openFile'],
+      filters: [{ name: 'PoB build', extensions: ['xml'] }],
+    });
+    const p = r.filePaths[0];
+    if (r.canceled || !p) return;
+    settings.pobFile = p;
+    store.save('settings', settings);
+    await watchPob(p);
+    push();
+  });
+  handle('guide:load', async () => {
+    const r = await dialog.showOpenDialog(win!, {
+      title: 'Choose the Mobalytics guide (.zip or .build files)',
+      properties: ['openFile', 'multiSelections'],
+      filters: [{ name: 'Mobalytics guide', extensions: ['zip', 'build'] }],
+    });
+    if (r.canceled || !r.filePaths.length) return {};
+    try {
+      const files = await collectBuildFiles(r.filePaths, (p) => readFile(p));
+      const { key } = await importGuide(files, join(app.getPath('userData'), 'guides'));
+      settings.guidePick = { key, loadedFile: logState.loadedGuideFile };
+      settings.guideLoadedAt = { ...settings.guideLoadedAt, [key]: new Date().toISOString() };
+      delete settings.stagePick;
+      store.save('settings', settings);
+    } catch (e) {
+      return { error: e instanceof Error && /zip file|no valid/.test(e.message) ? e.message : "Couldn't load that guide" };
+    }
+    await reloadGuides();
+    push();
+    return { loaded: true };
   });
   handle('stage:pick', (name) => {
     const s = str(name, 200);
@@ -245,6 +331,8 @@ async function start() {
   store = new Store(app.getPath('userData'));
   const obj = <T>(v: unknown, fb: T): T => (v && typeof v === 'object' && !Array.isArray(v) ? (v as T) : fb);
   settings = obj(store.load('settings', {}), {} as Settings);
+  settings.guideLoadedAt = Object.assign(Object.create(null), obj(settings.guideLoadedAt, {}));
+  if (typeof settings.pobFile !== 'string') delete settings.pobFile;
   snapshots = obj(store.load('snapshots', {}), { byChar: {} } as Snapshots);
   snapshots.byChar = Object.assign(Object.create(null), obj(snapshots.byChar, {}));
   registerIpc();
@@ -255,6 +343,7 @@ async function start() {
   if (path && !(await realFs.exists(path))) path = undefined;
   path ??= await discoverClientLog(realFs, await steamPath());
   await followLog(path);
+  if (settings.pobFile && (await realFs.exists(settings.pobFile))) await watchPob(settings.pobFile);
 
   win = new BrowserWindow({
     width: 1280,
@@ -274,5 +363,8 @@ async function start() {
 }
 
 app.whenReady().then(start);
-app.on('before-quit', () => saveLog(true));
+app.on('before-quit', () => {
+  saveLog(true);
+  void watchPob(undefined);
+});
 app.on('window-all-closed', () => app.quit());

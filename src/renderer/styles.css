@@ -87,6 +87,9 @@ select { max-width: 320px; }
   border-radius: var(--radius);
 }
 .sync-line { flex: 1 1 auto; color: var(--dim); }
+.sync + .sync { margin-top: 4px; }
+.sync .eyebrow { min-width: 6.5em; }
+.sync .error { flex-basis: 100%; }
 .warning {
   flex-basis: 100%;
   margin: 0;
