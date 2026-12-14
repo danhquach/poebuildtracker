@@ -1,0 +1,192 @@
+import type { ViewModel } from './view';
+
+type VM = ViewModel & { logPath?: string; needsLog: boolean };
+interface Api {
+  get(): Promise<VM>;
+  paste(code: string): Promise<VM | { error: string }>;
+  maxroll(url: string): Promise<VM | { error: string }>;
+  pickStage(name: string): Promise<void>;
+  pickGuide(key: string): Promise<void>;
+  chooseLog(): Promise<void>;
+  onChange(cb: (vm: VM) => void): void;
+}
+const api = (window as unknown as { api: Api }).api;
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+/** Builds an element with text only: guide and log text never becomes HTML. */
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+const MARK: Record<string, string> = { have: '✓', missing: '✗', elsewhere: '◐', upgrade: '↑', upcoming: '⏳' };
+const NOTE: Record<string, string> = { elsewhere: 'under another skill', upgrade: 'upgrade the tier' };
+
+let lastHeader = '';
+
+function render(vm: VM) {
+  const header = $('header');
+  header.textContent = vm.header || 'Waiting for the game log…';
+  if (lastHeader && lastHeader !== vm.header) flash(header);
+  lastHeader = vm.header;
+
+  const guide = $<HTMLSelectElement>('guide');
+  guide.replaceChildren(...vm.guides.map((g) => {
+    // Guide titles are link slugs: "deadrabbit-crossbow-lich" → "Deadrabbit Crossbow Lich".
+    const o = el('option', undefined, g.title.replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()));
+    o.value = g.key;
+    o.selected = g.key === vm.guideKey;
+    return o;
+  }));
+  guide.disabled = vm.guides.length < 2;
+
+  $('stages').replaceChildren(...vm.stageTabs.map((name) => {
+    const b = el('button', undefined, name);
+    b.type = 'button';
+    b.setAttribute('aria-pressed', String(name === vm.stage));
+    b.onclick = () => void api.pickStage(name);
+    return b;
+  }));
+
+  $('sync').textContent = vm.syncLine;
+  const warning = $('warning');
+  warning.hidden = !vm.warningText;
+  warning.textContent = vm.warningText ?? '';
+  $('choose-log').hidden = !vm.needsLog;
+
+  renderGems(vm);
+  renderGear(vm);
+
+  $('next-stage').textContent = vm.stage ? `(${vm.stage})` : '';
+  const next = $('next');
+  next.replaceChildren(...vm.nextSteps.map((s) => el('li', s.startsWith('Upcoming:') ? 'later' : undefined, s)));
+  if (!vm.nextSteps.length) {
+    const done = vm.gems.length ? 'Nothing missing for this stage' : 'Paste a PoB code to see what to do next';
+    next.replaceChildren(el('li', vm.gems.length ? 'done' : 'empty', done));
+  }
+
+  $('passives').textContent = vm.passivesLine;
+  $('notices').replaceChildren(...vm.notices.map((n) => el('li', undefined, n)));
+}
+
+function renderGems(vm: VM) {
+  const list = $('gems');
+  if (!vm.gems.length) {
+    list.replaceChildren(el('li', 'empty', vm.warning === 'class-mismatch' ? 'Not compared: the code is for another character' : 'No character yet'));
+    return;
+  }
+  list.replaceChildren(...vm.gems.map((g) => {
+    const li = el('li', g.status);
+    const row = el('div', 'skill');
+    row.append(el('span', 'mark', MARK[g.status]), g.name);
+    if (g.status === 'upcoming') row.append(el('span', 'note', `at level ${g.levelMin}`));
+    else if (NOTE[g.status]) row.append(el('span', 'note', NOTE[g.status]));
+    li.append(row);
+    if (g.supports.length) {
+      const sup = el('ul', 'supports');
+      sup.append(...g.supports.map((s) => {
+        const si = el('li', s.status);
+        si.append(el('span', 'mark', MARK[s.status]), s.name);
+        si.title = s.status === 'upcoming' ? `at level ${s.levelMin}` : (NOTE[s.status] ?? s.status);
+        return si;
+      }));
+      li.append(sup);
+    }
+    return li;
+  }));
+}
+
+function renderGear(vm: VM) {
+  const body = $('gear');
+  if (!vm.gear.length) {
+    const td = el('td', 'empty', vm.gems.length ? 'The guide lists no gear for this stage' : 'No character yet');
+    td.colSpan = 4;
+    const tr = el('tr');
+    tr.append(td);
+    body.replaceChildren(tr);
+    return;
+  }
+  body.replaceChildren(...vm.gear.map((r) => {
+    const tr = el('tr', r.next ? 'next-item' : undefined);
+    const slot = el('td', undefined, r.slot);
+    if (r.next) slot.append(el('span', 'tag', '← next'));
+    const want = el('td', undefined, r.want || 'any');
+    const have = el('td', r.have ? (r.baseMatch ? 's-have' : undefined) : 'dim', r.have ?? 'empty');
+    if (r.baseMatch) have.title = 'Right base';
+    const pct = el('td', 'num');
+    if (r.upcoming !== undefined) pct.append(el('span', 's-upcoming', `⏳ Lv ${r.upcoming}`));
+    else {
+      pct.append(el('span', 'pct', `${r.pct}%`));
+      const bar = el('span', 'bar');
+      const fill = el('i');
+      fill.style.width = `${Math.max(0, Math.min(100, r.pct))}%`;
+      bar.append(fill);
+      pct.append(bar);
+    }
+    tr.append(slot, want, have, pct);
+    return tr;
+  }));
+}
+
+function flash(e: HTMLElement) {
+  e.classList.remove('flash');
+  void e.offsetWidth;
+  e.classList.add('flash');
+}
+
+// ---- paste drawer ----
+const drawer = $('paste');
+const toggle = $<HTMLButtonElement>('paste-toggle');
+const err = $('paste-error');
+function openDrawer(open: boolean) {
+  drawer.hidden = !open;
+  toggle.setAttribute('aria-expanded', String(open));
+  err.hidden = true;
+  if (open) $<HTMLTextAreaElement>('code').focus();
+}
+toggle.onclick = () => openDrawer(drawer.hidden !== false);
+$('paste-cancel').onclick = () => openDrawer(false);
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !drawer.hidden) openDrawer(false);
+});
+
+async function submit(form: HTMLFormElement, run: () => Promise<VM | { error: string }>) {
+  const buttons = [...form.querySelectorAll('button')];
+  buttons.forEach((b) => (b.disabled = true));
+  try {
+    const r = await run();
+    if ('error' in r) {
+      err.textContent = r.error;
+      err.hidden = false;
+    } else {
+      render(r);
+      $<HTMLTextAreaElement>('code').value = '';
+      $<HTMLInputElement>('maxroll').value = '';
+      openDrawer(false);
+      flash($('sync'));
+    }
+  } finally {
+    buttons.forEach((b) => (b.disabled = false));
+  }
+}
+const pasteForm = $<HTMLFormElement>('paste-form');
+pasteForm.onsubmit = (e) => {
+  e.preventDefault();
+  void submit(pasteForm, () => api.paste($<HTMLTextAreaElement>('code').value));
+};
+$('code').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) pasteForm.requestSubmit();
+});
+const maxrollForm = $<HTMLFormElement>('maxroll-form');
+maxrollForm.onsubmit = (e) => {
+  e.preventDefault();
+  void submit(maxrollForm, () => api.maxroll($<HTMLInputElement>('maxroll').value));
+};
+
+$<HTMLSelectElement>('guide').onchange = (e) => void api.pickGuide((e.target as HTMLSelectElement).value);
+$('choose-log').onclick = () => void api.chooseLog();
+
+api.onChange(render);
+void api.get().then(render);
