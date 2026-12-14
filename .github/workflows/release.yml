@@ -1,0 +1,40 @@
+name: Release
+
+# A v* tag builds the portable Windows .exe and attaches it to a GitHub release.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Portable .exe
+    runs-on: windows-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          # No npm cache in the job that holds write access.
+      - run: npm ci
+      - run: npm test
+      - name: Build the .exe (version from the tag)
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          npm run dist -- --config.extraMetadata.version="${TAG#v}"
+          cd release && sha256sum *.exe > SHA256SUMS.txt
+      - name: Create the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" release/*.exe release/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --title "$TAG" --generate-notes
