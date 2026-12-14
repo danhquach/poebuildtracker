@@ -96,6 +96,13 @@ describe('parseCharacterInput (code or saved PoB XML)', () => {
     expect(parseCharacterInput('\n  ' + decodePobCode(charCode), t)).toEqual(snap);
   });
 
+  it('a cut-off save (half-written XML) is never accepted', () => {
+    const full = decodePobCode(charCode);
+    for (let cut = 0; cut < full.length - 1; cut += 37) {
+      expect(() => parseCharacterInput(full.slice(0, cut), 't'), String(cut)).toThrow(PobCodeError);
+    }
+  });
+
   it('Review Focus 4: no PoB code → PobCodeError', () => {
     for (const bad of ['', '   ', 'https://poe.ninja/x', 'hello', '<html></html>', 'a'.repeat(4 * 1024 * 1024 + 1)]) {
       expect(() => parseCharacterInput(bad, 't'), bad.slice(0, 20)).toThrow(PobCodeError);

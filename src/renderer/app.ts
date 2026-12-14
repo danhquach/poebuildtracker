@@ -1,7 +1,7 @@
 import { guideTitle } from './format';
 import type { ViewModel } from './view';
 
-type VM = ViewModel & { logPath?: string; needsLog: boolean };
+type VM = ViewModel & { logPath?: string; needsLog: boolean; watching: boolean };
 interface Api {
   get(): Promise<VM>;
   paste(code: string): Promise<VM | { error: string }>;
@@ -11,6 +11,7 @@ interface Api {
   chooseLog(): Promise<void>;
   sync(): Promise<VM | { error: string }>;
   watchPob(): Promise<void>;
+  unwatchPob(): Promise<void>;
   loadGuide(): Promise<{ error?: string; loaded?: boolean }>;
   onChange(cb: (vm: VM) => void): void;
 }
@@ -55,6 +56,8 @@ function render(vm: VM) {
 
   $('sync').textContent = vm.syncLine;
   $('guide-line').textContent = vm.guideLine;
+  $('watch-pob').textContent = vm.watching ? 'Stop watching' : 'Watch PoB file';
+  watching = vm.watching;
   const warning = $('warning');
   warning.hidden = !vm.warningText;
   warning.textContent = vm.warningText ?? '';
@@ -197,7 +200,8 @@ maxrollForm.onsubmit = (e) => {
 
 $<HTMLSelectElement>('guide').onchange = (e) => void api.pickGuide((e.target as HTMLSelectElement).value);
 $('choose-log').onclick = () => void api.chooseLog();
-$('watch-pob').onclick = () => void api.watchPob();
+let watching = false;
+$('watch-pob').onclick = () => void (watching ? api.unwatchPob() : api.watchPob());
 
 /** Runs a button's action with the button disabled; an error goes to that row's alert. */
 async function action(button: HTMLButtonElement, errId: string, flashId: string, run: () => Promise<{ error?: string; loaded?: boolean } | VM>) {
@@ -206,6 +210,7 @@ async function action(button: HTMLButtonElement, errId: string, flashId: string,
   try {
     const r = await run();
     out.hidden = !('error' in r && r.error);
+    out.classList.toggle('note', 'loaded' in r && !!r.loaded);
     out.textContent = 'error' in r && r.error ? r.error : '';
     if ('syncLine' in r) render(r);
     if ('syncLine' in r || ('loaded' in r && r.loaded)) flash($(flashId));

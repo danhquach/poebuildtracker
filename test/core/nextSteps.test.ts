@@ -21,9 +21,9 @@ describe('nextSteps', () => {
       gear('Boots', 'Lattice Sandals', 100, { upcoming: 16, modsTotal: 1 }),
     ];
     expect(nextSteps(gems, rows, { total: 47, taken: 30, notTaken: 17 })).toEqual([
-      { text: 'Get Skeletal Sniper', detail: 'cut an Uncut Skill Gem, level ≥ 3' },
+      { text: 'Get Skeletal Sniper', detail: 'cut an Uncut Skill Gem (guide: from character level 3)' },
       { text: 'Add Magnified Area to Contagion' },
-      { text: 'Add Fire Attunement to Skeletal Sniper', detail: 'level ≥ 5' },
+      { text: 'Add Fire Attunement to Skeletal Sniper', detail: 'guide: from character level 5' },
       { text: 'Weapon 1: Withered Wand (right base, 0/3 mods)', detail: 'missing: a, b, c' },
       { text: 'Helmet: Twig Circlet (33%)', detail: 'missing: +30 to maximum Life, +6% to Cold Resistance' },
       { text: '17 guide passive nodes not taken' },

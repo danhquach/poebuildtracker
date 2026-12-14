@@ -90,6 +90,7 @@ select { max-width: 320px; }
 .sync + .sync { margin-top: 4px; }
 .sync .eyebrow { min-width: 6.5em; }
 .sync .error { flex-basis: 100%; }
+.sync .error.note { color: var(--upcoming); }
 .warning {
   flex-basis: 100%;
   margin: 0;

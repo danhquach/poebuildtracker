@@ -35,7 +35,8 @@ export function parseCharacterInput(text: string, takenAt: string): CharacterSna
   if (text.length > MAX_INPUT) throw new PobCodeError();
   const t = text.trim();
   const xml = t.startsWith('<') ? t : decodePobCode(t);
-  if (!POB_XML.test(xml)) throw new PobCodeError();
+  // The parser accepts cut-off XML, so a save read mid-write must be refused here.
+  if (!POB_XML.test(xml) || !/<\/PathOfBuilding2>\s*$/.test(xml)) throw new PobCodeError();
   try {
     return parseCharacter(xml, takenAt);
   } catch {

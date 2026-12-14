@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { decodePobCode } from '../../src/core/pobCode';
 import type { CharacterSnapshot } from '../../src/core/types';
-import { PobWatcher } from '../../src/main/pobWatch';
+import { PobWatcher, shouldBind } from '../../src/main/pobWatch';
 
 const xml = decodePobCode(readFileSync(new URL('../fixtures/pob-character.txt', import.meta.url), 'utf8').trim());
 
@@ -11,7 +11,7 @@ describe('PobWatcher', () => {
   afterEach(() => vi.useRealTimers());
 
   const setup = (contents: string[]) => {
-    const read = vi.fn(async () => contents.shift() ?? xml);
+    const read = vi.fn(async () => ({ text: contents.shift() ?? xml, mtime: '2026-12-14T09:00:00.000Z' }));
     const snaps: CharacterSnapshot[] = [];
     const errors: string[] = [];
     const w = new PobWatcher('C:\\Builds\\My Witch.xml', read, (s) => snaps.push(s), (e) => errors.push(e), 750);
@@ -27,6 +27,7 @@ describe('PobWatcher', () => {
     expect(read).toHaveBeenCalledTimes(1);
     expect(snaps).toHaveLength(1);
     expect(snaps[0]!.level).toBe(15);
+    expect(snaps[0]!.takenAt).toBe('2026-12-14T09:00:00.000Z');
   });
 
   it('Review Focus 1: a half-written save → one error, no snapshot; the next good save → a snapshot', async () => {
@@ -47,6 +48,12 @@ describe('PobWatcher', () => {
     const w = new PobWatcher('/x/a.xml', read, () => {}, (e) => errors.push(e));
     await w.flush();
     expect(errors).toEqual(["Couldn't read a.xml: the file can't be opened"]);
+  });
+
+  it('shouldBind: only a file saved after the current snapshot replaces it', () => {
+    expect(shouldBind(undefined, '2026-12-14T09:00:00Z')).toBe(true);
+    expect(shouldBind('2026-12-14T08:00:00Z', '2026-12-14T09:00:00Z')).toBe(true);
+    expect(shouldBind('2026-12-14T10:00:00Z', '2026-12-14T09:00:00Z')).toBe(false);
   });
 
   it('flush reads now; close cancels a pending read', async () => {

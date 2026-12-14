@@ -1,8 +1,8 @@
 import { app, BrowserWindow, clipboard, dialog, ipcMain, session } from 'electron';
 import { execFile } from 'node:child_process';
 import { unwatchFile, watch, watchFile, type FSWatcher } from 'node:fs';
-import { access, readdir, readFile, stat } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { access, readFile, stat } from 'node:fs/promises';
+import { join } from 'node:path';
 import { PobCodeError, parseCharacterInput } from '../core/pobCode';
 import { groupGuides } from '../core/buildGuide';
 import { createLogState } from '../core/clientLog';
@@ -10,9 +10,9 @@ import { pickGuide, pickStage } from '../core/stage';
 import type { CharacterSnapshot, Guide, LogState } from '../core/types';
 import { buildViewModel, type ViewModel } from '../renderer/view';
 import { LogTailer, readFromFile, restoreLogState } from './logTail';
-import { collectBuildFiles, importGuide } from './guideImport';
+import { collectBuildFiles, guideRoots, importGuide, readGuideFiles } from './guideImport';
 import { MAXROLL_FAIL, fetchMaxrollCode } from './maxroll';
-import { PobWatcher } from './pobWatch';
+import { PobWatcher, shouldBind } from './pobWatch';
 import { buildPlannerDir, discoverClientLog, parseRegQuery, type Fs } from './paths';
 import { Store } from './store';
 
@@ -29,7 +29,6 @@ interface Settings {
 interface Snapshots { byChar: Record<string, CharacterSnapshot>; last?: string }
 interface SavedLog { path: string; offset: number; state: LogState }
 
-const MAX_BUILD_FILE = 5 * 1024 * 1024;
 const MAX_POB_FILE = 4 * 1024 * 1024;
 const POLL_MS = 2000;
 
@@ -61,38 +60,11 @@ function steamPath(): Promise<string | undefined> {
   );
 }
 
-/** Guides from the game's BuildPlanner folder and from `<userData>/guides` (imported with Load guide).
- *  Imported folders are named `guides/<folder>`, so their keys can't collide with BuildPlanner ones. */
-async function loadGuides(roots: { dir: string; prefix: string }[]): Promise<void> {
-  const files: { path: string; folder: string; content: string }[] = [];
-  for (const { dir, prefix } of roots) {
-    let names: string[];
-    try {
-      names = (await readdir(dir, { recursive: true })).filter((n) => /\.build$/i.test(n));
-    } catch {
-      continue;
-    }
-    for (const name of names) {
-      const full = join(dir, name);
-      const folder = prefix + dirname(name);
-      try {
-        // An oversized file is passed on empty, so it is listed as skipped rather than read.
-        const content = (await stat(full)).size > MAX_BUILD_FILE ? '' : await readFile(full, 'utf8');
-        files.push({ path: prefix + name, folder, content });
-      } catch {
-        files.push({ path: prefix + name, folder, content: '' });
-      }
-    }
-  }
-  // With no guide, the guide line in the window says what to do.
-  guides = groupGuides(files);
+/** Guides from `<userData>/guides` (Load guide) and the game's BuildPlanner folder. With none, the guide line says what to do. */
+async function reloadGuides(): Promise<void> {
+  const buildPlanner = process.env.POE_BUILDPLANNER || buildPlannerDir(app.getPath('documents'));
+  guides = groupGuides(await readGuideFiles(guideRoots(buildPlanner, app.getPath('userData'))));
 }
-
-const guideRoots = () => [
-  { dir: process.env.POE_BUILDPLANNER || buildPlannerDir(app.getPath('documents')), prefix: '' },
-  { dir: join(app.getPath('userData'), 'guides'), prefix: 'guides/' },
-];
-const reloadGuides = () => loadGuides(guideRoots());
 
 function snapshot(): CharacterSnapshot | undefined {
   const { byChar, last } = snapshots;
@@ -101,7 +73,7 @@ function snapshot(): CharacterSnapshot | undefined {
   return last !== undefined && Object.hasOwn(byChar, last) ? byChar[last] : undefined;
 }
 
-function view(): ViewModel & { logPath?: string; needsLog: boolean } {
+function view(): ViewModel & { logPath?: string; needsLog: boolean; watching: boolean } {
   const guide = pickGuide(guides, logState.loadedGuideFile, settings.guidePick);
   const stage = guide?.stages.length ? pickStage(guide, logState.act, settings.stagePick) : undefined;
   const loadedAt = guide && settings.guideLoadedAt && Object.hasOwn(settings.guideLoadedAt, guide.key) ? settings.guideLoadedAt[guide.key] : undefined;
@@ -111,7 +83,7 @@ function view(): ViewModel & { logPath?: string; needsLog: boolean } {
     ...(loadedAt ? { guideLoadedAt: loadedAt } : {}),
   });
   const notices = [...(logError ? [logError] : []), ...(pobError ? [pobError] : []), ...vm.notices];
-  return { ...vm, notices, ...(logPath ? { logPath } : {}), needsLog: !logPath };
+  return { ...vm, notices, ...(logPath ? { logPath } : {}), needsLog: !logPath, watching: !!settings.pobFile };
 }
 
 function push() {
@@ -193,9 +165,10 @@ function bindParsed(snap: CharacterSnapshot): ViewModel {
   return vm;
 }
 
-async function readPobFile(p: string): Promise<string> {
-  if ((await stat(p)).size > MAX_POB_FILE) throw new Error('too large');
-  return readFile(p, 'utf8');
+async function readPobFile(p: string): Promise<{ text: string; mtime: string }> {
+  const s = await stat(p);
+  if (s.size > MAX_POB_FILE) throw new Error('too large');
+  return { text: await readFile(p, 'utf8'), mtime: s.mtime.toISOString() };
 }
 
 /** Follows a saved PoB2 build: `watchFile` polls the file's stats, so PoB's save-by-replace is still seen. */
@@ -212,7 +185,11 @@ async function watchPob(path: string | undefined) {
     readPobFile,
     (snap) => {
       pobError = undefined;
-      bindParsed(snap);
+      // Only a save newer than what the active character has: an old file never overwrites a newer paste.
+      const key = logState.active ?? '';
+      const cur = Object.hasOwn(snapshots.byChar, key) ? snapshots.byChar[key] : undefined;
+      if (shouldBind(cur?.takenAt, snap.takenAt)) bindParsed(snap);
+      else push();
     },
     (msg) => {
       pobError = msg;
@@ -267,6 +244,12 @@ function registerIpc() {
     await watchPob(p);
     push();
   });
+  handle('pob:unwatch', async () => {
+    delete settings.pobFile;
+    store.save('settings', settings);
+    await watchPob(undefined);
+    push();
+  });
   handle('guide:load', async () => {
     const r = await dialog.showOpenDialog(win!, {
       title: 'Choose the Mobalytics guide (.zip or .build files)',
@@ -274,9 +257,12 @@ function registerIpc() {
       filters: [{ name: 'Mobalytics guide', extensions: ['zip', 'build'] }],
     });
     if (r.canceled || !r.filePaths.length) return {};
+    let skipped: string[] = [];
     try {
       const files = await collectBuildFiles(r.filePaths, (p) => readFile(p));
-      const { key } = await importGuide(files, join(app.getPath('userData'), 'guides'));
+      const imported = await importGuide(files, join(app.getPath('userData'), 'guides'));
+      const { key } = imported;
+      skipped = imported.skipped;
       settings.guidePick = { key, loadedFile: logState.loadedGuideFile };
       settings.guideLoadedAt = { ...settings.guideLoadedAt, [key]: new Date().toISOString() };
       delete settings.stagePick;
@@ -286,7 +272,7 @@ function registerIpc() {
     }
     await reloadGuides();
     push();
-    return { loaded: true };
+    return skipped.length ? { loaded: true, error: `Loaded, but skipped (not valid .build files): ${skipped.join(', ')}` } : { loaded: true };
   });
   handle('stage:pick', (name) => {
     const s = str(name, 200);
@@ -343,7 +329,8 @@ async function start() {
   if (path && !(await realFs.exists(path))) path = undefined;
   path ??= await discoverClientLog(realFs, await steamPath());
   await followLog(path);
-  if (settings.pobFile && (await realFs.exists(settings.pobFile))) await watchPob(settings.pobFile);
+  // A missing file is still watched: `watchFile` sees it come back, and the read error shows as a notice.
+  await watchPob(settings.pobFile);
 
   win = new BrowserWindow({
     width: 1280,

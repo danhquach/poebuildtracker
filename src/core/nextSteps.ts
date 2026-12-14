@@ -36,10 +36,10 @@ export function nextSteps(gems: GemResult[], gear: GearResult[], passives: Passi
 
   for (const g of gems)
     if (g.status === 'missing')
-      out.push({ text: `Get ${g.name}`, detail: g.levelMin !== undefined ? `cut an Uncut Skill Gem, level ≥ ${g.levelMin}` : 'cut an Uncut Skill Gem' });
+      out.push({ text: `Get ${g.name}`, detail: g.levelMin !== undefined ? `cut an Uncut Skill Gem (guide: from character level ${g.levelMin})` : 'cut an Uncut Skill Gem' });
   for (const g of gems)
     for (const s of g.supports)
-      if (s.status === 'missing') out.push({ text: `Add ${s.name} to ${g.name}`, ...(s.levelMin !== undefined ? { detail: `level ≥ ${s.levelMin}` } : {}) });
+      if (s.status === 'missing') out.push({ text: `Add ${s.name} to ${g.name}`, ...(s.levelMin !== undefined ? { detail: `guide: from character level ${s.levelMin}` } : {}) });
 
   // A gated slot whose current item is under 50% is a gear step (with its level), not an Upcoming line.
   const low = gear.filter((r) => r.pct < 50).sort((a, b) => a.pct - b.pct);

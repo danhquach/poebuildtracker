@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { groupGuides } from '../../src/core/buildGuide';
-import { collectBuildFiles, importGuide } from '../../src/main/guideImport';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { collectBuildFiles, guideRoots, importGuide, readGuideFiles } from '../../src/main/guideImport';
 
 const fxPath = (f: string) => new URL(`../fixtures/${f}`, import.meta.url).pathname;
 const read = (p: string) => readFile(p);
@@ -65,6 +66,28 @@ describe('importGuide', () => {
     const r = await importGuide(edFiles(), guidesDir);
     expect(readdirSync(guidesDir)).toEqual([r.folder]);
     expect(readdirSync(join(guidesDir, r.folder))).toHaveLength(4);
+  });
+
+  it('bad files next to good ones are reported as skipped', async () => {
+    const r = await importGuide([...edFiles(), { name: 'broken.build', content: '{oops' }], guidesDir);
+    expect(r.stages).toBe(4);
+    expect(r.skipped).toEqual(['broken.build']);
+  });
+
+  it('an oversize loose .build is passed on empty, so it is reported as skipped', async () => {
+    const files = await collectBuildFiles(['/x/huge.build'], async () => Buffer.alloc(5 * 1024 * 1024 + 1, 32));
+    expect(files).toEqual([{ name: 'huge.build', content: '' }]);
+  });
+
+  it('the imported copy wins over the same guide in the Build Planner', async () => {
+    const bp = join(root, 'bp');
+    mkdirSync(bp);
+    for (const f of edFiles()) writeFileSync(join(bp, f.name), f.content);
+    const edited = edFiles().map((f) => (f.name.startsWith('Act 1') ? { ...f, content: f.content.replace('"skills":[', '"skills":[{"id":"Metadata/Items/Gems/SkillGemSpark"},') } : f));
+    const r = await importGuide(edited, join(root, 'ud', 'guides'));
+    const [g] = groupGuides(await readGuideFiles(guideRoots(bp, join(root, 'ud'))));
+    expect(g!.key).toBe(r.key);
+    expect(g!.stages[0]!.skills[0]!.id).toBe('SkillGemSpark');
   });
 
   it('only invalid files → no valid .build files, nothing written', async () => {
