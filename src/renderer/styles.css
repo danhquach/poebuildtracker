@@ -184,6 +184,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .next-list li { counter-increment: step; display: grid; grid-template-columns: 1.8em 1fr; padding: 5px 0; }
 .next-list li::before { content: counter(step) '.'; color: var(--trim); font-family: var(--serif); font-weight: 600; }
 .next-list li.later { color: var(--upcoming); }
+.next-list .detail { display: block; color: var(--dim); font-size: 0.85em; margin-top: 2px; }
 .next-list li.done::before { content: '✓'; color: var(--have); }
 
 /* ---- footer ---- */

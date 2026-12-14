@@ -5,7 +5,7 @@ export type GemStatus = 'have' | 'missing' | 'elsewhere' | 'upgrade' | 'upcoming
 export interface SupportResult { id: string; name: string; status: GemStatus; levelMin?: number }
 export interface GemResult { skill: string; name: string; status: GemStatus; levelMin?: number; supports: SupportResult[] }
 /** `missing`: guide mod lines the current item lacks, as the guide writes them (`{…}` tags removed); none for a unique slot. */
-export interface GearResult { slot: string; want: string; have?: string; baseMatch: boolean; pct: number; missing: string[]; modsTotal: number; upcoming?: number; next: boolean }
+export interface GearResult { slot: string; want: string; have?: string; baseMatch: boolean; pct: number; missing: string[]; modsTotal: number; unique: boolean; upcoming?: number; next: boolean }
 /** `allocated`: with no log data, the PoB tree count − 1 (the class start node), shown as "allocated (from PoB)". */
 export interface PassiveResult { taken?: number; total: number; notTaken?: number; since?: string; allocated?: number }
 
@@ -83,6 +83,7 @@ export function compareGear(stage: Stage, snap: CharacterSnapshot): GearResult[]
       pct,
       missing,
       modsTotal: want.mods.length,
+      unique: !!want.unique,
       ...(upcoming !== undefined ? { upcoming } : {}),
       next: false,
     };

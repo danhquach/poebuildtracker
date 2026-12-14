@@ -1,5 +1,5 @@
 import { checkBinding, compareGear, compareGems, comparePassives, type GearResult, type GemResult, type PassiveResult } from '../core/compare';
-import { nextSteps } from '../core/nextSteps';
+import { nextSteps, type Step } from '../core/nextSteps';
 import type { CharacterSnapshot, Guide, LogState, Stage } from '../core/types';
 
 export type Warning = 'looks-like-guide' | 'class-mismatch' | 'stale';
@@ -17,7 +17,7 @@ export interface ViewModel {
   gems: GemResult[];
   gear: GearResult[];
   passivesLine: string;
-  nextSteps: string[];
+  nextSteps: Step[];
   notices: string[];
 }
 

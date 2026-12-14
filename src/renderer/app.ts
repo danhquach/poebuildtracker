@@ -61,7 +61,13 @@ function render(vm: VM) {
 
   $('next-stage').textContent = vm.stage ? `(${vm.stage})` : '';
   const next = $('next');
-  next.replaceChildren(...vm.nextSteps.map((s) => el('li', s.startsWith('Upcoming:') ? 'later' : undefined, s)));
+  next.replaceChildren(...vm.nextSteps.map((s) => {
+    const li = el('li', s.later ? 'later' : undefined);
+    const body = el('div', undefined, s.text);
+    if (s.detail) body.append(el('span', 'detail', s.detail));
+    li.append(body);
+    return li;
+  }));
   if (!vm.nextSteps.length) {
     const done = vm.gems.length ? 'Nothing missing for this stage' : 'Paste a PoB code to see what to do next';
     next.replaceChildren(el('li', vm.gems.length ? 'done' : 'empty', done));

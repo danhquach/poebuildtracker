@@ -154,6 +154,8 @@ describe('gear', () => {
     });
     const [amulet, belt, boots] = compareGear(g, c);
     expect(amulet!.missing).toEqual([]);
+    expect(amulet!.unique).toBe(true);
+    expect(belt!.unique).toBe(false);
     expect(belt!.missing).toEqual(['+30 to maximum Life', '+6% to Fire Resistance']);
     expect(belt!.modsTotal).toBe(2);
     expect(boots!.upcoming).toBe(30);
