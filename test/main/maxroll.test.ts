@@ -5,19 +5,18 @@ const URL_OK = 'https://maxroll.gg/poe2/pob/abc123';
 const reply = (status: number, body: string) => vi.fn(async () => new Response(body, { status })) as unknown as typeof fetch;
 
 describe('fetchMaxrollCode', () => {
-  it('returns the code from the planner JSON', async () => {
-    const f = reply(200, JSON.stringify({ data: JSON.stringify({ pobCode: 'abc' }) }));
-    expect(await fetchMaxrollCode(URL_OK, f)).toBe('abc');
-    expect(f).toHaveBeenCalledWith('https://planners.maxroll.gg/profiles/poe2/abc123', expect.anything());
+  it('returns the plain-text code from the address PoB2 uses', async () => {
+    const f = reply(200, 'QUJD-REVG_MTIz\n');
+    expect(await fetchMaxrollCode(URL_OK, f)).toBe('QUJD-REVG_MTIz');
+    expect(f).toHaveBeenCalledWith('https://maxroll.gg/poe2/api/pob/abc123', expect.anything());
   });
 
   it.each([
     ['a 403', reply(403, 'Forbidden')],
-    ['bad JSON', reply(200, '{nope')],
-    ['bad inner JSON', reply(200, JSON.stringify({ data: '{nope' }))],
-    ['no pobCode', reply(200, JSON.stringify({ data: JSON.stringify({ other: 1 }) }))],
-    ['no data', reply(200, '{}')],
-    ['a huge body', reply(200, JSON.stringify({ data: JSON.stringify({ pobCode: 'x'.repeat(5 * 1024 * 1024) }) }))],
+    ['an HTML page', reply(200, '<!doctype html><title>Just a moment...</title>')],
+    ['an empty body', reply(200, '  ')],
+    ['a 404', reply(404, 'Not Found')],
+    ['a huge body', reply(200, 'A'.repeat(4 * 1024 * 1024 + 1))],
     ['a network error', vi.fn(async () => { throw new TypeError('fetch failed'); }) as unknown as typeof fetch],
   ])('%s → paste the code instead', async (_n, f) => {
     await expect(fetchMaxrollCode(URL_OK, f)).rejects.toThrow(/paste the code instead/);
