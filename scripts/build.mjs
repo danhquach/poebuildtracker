@@ -1,8 +1,10 @@
 // Bundles the Electron main process, the preload bridge and the window page into dist/.
 import { build } from 'esbuild';
 import { cpSync, mkdirSync, rmSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
-const root = new URL('..', import.meta.url).pathname;
+// fileURLToPath, not URL.pathname: on Windows the pathname is "/D:/…".
+const root = fileURLToPath(new URL('..', import.meta.url));
 rmSync(`${root}dist`, { recursive: true, force: true });
 
 const common = { bundle: true, logLevel: 'warning', sourcemap: false, legalComments: 'none' };
