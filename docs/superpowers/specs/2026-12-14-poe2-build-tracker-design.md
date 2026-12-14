@@ -1,6 +1,6 @@
 # PoE2 Build Tracker — Design
 
-Date: 2026-12-14 · Status: draft for review (revised after senior review)
+Date: 2026-12-14 · Status: approved (revised after senior review)
 
 ## 1. Intent
 
