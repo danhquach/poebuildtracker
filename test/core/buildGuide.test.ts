@@ -12,6 +12,21 @@ const ed = load('ed-contagion');
 const edAct1 = ed.find((f) => f.path.includes('Act 1 - '))!;
 
 describe('grouping', () => {
+  it("titles come from the files' own names, not the link (Mobalytics links point at another build)", () => {
+    expect(groupGuides(ed)[0]!.title).toBe('[0.5.5] ED Contagion Campaign Le');
+    const [plants] = groupGuides(load('plants'));
+    expect(plants!.title).toBe('[0.5.5] Plants Oracle League Sta');
+    expect(plants!.stages).toHaveLength(7);
+  });
+
+  it('two guides with the same link but different names stay separate', () => {
+    const other = ed.map((f) => ({ ...f, path: f.path.replace('ED Contagion Campaign Le', 'Other Guide'), content: f.content.replace(/ED Contagion Campaign Le/g, 'Other Guide') }));
+    const guides = groupGuides([...ed, ...other]);
+    expect(guides.map((g) => g.title).sort()).toEqual(['[0.5.5] ED Contagion Campaign Le', '[0.5.5] Other Guide']);
+    expect(new Set(guides.map((g) => g.key)).size).toBe(2);
+    expect(guides.every((g) => g.stages.length === 4)).toBe(true);
+  });
+
   it('the same guide in the Build Planner and imported → one guide, each stage once', () => {
     const guides = groupGuides([...ed, ...load('ed-contagion', 'guides/ed')]);
     expect(guides).toHaveLength(1);
@@ -22,7 +37,7 @@ describe('grouping', () => {
     const guides = groupGuides(load('plants', 'BuildPlanner/[1.0] Plants Oracle League Starter'));
     expect(guides).toHaveLength(1);
     expect(guides[0]!.stages.map((s) => s.name)).toEqual(['ACT 1', 'ACT 2', 'ACT 3', 'ACT 4', 'Interludes', 'Endgame', 'Expensive Uber Endgame']);
-    expect(guides[0]!.title).toBe('deadrabbit-spellcaster-druid');
+    expect(guides[0]!.title).toBe('[0.5.5] Plants Oracle League Sta');
   });
 
   it('groups ED Contagion loose files into one guide', () => {
@@ -44,7 +59,7 @@ describe('grouping', () => {
       { path: 'F/Act 2 - x.build', folder: 'F', content: '{"skills":[]}' },
     ]);
     expect(guides).toHaveLength(1);
-    expect(guides[0]).toMatchObject({ key: 'F', title: 'F' });
+    expect(guides[0]).toMatchObject({ key: 'F#x', title: 'x' });
   });
 
   it('skips a bad and an empty file with a notice (Review Focus 5)', () => {

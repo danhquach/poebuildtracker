@@ -56,6 +56,12 @@ export function normMod(s: string): string {
   return s.replace(/\{[^{}]*\}/g, '').replace(/\d+(\.\d+)?/g, '#').trim();
 }
 
+/** A flask slot wants a kind, not a tier: any Life Flask fills a Life Flask slot. Charms need the exact charm. */
+function sameFlask(want: string, item: { name: string; base: string }): boolean {
+  const kind = /\b(Life|Mana) Flask\b/.exec(want)?.[0];
+  return !!kind && (item.base.includes(kind) || item.name.includes(kind));
+}
+
 const stripTags = (s: string) => s.replace(/\{[^{}]*\}/g, '').trim();
 
 export function compareGear(stage: Stage, snap: CharacterSnapshot): GearResult[] {
@@ -68,7 +74,7 @@ export function compareGear(stage: Stage, snap: CharacterSnapshot): GearResult[]
     if (item && want.unique) {
       pct = item.name === want.unique ? 100 : 0;
     } else if (item) {
-      baseMatch = !!want.base && (item.base === want.base || item.name.includes(want.base));
+      baseMatch = !!want.base && (item.base === want.base || item.name.includes(want.base) || sameFlask(want.base, item));
       const have = new Set(item.mods.map(normMod));
       missing = want.mods.filter((m) => !have.has(normMod(m))).map(stripTags);
       pct = want.mods.length

@@ -76,7 +76,9 @@ function snapshot(): CharacterSnapshot | undefined {
 function view(): ViewModel & { logPath?: string; needsLog: boolean; watching: boolean } {
   const guide = pickGuide(guides, logState.loadedGuideFile, settings.guidePick);
   const stage = guide?.stages.length ? pickStage(guide, logState.act, settings.stagePick) : undefined;
-  const loadedAt = guide && settings.guideLoadedAt && Object.hasOwn(settings.guideLoadedAt, guide.key) ? settings.guideLoadedAt[guide.key] : undefined;
+  // Keys were the bare link before v0.2.1: a guide loaded then still shows its load time.
+  const at = (k: string) => (settings.guideLoadedAt && Object.hasOwn(settings.guideLoadedAt, k) ? settings.guideLoadedAt[k] : undefined);
+  const loadedAt = guide ? (at(guide.key) ?? at(guide.key.split('#')[0]!)) : undefined;
   const vm = buildViewModel(guide, stage, snapshot(), logPath ? logState : undefined, {
     guides,
     ...(settings.pobFile ? { pobFile: settings.pobFile } : {}),
