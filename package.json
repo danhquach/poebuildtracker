@@ -34,5 +34,8 @@
   "dependencies": {
     "fast-xml-parser": "^5.12.1"
   },
-  "private": true
+  "private": true,
+  "overrides": {
+    "tar": "^8.1.8"
+  }
 }

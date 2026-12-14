@@ -35,7 +35,8 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
-      # Blocks on what ships at runtime. Build-time tools (electron-builder's tar) are reported below, not blocking.
-      - run: npm audit --omit=dev --audit-level=high
+      # High or critical anywhere blocks, build tools included (tar is held at 8.x by an npm override
+      # until electron-builder requires it). Moderate findings in build tools are reported, not blocking.
       - run: npm audit --audit-level=high
+      - run: npm audit --audit-level=moderate
         continue-on-error: true
