@@ -99,8 +99,10 @@ export function parseCharacter(xml: string, takenAt: string): CharacterSnapshot 
   const titledSets = sets.filter((s) => String(s.title ?? '').trim()).length;
   const looksLikeGuide = [...byId.values()].some((i) => i.name.startsWith('Example ')) || titledSets > 1;
 
+  const ascend = String(build.ascendClassName ?? '');
   return {
     className: String(build.className ?? ''),
+    ...(ascend && ascend !== 'None' ? { ascendClassName: ascend } : {}),
     level: Number(build.level ?? 0),
     skillGroups,
     items,
