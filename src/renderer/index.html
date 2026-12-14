@@ -21,7 +21,7 @@
 
     <p id="update" class="update" role="status" hidden>
       <span id="update-text"></span>
-      <button id="update-dl" class="btn primary" type="button">Download</button>
+      <button id="update-dl" class="btn primary" type="button" hidden>Download</button>
     </p>
     <section class="sync" aria-live="polite" aria-label="Character">
       <span class="eyebrow">Character</span>
@@ -78,7 +78,7 @@
     <footer class="foot">
       <p id="passives" class="passives"></p>
       <ul id="notices" class="notices"></ul>
-      <label class="check-updates"><input type="checkbox" id="check-updates" /> Check for updates <span id="app-version" class="dim"></span></label>
+      <span class="check-updates"><label><input type="checkbox" id="check-updates" /> Check for updates automatically</label> <button id="check-now" class="btn small" type="button">Check now</button> <span id="app-version" class="dim"></span></span>
     </footer>
     <script src="app.js"></script>
   </body>

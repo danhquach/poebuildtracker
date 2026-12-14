@@ -6,7 +6,7 @@ Status: v0.1 — core parsers, guide comparison and the desktop window. See [doc
 
 ## Download and use (Windows)
 
-1. Download `PoE2-Build-Tracker-<version>-portable.exe` from [Releases](https://github.com/danhquach/poebuildtracker/releases) and run it. Nothing is installed. Windows SmartScreen may warn because the file isn't signed: choose **More info → Run anyway**. To check the download came from this repo's CI: `gh attestation verify PoE2-Build-Tracker-<version>-portable.exe --repo danhquach/poebuildtracker` (or compare with `SHA256SUMS.txt`).
+1. Download `PoE2-Build-Tracker-Setup-<version>.exe` from [Releases](https://github.com/danhquach/poebuildtracker/releases) and run it. It installs for your Windows user only (no admin) and starts the app; after that, the app updates itself. Windows SmartScreen may warn because the file isn't signed: choose **More info → Run anyway**. To check the download came from this repo's CI: `gh attestation verify PoE2-Build-Tracker-Setup-<version>.exe --repo danhquach/poebuildtracker` (or compare with `SHA256SUMS.txt`). Coming from the old portable `.exe` (v0.2.x)? Install this once; your settings, character and guides carry over, and you can delete the portable file.
 2. Load the guide: download the guide's `.build` zip from Mobalytics, then click **Load guide** in the app and pick the zip (or the `.build` files). The app keeps a copy, so this is done once. Guides loaded in the game's **Build Planner** (`Documents\My Games\Path of Exile 2\BuildPlanner`, OneDrive works) show up too.
 3. The app finds the game log (`Client.txt`) in your Steam libraries on any drive, or in the standalone install. If it can't, click **Choose Client.txt**.
 4. Give the app your character, one of three ways:
@@ -15,12 +15,12 @@ Status: v0.1 — core parsers, guide comparison and the desktop window. See [doc
    - **Paste code**: paste a code or a `https://maxroll.gg/poe2/pob/…` link.
 5. Play. The header follows your character, act and zone live, and so do passives. Gems and gear come from PoB: when the app says your character changed, save in PoB2 again (or Sync). The game log doesn't record gems or gear, and Mobalytics/poe.ninja links can't be read by the app.
 
-Everything stays on your PC. The app makes two kinds of network request: the optional maxroll link, and an update check against this repo's GitHub releases at start and once a day (untick **Check for updates** at the bottom of the window to turn it off). When a newer release is out, a banner offers **Download**, which opens the release page; replace your `.exe` with the new one. Settings and snapshots are JSON files in `%APPDATA%\poebuildtracker`.
+Everything stays on your PC. The app makes two kinds of network request: the optional maxroll link, and an update check against this repo's GitHub releases at start and once a day. When a newer release is out, the app downloads it in the background and shows **Restart to update** (if you don't click it, the update installs when you close the app). Untick **Check for updates automatically** at the bottom of the window to stop all update requests; **Check now** still checks when you click it. Settings and snapshots are JSON files in `%APPDATA%\poebuildtracker`.
 
 ## Development
 
 - `npm test`: unit tests (Vitest). `npm run lint`: type check. `npm run build`: bundle into `dist/`. `npm start`: build and open the app.
-- `npm run dist`: portable Windows `.exe` in `release/`. A `v*` tag does this in CI and attaches it to a GitHub release.
+- `npm run dist`: Windows installer plus `latest.yml` (what installed apps read to find updates) in `release/`. A `v*` tag does this in CI and attaches them to a GitHub release.
 - Off Windows, point the app at fixtures: `POE_LOG=test/fixtures/client.txt POE_BUILDPLANNER=test/fixtures/ed-contagion npm start`.
 - `npm run fixtures`: rebuild `test/fixtures/` from the git-ignored `samples/` folder.
 - `npm run gem-names`: regenerate `src/core/gemNames.json` after a game patch.

@@ -1,6 +1,7 @@
 name: Release
 
-# A v* tag builds the portable Windows .exe and attaches it to a GitHub release, with build provenance.
+# A v* tag builds the Windows installer and attaches it (with latest.yml, which the installed app's
+# auto-update reads) to a GitHub release, with build provenance.
 # The build (which runs npm and its dependencies) has read-only access; only the second job, which
 # runs no npm code, can write the release and sign the attestation.
 on:
@@ -12,7 +13,7 @@ permissions:
 
 jobs:
   build:
-    name: Build portable .exe
+    name: Build the installer
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
@@ -31,7 +32,7 @@ jobs:
           node-version: 26
       - run: npm ci
       - run: npm test
-      - name: Build the .exe (version from the tag)
+      - name: Build the installer (version from the tag)
         shell: bash
         env:
           TAG: ${{ github.ref_name }}
@@ -43,6 +44,8 @@ jobs:
           name: release
           path: |
             release/*.exe
+            release/*.exe.blockmap
+            release/latest.yml
             release/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 1
@@ -68,4 +71,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-        run: gh release create "$TAG" release/*.exe release/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --title "$TAG" --generate-notes
+        run: gh release create "$TAG" release/*.exe release/*.exe.blockmap release/latest.yml release/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --title "$TAG" --generate-notes
