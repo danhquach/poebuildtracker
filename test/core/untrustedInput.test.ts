@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { applyLogLines, createLogState } from '../../src/core/clientLog';
 import { compareGear, normMod } from '../../src/core/compare';
 import { gemName } from '../../src/core/gems';
 import { parseCharacter, parseItemText } from '../../src/core/pobCode';
@@ -29,6 +30,13 @@ Implicits: 0
     expect(Object.hasOwn(snap.items, '__proto__')).toBe(true);
     const stage: Stage = { name: 'x', file: 'x', skills: [], passives: [], gear: [{ slot: 'name', base: 'Rope Cuffs', mods: ['+5 to Strength'] }, { slot: 'Gloves', base: 'Rope Cuffs', mods: ['+5 to Strength'] }] };
     expect(compareGear(stage, snap).map((r) => r.pct)).toEqual([0, 100]);
+  });
+
+  it('a log character named __proto__ is its own entry', () => {
+    const s = applyLogLines(createLogState(), ['2026/12/13 14:00:00 1 abc [INFO Client 1] : __proto__ (Witch) is now level 3']);
+    expect(Object.hasOwn(s.chars, '__proto__')).toBe(true);
+    expect(s.chars['__proto__']).toMatchObject({ className: 'Witch', level: 3 });
+    expect(({} as Record<string, unknown>).className).toBeUndefined();
   });
 
   it('inherited object keys are not gem names', () => {
