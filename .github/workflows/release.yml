@@ -38,7 +38,7 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           npm run dist -- --config.extraMetadata.version="${TAG#v}"
-          cd release && sha256sum *.exe > SHA256SUMS.txt
+          cd release && sha256sum *.exe latest.yml > SHA256SUMS.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release
@@ -66,7 +66,9 @@ jobs:
           path: release
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: release/*.exe
+          subject-path: |
+            release/*.exe
+            release/latest.yml
       - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}

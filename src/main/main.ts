@@ -377,6 +377,8 @@ async function start() {
   setInterval(push, 60_000);
   await win.loadFile(join(__dirname, '..', 'renderer', 'index.html'));
   autoUpdater.logger = null;
+  // electron-updater sends a per-install random id (for staged rollouts, unused here): send a fixed one instead.
+  autoUpdater.requestHeaders = { 'x-user-staging-id': '00000000-0000-0000-0000-000000000000' };
   void updates.check(false);
   setInterval(() => void updates.check(false), UPDATE_EVERY_MS);
 }
