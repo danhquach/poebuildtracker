@@ -100,8 +100,8 @@ overlay, writing guides, GGG OAuth login, multiple characters at once.
 - **Binding:** a pasted snapshot belongs to the log's active character at paste time. If its `className` differs from that character's class in the log, warn and let the user pick the character.
 - A guide author's PoB code looks the same as a character's. Warn when items are named `Example …` or
   there are several titled SkillSets: "this looks like a guide, not your character".
-- maxroll link (optional): `https://maxroll.gg/poe2/pob/<id>` → `GET https://planners.maxroll.gg/profiles/poe2/<id>`
-  returns JSON whose `data` is a JSON string containing `pobCode`. It worked with the user's link on 2026-12-14.
+- maxroll link (optional): `https://maxroll.gg/poe2/pob/<id>` → `GET https://maxroll.gg/poe2/api/pob/<id>` (plain-text code; the address Path of Building 2 uses, since PBT-8)
+  returns the code as plain text. It worked with the user's link on 2026-12-14.
   It's an **unofficial endpoint** that can change without notice: on any failure, show "paste the code instead".
 
 ### 5.3 Game log — `Client.txt`
