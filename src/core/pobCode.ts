@@ -1,0 +1,111 @@
+import { inflateSync } from 'node:zlib';
+import { XMLParser } from 'fast-xml-parser';
+import { normGemId } from './gems';
+import type { CharacterSnapshot, CharItem, Rarity } from './types';
+
+export class PobCodeError extends Error {
+  constructor() {
+    super('not a valid PoB code');
+    this.name = 'PobCodeError';
+  }
+}
+
+const MAX_CODE = 2 * 1024 * 1024;
+const MAX_XML = 16 * 1024 * 1024;
+
+/** URL-safe base64 → zlib → XML. Throws `PobCodeError` for anything that isn't a PoB2 export. */
+export function decodePobCode(code: string): string {
+  const b64 = code.replace(/\s+/g, '');
+  if (!b64 || b64.length > MAX_CODE || !/^[A-Za-z0-9+/_=-]+$/.test(b64)) throw new PobCodeError();
+  let xml: string;
+  try {
+    xml = inflateSync(Buffer.from(b64.replace(/-/g, '+').replace(/_/g, '/'), 'base64'), { maxOutputLength: MAX_XML }).toString('utf8');
+  } catch {
+    throw new PobCodeError();
+  }
+  if (!/^\s*(<\?xml[^>]*\?>\s*)?<PathOfBuilding2[\s>]/.test(xml)) throw new PobCodeError();
+  return xml;
+}
+
+const ARRAYS = new Set(['SkillSet', 'Skill', 'Gem', 'Item', 'ItemSet', 'Slot', 'Spec']);
+const parser = new XMLParser({
+  ignoreAttributes: false,
+  attributeNamePrefix: '',
+  parseAttributeValue: false,
+  trimValues: false,
+  isArray: (name) => ARRAYS.has(name),
+});
+
+type Node = Record<string, any>;
+
+function pick(list: Node[] | undefined, id: unknown): Node | undefined {
+  if (!list?.length) return undefined;
+  return list.find((n) => String(n.id) === String(id)) ?? list[0];
+}
+
+const FLAG_LINES = new Set(['Corrupted', 'Mirrored', 'Split', 'Unidentified', 'Sanctified']);
+
+/** Explicit mods only: skip the name/base lines, the header and the N implicit lines. */
+export function parseItemText(text: string): CharItem | undefined {
+  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const rarity = /^Rarity: (NORMAL|MAGIC|RARE|UNIQUE)$/.exec(lines[0] ?? '')?.[1] as Rarity | undefined;
+  if (!rarity) return undefined;
+  const twoLines = rarity === 'RARE' || rarity === 'UNIQUE';
+  const name = lines[1] ?? '';
+  const base = twoLines ? (lines[2] ?? '') : name;
+  const impIdx = lines.findIndex((l) => /^Implicits: \d+$/.test(l));
+  if (impIdx < 0) return { rarity, name, base, mods: [] };
+  const selected = lines.slice(0, impIdx).find((l) => l.startsWith('Selected Variant: '))?.slice('Selected Variant: '.length);
+  const mods = lines
+    .slice(impIdx + 1 + Number(lines[impIdx]!.slice('Implicits: '.length)))
+    .filter((l) => {
+      const v = /\{variant:([\d,]+)\}/.exec(l)?.[1];
+      return !v || selected === undefined || v.split(',').includes(selected);
+    })
+    .map((l) => l.replace(/\{[^}]*\}/g, '').trim())
+    .filter((l) => l && !FLAG_LINES.has(l));
+  return { rarity, name, base, mods };
+}
+
+export function parseCharacter(xml: string, takenAt: string): CharacterSnapshot {
+  const pob: Node = parser.parse(xml).PathOfBuilding2 ?? {};
+  const build: Node = pob.Build ?? {};
+
+  const skills: Node = pob.Skills ?? {};
+  const sets: Node[] = skills.SkillSet ?? [];
+  const activeSet = pick(sets, skills.activeSkillSet);
+  const skillNodes: Node[] = activeSet?.Skill ?? skills.Skill ?? [];
+  const skillGroups = skillNodes
+    .map((s) => ((s.Gem ?? []) as Node[]).map((g) => normGemId(String(g.gemId ?? ''))).filter(Boolean))
+    .filter((g) => g.length > 0);
+
+  const itemsNode: Node = pob.Items ?? {};
+  const byId = new Map<string, CharItem>();
+  for (const it of (itemsNode.Item ?? []) as Node[]) {
+    const parsed = parseItemText(String(it['#text'] ?? ''));
+    if (parsed) byId.set(String(it.id), parsed);
+  }
+  const slotNodes: Node[] = pick(itemsNode.ItemSet, itemsNode.activeItemSet)?.Slot ?? itemsNode.Slot ?? [];
+  const items: Record<string, CharItem> = {};
+  for (const s of slotNodes) {
+    const item = byId.get(String(s.itemId));
+    if (String(s.itemId) !== '0' && item) items[String(s.name)] = item;
+  }
+
+  const tree: Node = pob.Tree ?? {};
+  const spec = ((tree.Spec ?? []) as Node[])[Number(tree.activeSpec ?? 1) - 1] ?? (tree.Spec ?? [])[0];
+  const nodes = String(spec?.nodes ?? '').split(',').filter(Boolean);
+
+  const titledSets = sets.filter((s) => String(s.title ?? '').trim()).length;
+  const looksLikeGuide = [...byId.values()].some((i) => i.name.startsWith('Example ')) || titledSets > 1;
+
+  return {
+    className: String(build.className ?? ''),
+    level: Number(build.level ?? 0),
+    skillGroups,
+    items,
+    treeNodeCount: nodes.length,
+    looksLikeGuide,
+    takenAt,
+  };
+}
