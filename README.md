@@ -6,7 +6,7 @@ Status: v0.1 — core parsers, guide comparison and the desktop window. See [doc
 
 ## Download and use (Windows)
 
-1. Download `PoE2-Build-Tracker-<version>-portable.exe` from [Releases](https://github.com/danhquach/poebuildtracker/releases) and run it. Nothing is installed. Windows SmartScreen may warn because the file isn't signed: choose **More info → Run anyway**.
+1. Download `PoE2-Build-Tracker-<version>-portable.exe` from [Releases](https://github.com/danhquach/poebuildtracker/releases) and run it. Nothing is installed. Windows SmartScreen may warn because the file isn't signed: choose **More info → Run anyway**. To check the download came from this repo's CI: `gh attestation verify PoE2-Build-Tracker-<version>-portable.exe --repo danhquach/poebuildtracker` (or compare with `SHA256SUMS.txt`).
 2. In the game, open the **Build Planner** and load a guide. The app reads every `.build` file in `Documents\My Games\Path of Exile 2\BuildPlanner` (a OneDrive Documents folder works) and picks the guide you loaded.
 3. The app finds the game log (`Client.txt`) in your Steam libraries on any drive, or in the standalone install. If it can't, click **Choose Client.txt**.
 4. In Path of Building 2, import your character and copy its code (**Import/Export Build → Generate**). In the app, click **Paste code**, paste it and press **Load code**. A `https://maxroll.gg/poe2/pob/…` link also works.
