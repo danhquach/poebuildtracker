@@ -11,7 +11,8 @@ const UNALLOC = /^Successfully unallocated passive skill id: (\S+), name: (.+)$/
 const GUIDE = /^\[BuildPlanner\] Successfully loaded build 'file:(.+)'$/;
 
 export function createLogState(): LogState {
-  return { chars: {} };
+  // Character names come from the log: a null-prototype map keeps a name like `__proto__` a plain key.
+  return { chars: Object.create(null) };
 }
 
 /**
