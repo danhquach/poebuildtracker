@@ -1,0 +1,29 @@
+export interface GemRef { id: string; levelMin?: number }
+export interface GuideSkill extends GemRef { supports: GemRef[] }
+/** `slot` is the PoB slot name after the slot map (e.g. "Weapon 2", "Flask 1"). */
+export interface GuideSlot { slot: string; base?: string; mods: string[]; unique?: string; levelMin?: number }
+/** `passives` holds distinct ids, with `Ascendancy*Start` excluded. */
+export interface Stage { name: string; file: string; skills: GuideSkill[]; gear: GuideSlot[]; passives: string[] }
+export interface Guide { key: string; title: string; ascendancy: string; stages: Stage[]; skipped: string[] }
+
+export type Rarity = 'NORMAL' | 'MAGIC' | 'RARE' | 'UNIQUE';
+export interface CharItem { rarity: Rarity; name: string; base: string; mods: string[] }
+export interface CharacterSnapshot {
+  className: string;
+  level: number;
+  skillGroups: string[][];
+  items: Record<string, CharItem>;
+  treeNodeCount: number;
+  looksLikeGuide: boolean;
+  takenAt: string;
+}
+
+export interface CharLogState { name: string; className: string; level: number; passives: Set<string>; leveledAt: string }
+export interface LogState {
+  chars: Record<string, CharLogState>;
+  active?: string;
+  act?: number;
+  zone?: string;
+  loadedGuideFile?: string;
+  firstSeen?: string;
+}
