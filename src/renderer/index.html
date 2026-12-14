@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PoE2 Build Tracker</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="pickers">
+        <label class="guide-pick">
+          <span class="eyebrow">Guide</span>
+          <select id="guide" aria-label="Guide"></select>
+        </label>
+        <nav id="stages" class="stages" aria-label="Guide stage"></nav>
+      </div>
+      <h1 id="header" class="who">Waiting for the game log…</h1>
+    </header>
+
+    <section class="sync" aria-live="polite">
+      <span id="sync" class="sync-line"></span>
+      <button id="paste-toggle" class="btn primary" aria-expanded="false" aria-controls="paste">Paste code</button>
+      <button id="choose-log" class="btn" hidden>Choose Client.txt</button>
+      <p id="warning" class="warning" role="alert" hidden></p>
+    </section>
+
+    <section id="paste" class="paste" hidden>
+      <form id="paste-form" class="paste-row">
+        <label for="code" class="eyebrow">PoB code</label>
+        <textarea id="code" rows="3" spellcheck="false" placeholder="Path of Building 2 → Import/Export → Generate, then paste here"></textarea>
+        <div class="paste-actions">
+          <button type="submit" class="btn primary">Load code <kbd>Ctrl+Enter</kbd></button>
+          <button type="button" id="paste-cancel" class="btn ghost">Cancel</button>
+        </div>
+      </form>
+      <form id="maxroll-form" class="paste-row">
+        <label for="maxroll" class="eyebrow">or a maxroll link</label>
+        <input id="maxroll" type="url" spellcheck="false" placeholder="https://maxroll.gg/poe2/pob/…" />
+        <div class="paste-actions"><button type="submit" class="btn">Fetch</button></div>
+      </form>
+      <p id="paste-error" class="error" role="alert" hidden></p>
+    </section>
+
+    <main class="board">
+      <section class="panel next" aria-labelledby="next-h">
+        <h2 id="next-h">Next steps <span id="next-stage" class="dim"></span></h2>
+        <ol id="next" class="next-list"></ol>
+      </section>
+      <section class="panel" aria-labelledby="gems-h">
+        <h2 id="gems-h">Gems</h2>
+        <ul id="gems" class="gems"></ul>
+      </section>
+      <section class="panel" aria-labelledby="gear-h">
+        <h2 id="gear-h">Gear</h2>
+        <table class="gear">
+          <thead><tr><th scope="col">Slot</th><th scope="col">Guide</th><th scope="col">Yours</th><th scope="col" class="num">Match</th></tr></thead>
+          <tbody id="gear"></tbody>
+        </table>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p id="passives" class="passives"></p>
+      <ul id="notices" class="notices"></ul>
+    </footer>
+    <script src="app.js"></script>
+  </body>
+</html>

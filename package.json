@@ -2,14 +2,15 @@
   "name": "poebuildtracker",
   "version": "1.0.0",
   "description": "Offline Windows desktop app for Path of Exile 2: shows which gems, supports and gear your character is missing compared with a build guide (the game's BuildPlanner `.build` files), plus next steps for your current act. Lighter than Path of Building, with no damage calculation.",
-  "main": "dist/main/main.js",
+  "main": "dist/main/main.cjs",
   "scripts": {
     "test": "vitest run",
     "lint": "tsc --noEmit",
-    "build": "esbuild src/core/index.ts --bundle --platform=node --format=esm --outdir=dist/core",
+    "build": "node scripts/build.mjs",
     "dist": "electron-builder --win portable",
     "fixtures": "node tools/make-fixtures.mjs",
-    "gem-names": "node tools/gen-gem-names.mjs"
+    "gem-names": "node tools/gen-gem-names.mjs",
+    "start": "npm run build && electron ."
   },
   "repository": {
     "type": "git",
