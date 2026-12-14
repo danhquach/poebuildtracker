@@ -23,8 +23,25 @@ export function decodePobCode(code: string): string {
   } catch {
     throw new PobCodeError();
   }
-  if (!/^\s*(<\?xml[^>]*\?>\s*)?<PathOfBuilding2[\s>]/.test(xml)) throw new PobCodeError();
+  if (!POB_XML.test(xml)) throw new PobCodeError();
   return xml;
+}
+
+const MAX_INPUT = 4 * 1024 * 1024;
+const POB_XML = /^\s*(<\?xml[^>]*\?>\s*)?<PathOfBuilding2[\s>]/;
+
+/** A PoB2 code, or the XML of a saved PoB2 build file. Throws `PobCodeError` for anything else. */
+export function parseCharacterInput(text: string, takenAt: string): CharacterSnapshot {
+  if (text.length > MAX_INPUT) throw new PobCodeError();
+  const t = text.trim();
+  const xml = t.startsWith('<') ? t : decodePobCode(t);
+  // The parser accepts cut-off XML, so a save read mid-write must be refused here.
+  if (!POB_XML.test(xml) || !/<\/PathOfBuilding2>\s*$/.test(xml)) throw new PobCodeError();
+  try {
+    return parseCharacter(xml, takenAt);
+  } catch {
+    throw new PobCodeError();
+  }
 }
 
 const ARRAYS = new Set(['SkillSet', 'Skill', 'Gem', 'Item', 'ItemSet', 'Slot', 'Spec']);

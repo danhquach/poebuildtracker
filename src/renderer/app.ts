@@ -1,6 +1,7 @@
+import { guideTitle } from './format';
 import type { ViewModel } from './view';
 
-type VM = ViewModel & { logPath?: string; needsLog: boolean };
+type VM = ViewModel & { logPath?: string; needsLog: boolean; watching: boolean };
 interface Api {
   get(): Promise<VM>;
   paste(code: string): Promise<VM | { error: string }>;
@@ -8,6 +9,10 @@ interface Api {
   pickStage(name: string): Promise<void>;
   pickGuide(key: string): Promise<void>;
   chooseLog(): Promise<void>;
+  sync(): Promise<VM | { error: string }>;
+  watchPob(): Promise<void>;
+  unwatchPob(): Promise<void>;
+  loadGuide(): Promise<{ error?: string; loaded?: boolean }>;
   onChange(cb: (vm: VM) => void): void;
 }
 const api = (window as unknown as { api: Api }).api;
@@ -34,8 +39,7 @@ function render(vm: VM) {
 
   const guide = $<HTMLSelectElement>('guide');
   guide.replaceChildren(...vm.guides.map((g) => {
-    // Guide titles are link slugs: "deadrabbit-crossbow-lich" → "Deadrabbit Crossbow Lich".
-    const o = el('option', undefined, g.title.replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()));
+    const o = el('option', undefined, guideTitle(g.title));
     o.value = g.key;
     o.selected = g.key === vm.guideKey;
     return o;
@@ -51,6 +55,9 @@ function render(vm: VM) {
   }));
 
   $('sync').textContent = vm.syncLine;
+  $('guide-line').textContent = vm.guideLine;
+  $('watch-pob').textContent = vm.watching ? 'Stop watching' : 'Watch PoB file';
+  watching = vm.watching;
   const warning = $('warning');
   warning.hidden = !vm.warningText;
   warning.textContent = vm.warningText ?? '';
@@ -61,7 +68,13 @@ function render(vm: VM) {
 
   $('next-stage').textContent = vm.stage ? `(${vm.stage})` : '';
   const next = $('next');
-  next.replaceChildren(...vm.nextSteps.map((s) => el('li', s.startsWith('Upcoming:') ? 'later' : undefined, s)));
+  next.replaceChildren(...vm.nextSteps.map((s) => {
+    const li = el('li', s.later ? 'later' : undefined);
+    const body = el('div', undefined, s.text);
+    if (s.detail) body.append(el('span', 'detail', s.detail));
+    li.append(body);
+    return li;
+  }));
   if (!vm.nextSteps.length) {
     const done = vm.gems.length ? 'Nothing missing for this stage' : 'Paste a PoB code to see what to do next';
     next.replaceChildren(el('li', vm.gems.length ? 'done' : 'empty', done));
@@ -187,6 +200,28 @@ maxrollForm.onsubmit = (e) => {
 
 $<HTMLSelectElement>('guide').onchange = (e) => void api.pickGuide((e.target as HTMLSelectElement).value);
 $('choose-log').onclick = () => void api.chooseLog();
+let watching = false;
+$('watch-pob').onclick = () => void (watching ? api.unwatchPob() : api.watchPob());
+
+/** Runs a button's action with the button disabled; an error goes to that row's alert. */
+async function action(button: HTMLButtonElement, errId: string, flashId: string, run: () => Promise<{ error?: string; loaded?: boolean } | VM>) {
+  const out = $(errId);
+  button.disabled = true;
+  try {
+    const r = await run();
+    out.hidden = !('error' in r && r.error);
+    out.classList.toggle('note', 'loaded' in r && !!r.loaded);
+    out.textContent = 'error' in r && r.error ? r.error : '';
+    if ('syncLine' in r) render(r);
+    if ('syncLine' in r || ('loaded' in r && r.loaded)) flash($(flashId));
+  } finally {
+    button.disabled = false;
+  }
+}
+const syncBtn = $<HTMLButtonElement>('sync-btn');
+syncBtn.onclick = () => void action(syncBtn, 'sync-error', 'sync', () => api.sync());
+const loadBtn = $<HTMLButtonElement>('load-guide');
+loadBtn.onclick = () => void action(loadBtn, 'guide-error', 'guide-line', () => api.loadGuide());
 
 api.onChange(render);
 void api.get().then(render);

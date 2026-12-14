@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { PobCodeError, decodePobCode, parseCharacter, parseItemText } from '../../src/core/pobCode';
+import { PobCodeError, decodePobCode, parseCharacter, parseCharacterInput, parseItemText } from '../../src/core/pobCode';
 
 const fixture = (f: string) => readFileSync(new URL(`../fixtures/${f}`, import.meta.url), 'utf8').trim();
 const charCode = fixture('pob-character.txt');
@@ -86,5 +86,26 @@ describe('invalid codes (Review Focus 4)', () => {
   ])('%s → not a valid PoB code', (_, code) => {
     expect(() => decodePobCode(code)).toThrow(PobCodeError);
     expect(() => decodePobCode(code)).toThrow('not a valid PoB code');
+  });
+});
+
+describe('parseCharacterInput (code or saved PoB XML)', () => {
+  it('a code and its XML give the same snapshot', () => {
+    const t = '2026-12-14T00:00:00Z';
+    expect(parseCharacterInput(charCode, t)).toEqual(snap);
+    expect(parseCharacterInput('\n  ' + decodePobCode(charCode), t)).toEqual(snap);
+  });
+
+  it('a cut-off save (half-written XML) is never accepted', () => {
+    const full = decodePobCode(charCode);
+    for (let cut = 0; cut < full.length - 1; cut += 37) {
+      expect(() => parseCharacterInput(full.slice(0, cut), 't'), String(cut)).toThrow(PobCodeError);
+    }
+  });
+
+  it('Review Focus 4: no PoB code → PobCodeError', () => {
+    for (const bad of ['', '   ', 'https://poe.ninja/x', 'hello', '<html></html>', 'a'.repeat(4 * 1024 * 1024 + 1)]) {
+      expect(() => parseCharacterInput(bad, 't'), bad.slice(0, 20)).toThrow(PobCodeError);
+    }
   });
 });

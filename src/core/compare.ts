@@ -4,7 +4,8 @@ import type { CharLogState, CharacterSnapshot, GemRef, Stage } from './types';
 export type GemStatus = 'have' | 'missing' | 'elsewhere' | 'upgrade' | 'upcoming';
 export interface SupportResult { id: string; name: string; status: GemStatus; levelMin?: number }
 export interface GemResult { skill: string; name: string; status: GemStatus; levelMin?: number; supports: SupportResult[] }
-export interface GearResult { slot: string; want: string; have?: string; baseMatch: boolean; pct: number; upcoming?: number; next: boolean }
+/** `missing`: guide mod lines the current item lacks, as the guide writes them (`{…}` tags removed); none for a unique slot. */
+export interface GearResult { slot: string; want: string; have?: string; baseMatch: boolean; pct: number; missing: string[]; modsTotal: number; unique: boolean; upcoming?: number; next: boolean }
 /** `allocated`: with no log data, the PoB tree count − 1 (the class start node), shown as "allocated (from PoB)". */
 export interface PassiveResult { taken?: number; total: number; notTaken?: number; since?: string; allocated?: number }
 
@@ -55,17 +56,21 @@ export function normMod(s: string): string {
   return s.replace(/\{[^{}]*\}/g, '').replace(/\d+(\.\d+)?/g, '#').trim();
 }
 
+const stripTags = (s: string) => s.replace(/\{[^{}]*\}/g, '').trim();
+
 export function compareGear(stage: Stage, snap: CharacterSnapshot): GearResult[] {
   const rows = stage.gear.map((want) => {
     const item = Object.hasOwn(snap.items, want.slot) ? snap.items[want.slot] : undefined;
     const upcoming = gated(want, snap.level) ? want.levelMin : undefined;
     let baseMatch = false;
     let pct = 0;
+    let missing = want.unique ? [] : want.mods.map(stripTags);
     if (item && want.unique) {
       pct = item.name === want.unique ? 100 : 0;
     } else if (item) {
       baseMatch = !!want.base && (item.base === want.base || item.name.includes(want.base));
       const have = new Set(item.mods.map(normMod));
+      missing = want.mods.filter((m) => !have.has(normMod(m))).map(stripTags);
       pct = want.mods.length
         ? Math.round((100 * want.mods.filter((m) => have.has(normMod(m))).length) / want.mods.length)
         : baseMatch ? 100 : 0;
@@ -76,6 +81,9 @@ export function compareGear(stage: Stage, snap: CharacterSnapshot): GearResult[]
       ...(item ? { have: item.name } : {}),
       baseMatch,
       pct,
+      missing,
+      modsTotal: want.mods.length,
+      unique: !!want.unique,
       ...(upcoming !== undefined ? { upcoming } : {}),
       next: false,
     };

@@ -8,6 +8,10 @@ contextBridge.exposeInMainWorld('api', {
   pickStage: (name: string) => ipcRenderer.invoke('stage:pick', String(name)),
   pickGuide: (key: string) => ipcRenderer.invoke('guide:pick', String(key)),
   chooseLog: () => ipcRenderer.invoke('log:choose'),
+  sync: () => ipcRenderer.invoke('snapshot:sync'),
+  watchPob: () => ipcRenderer.invoke('pob:watch'),
+  unwatchPob: () => ipcRenderer.invoke('pob:unwatch'),
+  loadGuide: () => ipcRenderer.invoke('guide:load'),
   onChange: (cb: (vm: unknown) => void) => {
     ipcRenderer.on('state:changed', (_e, vm) => cb(vm));
   },

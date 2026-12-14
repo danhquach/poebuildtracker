@@ -19,11 +19,21 @@
       <h1 id="header" class="who">Waiting for the game log…</h1>
     </header>
 
-    <section class="sync" aria-live="polite">
+    <section class="sync" aria-live="polite" aria-label="Character">
+      <span class="eyebrow">Character</span>
       <span id="sync" class="sync-line"></span>
-      <button id="paste-toggle" class="btn primary" aria-expanded="false" aria-controls="paste">Paste code</button>
+      <button id="sync-btn" class="btn primary" title="Read a PoB code you copied (PoB2 or poe.ninja)">Sync</button>
+      <button id="paste-toggle" class="btn" aria-expanded="false" aria-controls="paste">Paste code</button>
+      <button id="watch-pob" class="btn" title="Pick your saved PoB2 build: every save updates the app">Watch PoB file</button>
       <button id="choose-log" class="btn" hidden>Choose Client.txt</button>
+      <p id="sync-error" class="error" role="alert" hidden></p>
       <p id="warning" class="warning" role="alert" hidden></p>
+    </section>
+    <section class="sync" aria-live="polite" aria-label="Guide">
+      <span class="eyebrow">Guide</span>
+      <span id="guide-line" class="sync-line"></span>
+      <button id="load-guide" class="btn" title="Pick the Mobalytics .build zip or .build files">Load guide</button>
+      <p id="guide-error" class="error" role="alert" hidden></p>
     </section>
 
     <section id="paste" class="paste" hidden>

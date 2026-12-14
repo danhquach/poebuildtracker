@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { groupGuides } from '../../src/core/buildGuide';
 import { applyLogLines, createLogState } from '../../src/core/clientLog';
 import { decodePobCode, parseCharacter } from '../../src/core/pobCode';
-import { age, buildViewModel } from '../../src/renderer/view';
+import { age, buildViewModel, guideTitle } from '../../src/renderer/view';
 
 const fx = (f: string) => readFileSync(new URL(`../fixtures/${f}`, import.meta.url), 'utf8');
 const ED = 'ed-contagion';
@@ -78,4 +78,25 @@ it('age', () => {
   expect(age('2026-12-14T11:15:00Z', now)).toBe('45 min ago');
   expect(age('2026-12-10T12:00:00Z', now)).toBe('4d ago');
   expect(age('garbage', now)).toBe('just now');
+});
+
+describe('input lines', () => {
+  it('syncLine names the watched PoB file', () => {
+    const vm = buildViewModel(guide, act1, snap, log, { now, pobFile: 'C:\\Builds\\CharA.xml' });
+    expect(vm.syncLine).toBe('Character synced 2h ago (Lv 15) · watching CharA.xml');
+    expect(buildViewModel(guide, act1, undefined, log, { now, pobFile: '/b/E.xml' }).syncLine).toBe('No character yet: paste a PoB code · watching E.xml');
+  });
+
+  it('guideLine: one stage is singular', () => {
+    const one = { ...guide!, stages: [act1] };
+    expect(buildViewModel(one, act1, snap, log, { now }).guideLine).toMatch(/ · 1 stage · /);
+  });
+
+  it('guideLine: imported, from the Build Planner, or none', () => {
+    expect(guideTitle('deadrabbit-crossbow-lich')).toBe('Deadrabbit Crossbow Lich');
+    const t = guideTitle(guide!.title);
+    expect(buildViewModel(guide, act1, snap, log, { now, guideLoadedAt: '2026-12-14T10:00:00Z' }).guideLine).toBe(`Guide: ${t} · 4 stages · loaded 2h ago`);
+    expect(buildViewModel(guide, act1, snap, log, { now }).guideLine).toBe(`Guide: ${t} · 4 stages · from the game's Build Planner`);
+    expect(buildViewModel(undefined, undefined, snap, log, { now }).guideLine).toBe('No guide yet: load a Mobalytics .build zip');
+  });
 });
