@@ -19,6 +19,10 @@
       <h1 id="header" class="who">Waiting for the game log…</h1>
     </header>
 
+    <p id="update" class="update" role="status" hidden>
+      <span id="update-text"></span>
+      <button id="update-dl" class="btn primary" type="button">Download</button>
+    </p>
     <section class="sync" aria-live="polite" aria-label="Character">
       <span class="eyebrow">Character</span>
       <span id="sync" class="sync-line"></span>
@@ -74,6 +78,7 @@
     <footer class="foot">
       <p id="passives" class="passives"></p>
       <ul id="notices" class="notices"></ul>
+      <label class="check-updates"><input type="checkbox" id="check-updates" /> Check for updates <span id="app-version" class="dim"></span></label>
     </footer>
     <script src="app.js"></script>
   </body>

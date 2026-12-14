@@ -1,4 +1,4 @@
-import { app, BrowserWindow, clipboard, dialog, ipcMain, session } from 'electron';
+import { app, BrowserWindow, clipboard, dialog, ipcMain, session, shell } from 'electron';
 import { execFile } from 'node:child_process';
 import { unwatchFile, watch, watchFile, type FSWatcher } from 'node:fs';
 import { access, readFile, stat } from 'node:fs/promises';
@@ -13,6 +13,7 @@ import { LogTailer, readFromFile, restoreLogState } from './logTail';
 import { collectBuildFiles, guideRoots, importGuide, readGuideFiles } from './guideImport';
 import { MAXROLL_FAIL, fetchMaxrollCode } from './maxroll';
 import { PobWatcher, shouldBind } from './pobWatch';
+import { checkForUpdate } from './updates';
 import { buildPlannerDir, discoverClientLog, parseRegQuery, type Fs } from './paths';
 import { Store } from './store';
 
@@ -24,6 +25,8 @@ interface Settings {
   pobFile?: string;
   /** When each imported guide was loaded, by guide key. */
   guideLoadedAt?: Record<string, string>;
+  /** Ask GitHub for a newer release (default on). Off → no request at all. */
+  checkUpdates?: boolean;
 }
 /** Snapshots are bound to the game's active character at paste time ('' when there is no log). */
 interface Snapshots { byChar: Record<string, CharacterSnapshot>; last?: string }
@@ -45,6 +48,8 @@ let timer: NodeJS.Timeout | undefined;
 let win: BrowserWindow | undefined;
 let pobWatcher: PobWatcher | undefined;
 let pobError: string | undefined;
+let update: { version: string; url: string } | undefined;
+const UPDATE_EVERY_MS = 24 * 60 * 60 * 1000;
 
 const realFs: Fs = {
   exists: (p) => access(p).then(() => true, () => false),
@@ -73,7 +78,8 @@ function snapshot(): CharacterSnapshot | undefined {
   return last !== undefined && Object.hasOwn(byChar, last) ? byChar[last] : undefined;
 }
 
-function view(): ViewModel & { logPath?: string; needsLog: boolean; watching: boolean } {
+type WindowView = ViewModel & { logPath?: string; needsLog: boolean; watching: boolean; appVersion: string; checkUpdates: boolean; update?: { version: string; url: string } };
+function view(): WindowView {
   const guide = pickGuide(guides, logState.loadedGuideFile, settings.guidePick);
   const stage = guide?.stages.length ? pickStage(guide, logState.act, settings.stagePick) : undefined;
   // Keys were the bare link before v0.2.1: a guide loaded then still shows its load time.
@@ -85,7 +91,12 @@ function view(): ViewModel & { logPath?: string; needsLog: boolean; watching: bo
     ...(loadedAt ? { guideLoadedAt: loadedAt } : {}),
   });
   const notices = [...(logError ? [logError] : []), ...(pobError ? [pobError] : []), ...vm.notices];
-  return { ...vm, notices, ...(logPath ? { logPath } : {}), needsLog: !logPath, watching: !!settings.pobFile };
+  return { ...vm, notices, ...(logPath ? { logPath } : {}), needsLog: !logPath, watching: !!settings.pobFile, appVersion: app.getVersion(), checkUpdates: settings.checkUpdates !== false, ...(update ? { update } : {}) };
+}
+
+async function runUpdateCheck() {
+  update = await checkForUpdate(app.getVersion(), { enabled: settings.checkUpdates !== false });
+  push();
 }
 
 function push() {
@@ -276,6 +287,19 @@ function registerIpc() {
     push();
     return skipped.length ? { loaded: true, error: `Loaded, but skipped (not valid .build files): ${skipped.join(', ')}` } : { loaded: true };
   });
+  handle('update:open', () => {
+    // The URL was checked to be one of this repo's release pages.
+    if (update) void shell.openExternal(update.url);
+  });
+  handle('update:toggle', async (on) => {
+    settings.checkUpdates = on === true;
+    store.save('settings', settings);
+    if (settings.checkUpdates) await runUpdateCheck();
+    else {
+      update = undefined;
+      push();
+    }
+  });
   handle('stage:pick', (name) => {
     const s = str(name, 200);
     if (s !== undefined) settings.stagePick = { stage: s, act: logState.act };
@@ -349,6 +373,8 @@ async function start() {
   // The age in the sync line moves on even when the log is quiet.
   setInterval(push, 60_000);
   await win.loadFile(join(__dirname, '..', 'renderer', 'index.html'));
+  void runUpdateCheck();
+  setInterval(() => void runUpdateCheck(), UPDATE_EVERY_MS);
 }
 
 app.whenReady().then(start);
