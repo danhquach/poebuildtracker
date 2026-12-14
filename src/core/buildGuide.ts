@@ -91,7 +91,8 @@ export function groupGuides(files: { path: string; folder: string; content: stri
       guides.set(key, g);
     }
     g.folders.add(f.folder);
-    g.stages.push(stage);
+    // The same guide can sit in the Build Planner and in the imported guides: keep the first copy of each file.
+    if (!g.stages.some((s) => s.file.toLowerCase() === stage.file.toLowerCase())) g.stages.push(stage);
   }
   return [...guides.values()].map(({ folders, ...g }) => {
     g.stages.sort((a, b) => {

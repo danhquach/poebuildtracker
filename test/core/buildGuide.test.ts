@@ -12,6 +12,12 @@ const ed = load('ed-contagion');
 const edAct1 = ed.find((f) => f.path.includes('Act 1 - '))!;
 
 describe('grouping', () => {
+  it('the same guide in the Build Planner and imported → one guide, each stage once', () => {
+    const guides = groupGuides([...ed, ...load('ed-contagion', 'guides/ed')]);
+    expect(guides).toHaveLength(1);
+    expect(guides[0]!.stages.map((s) => s.name)).toEqual(['Act 1', 'Act 2', 'Act 3', 'Act 4']);
+  });
+
   it('groups Plants by link despite different file-name suffixes', () => {
     const guides = groupGuides(load('plants', 'BuildPlanner/[1.0] Plants Oracle League Starter'));
     expect(guides).toHaveLength(1);

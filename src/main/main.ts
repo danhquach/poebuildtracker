@@ -53,29 +53,40 @@ function steamPath(): Promise<string | undefined> {
   );
 }
 
-async function loadGuides(dir: string): Promise<void> {
-  let names: string[];
-  try {
-    names = (await readdir(dir, { recursive: true })).filter((n) => /\.build$/i.test(n));
-  } catch {
-    guides = [];
-    guideNotice = `No BuildPlanner folder at ${tidy(dir)}: load a guide in the game's Build Planner first`;
-    return;
-  }
+/** Guides from the game's BuildPlanner folder and from `<userData>/guides` (imported with Load guide).
+ *  Imported folders are named `guides/<folder>`, so their keys can't collide with BuildPlanner ones. */
+async function loadGuides(roots: { dir: string; prefix: string }[]): Promise<void> {
   const files: { path: string; folder: string; content: string }[] = [];
-  for (const name of names) {
-    const full = join(dir, name);
+  let found = false;
+  for (const { dir, prefix } of roots) {
+    let names: string[];
     try {
-      // An oversized file is passed on empty, so it is listed as skipped rather than read.
-      const content = (await stat(full)).size > MAX_BUILD_FILE ? '' : await readFile(full, 'utf8');
-      files.push({ path: name, folder: dirname(name), content });
+      names = (await readdir(dir, { recursive: true })).filter((n) => /\.build$/i.test(n));
     } catch {
-      files.push({ path: name, folder: dirname(name), content: '' });
+      continue;
+    }
+    found ||= names.length > 0;
+    for (const name of names) {
+      const full = join(dir, name);
+      const folder = prefix + dirname(name);
+      try {
+        // An oversized file is passed on empty, so it is listed as skipped rather than read.
+        const content = (await stat(full)).size > MAX_BUILD_FILE ? '' : await readFile(full, 'utf8');
+        files.push({ path: prefix + name, folder, content });
+      } catch {
+        files.push({ path: prefix + name, folder, content: '' });
+      }
     }
   }
   guides = groupGuides(files);
-  guideNotice = guides.length ? undefined : `No guides in ${tidy(dir)}: load a guide in the game's Build Planner first`;
+  guideNotice = found && guides.length ? undefined : 'No guide yet: click Load guide and pick the Mobalytics .build zip';
 }
+
+const guideRoots = () => [
+  { dir: process.env.POE_BUILDPLANNER || buildPlannerDir(app.getPath('documents')), prefix: '' },
+  { dir: join(app.getPath('userData'), 'guides'), prefix: 'guides/' },
+];
+const reloadGuides = () => loadGuides(guideRoots());
 
 function snapshot(): CharacterSnapshot | undefined {
   const { byChar, last } = snapshots;
@@ -239,7 +250,7 @@ async function start() {
   registerIpc();
 
   // POE_LOG / POE_BUILDPLANNER point the app at fixtures when testing off Windows.
-  await loadGuides(process.env.POE_BUILDPLANNER || buildPlannerDir(app.getPath('documents')));
+  await reloadGuides();
   let path = process.env.POE_LOG || settings.logPath;
   if (path && !(await realFs.exists(path))) path = undefined;
   path ??= await discoverClientLog(realFs, await steamPath());

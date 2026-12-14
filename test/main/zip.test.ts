@@ -26,6 +26,12 @@ describe('readZip', () => {
     expect(readZip(ed, { maxEntries: 2 }).length).toBeLessThanOrEqual(2);
   });
 
+  it('a total output cap bounds what a zip bomb can expand to', () => {
+    const out = readZip(ed, { maxTotalBytes: 5000 });
+    expect(out.reduce((n, e) => n + e.data.length, 0)).toBeLessThanOrEqual(5000);
+    expect(out.length).toBeLessThan(4);
+  });
+
   it('Review Focus 2: not a zip, or a cut-off zip → ZipError', () => {
     expect(() => readZip(Buffer.from('not a zip'))).toThrow(ZipError);
     expect(() => readZip(ed.subarray(0, 100))).toThrow(ZipError);
