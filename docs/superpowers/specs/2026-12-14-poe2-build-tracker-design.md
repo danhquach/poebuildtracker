@@ -154,7 +154,7 @@ one of these anchored patterns are read; everything else (chat, paths, IPs) is s
   ✗ otherwise.
 - **level_interval** (gems and gear slots, flasks and charms included): if the min level > character level → "upcoming at level N" (not missing). Passives have no gates.
 - A support whose guide skill is missing: listed as missing under that skill.
-- **Gear slot map:** Weapon1→"Weapon 1", Helm1→Helmet, BodyArmour1→"Body Armour", Gloves1→Gloves,
+- **Gear slot map:** Weapon1→"Weapon 1", Offhand1→"Weapon 2", Helm1→Helmet, BodyArmour1→"Body Armour", Gloves1→Gloves,
   Boots1→Boots, Amulet1→Amulet, Ring1→"Ring 1", Ring2→"Ring 2", Belt1→Belt,
   Flask1(slot_x n)→"Flask n+1", Charm1(slot_x n)→"Charm n+1".
 - **Gear match:**
@@ -208,10 +208,13 @@ PASSIVES 30 / 47 guide nodes (follow in-game planner)                    Upcomin
   - `client-nochat.txt`: the real log with chat removed. It still has the Windows user name and server IPs.
   - **`samples/` is git-ignored.** Committed fixtures are built from the allow-listed line types only, with
     character names replaced and BuildPlanner paths reduced to file names.
-  - **Needed before building:** the four ED Contagion `.build` files from the user's BuildPlanner folder. The guide
-    in the zip is a Druid; the character and log are the Witch ED Contagion. Without them these stay unchecked:
-    off-hand slot ids (the Plants files have none, but the guide PoB fills `Weapon 2`), act detection past Act 1
-    (the log only has `G1_*`), and whether ascendancy allocations are logged.
+  - `ed-contagion-0.5.5.zip`: the 4 ED Contagion stages that match the character and log (`link` =
+    `…/deadrabbit-crossbow-lich`, ascendancy `Witch3`, off-hand slot id `Offhand1`). Thin end-to-end check done:
+    Act 1 vs the user's character gives all 7 skills and their supports ✓, matching what Mobalytics showed for the
+    same character.
+  - `mobalytics-ed-contagion-page.txt`: the guide page's text, including the gem sources (§9).
+  - Still unchecked: act detection past Act 1 (the log only has `G1_*`), and whether ascendancy allocations are logged.
+    These guides have no ascendancy nodes.
 - Windows-only parts (registry, Known Folders, Steam `libraryfolders.vdf`, tailing the file) sit behind small interfaces: mocks in tests on the Mac, and the user checks them on the Windows PC.
 
 ## 9. Later (not v1)
