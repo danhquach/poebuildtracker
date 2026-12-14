@@ -13,6 +13,8 @@ import { LogTailer, readFromFile, restoreLogState } from './logTail';
 import { collectBuildFiles, guideRoots, importGuide, readGuideFiles } from './guideImport';
 import { MAXROLL_FAIL, fetchMaxrollCode } from './maxroll';
 import { PobWatcher, shouldBind } from './pobWatch';
+import { autoUpdater } from 'electron-updater';
+import { UpdateController, type UpdateState } from './autoUpdate';
 import { checkForUpdate } from './updates';
 import { buildPlannerDir, discoverClientLog, parseRegQuery, type Fs } from './paths';
 import { Store } from './store';
@@ -48,7 +50,6 @@ let timer: NodeJS.Timeout | undefined;
 let win: BrowserWindow | undefined;
 let pobWatcher: PobWatcher | undefined;
 let pobError: string | undefined;
-let update: { version: string; url: string } | undefined;
 const UPDATE_EVERY_MS = 24 * 60 * 60 * 1000;
 
 const realFs: Fs = {
@@ -78,7 +79,7 @@ function snapshot(): CharacterSnapshot | undefined {
   return last !== undefined && Object.hasOwn(byChar, last) ? byChar[last] : undefined;
 }
 
-type WindowView = ViewModel & { logPath?: string; needsLog: boolean; watching: boolean; appVersion: string; checkUpdates: boolean; update?: { version: string; url: string } };
+type WindowView = ViewModel & { logPath?: string; needsLog: boolean; watching: boolean; appVersion: string; checkUpdates: boolean; update?: UpdateState };
 function view(): WindowView {
   const guide = pickGuide(guides, logState.loadedGuideFile, settings.guidePick);
   const stage = guide?.stages.length ? pickStage(guide, logState.act, settings.stagePick) : undefined;
@@ -91,13 +92,19 @@ function view(): WindowView {
     ...(loadedAt ? { guideLoadedAt: loadedAt } : {}),
   });
   const notices = [...(logError ? [logError] : []), ...(pobError ? [pobError] : []), ...vm.notices];
-  return { ...vm, notices, ...(logPath ? { logPath } : {}), needsLog: !logPath, watching: !!settings.pobFile, appVersion: app.getVersion(), checkUpdates: settings.checkUpdates !== false, ...(update ? { update } : {}) };
+  return { ...vm, notices, ...(logPath ? { logPath } : {}), needsLog: !logPath, watching: !!settings.pobFile, appVersion: app.getVersion(), checkUpdates: settings.checkUpdates !== false, ...(updates.state ? { update: updates.state } : {}) };
 }
 
-async function runUpdateCheck() {
-  update = await checkForUpdate(app.getVersion(), { enabled: settings.checkUpdates !== false });
-  push();
-}
+// The installed app downloads and installs updates itself (electron-updater, this repo's GitHub releases).
+// A dev build has no installer to update, so it only points at the release page.
+const updates = new UpdateController({
+  updater: app.isPackaged && process.platform === 'win32' ? autoUpdater : undefined,
+  fallback: () => checkForUpdate(app.getVersion(), { enabled: true }),
+  enabled: () => settings.checkUpdates !== false,
+  onChange: () => push(),
+  // Only reached with a URL checkForUpdate verified as this repo's release page.
+  openPage: (url) => void shell.openExternal(url),
+});
 
 function push() {
   win?.webContents.send('state:changed', view());
@@ -287,18 +294,14 @@ function registerIpc() {
     push();
     return skipped.length ? { loaded: true, error: `Loaded, but skipped (not valid .build files): ${skipped.join(', ')}` } : { loaded: true };
   });
-  handle('update:open', () => {
-    // The URL was checked to be one of this repo's release pages.
-    if (update) void shell.openExternal(update.url);
-  });
+  handle('update:act', () => updates.act());
+  handle('update:check', () => updates.check(true));
   handle('update:toggle', async (on) => {
     settings.checkUpdates = on === true;
     store.save('settings', settings);
-    if (settings.checkUpdates) await runUpdateCheck();
-    else {
-      update = undefined;
-      push();
-    }
+    if (settings.checkUpdates) await updates.check(false);
+    else updates.disable();
+    push();
   });
   handle('stage:pick', (name) => {
     const s = str(name, 200);
@@ -373,8 +376,11 @@ async function start() {
   // The age in the sync line moves on even when the log is quiet.
   setInterval(push, 60_000);
   await win.loadFile(join(__dirname, '..', 'renderer', 'index.html'));
-  void runUpdateCheck();
-  setInterval(() => void runUpdateCheck(), UPDATE_EVERY_MS);
+  autoUpdater.logger = null;
+  // electron-updater sends a per-install random id (for staged rollouts, unused here): send a fixed one instead.
+  autoUpdater.requestHeaders = { 'x-user-staging-id': '00000000-0000-0000-0000-000000000000' };
+  void updates.check(false);
+  setInterval(() => void updates.check(false), UPDATE_EVERY_MS);
 }
 
 app.whenReady().then(start);

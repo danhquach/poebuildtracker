@@ -35,6 +35,18 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      # The installer and the files auto-update needs: latest.yml (attached to each release) and
+      # app-update.yml (inside the app, says where to look).
+      - name: Package the installer (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: ''
+        run: |
+          npm run dist -- --config.extraMetadata.version=0.0.0-ci
+          test -f release/PoE2-Build-Tracker-Setup-0.0.0-ci.exe
+          grep -q 'PoE2-Build-Tracker-Setup-0.0.0-ci.exe' release/latest.yml
+          grep -q 'repo: poebuildtracker' release/win-unpacked/resources/app-update.yml
       # High or critical anywhere blocks, build tools included (tar is held at 8.x by an npm override
       # until electron-builder requires it). Moderate findings in build tools are reported, not blocking.
       - run: npm audit --audit-level=high

@@ -1,7 +1,8 @@
-import { guideTitle } from './format';
+import type { UpdateState } from '../main/autoUpdate';
+import { guideTitle, updateBanner } from './format';
 import type { ViewModel } from './view';
 
-type VM = ViewModel & { logPath?: string; needsLog: boolean; watching: boolean; appVersion: string; checkUpdates: boolean; update?: { version: string; url: string } };
+type VM = ViewModel & { logPath?: string; needsLog: boolean; watching: boolean; appVersion: string; checkUpdates: boolean; update?: UpdateState };
 interface Api {
   get(): Promise<VM>;
   paste(code: string): Promise<VM | { error: string }>;
@@ -12,7 +13,8 @@ interface Api {
   sync(): Promise<VM | { error: string }>;
   watchPob(): Promise<void>;
   unwatchPob(): Promise<void>;
-  openUpdate(): Promise<void>;
+  updateAction(): Promise<void>;
+  checkUpdatesNow(): Promise<void>;
   setUpdates(on: boolean): Promise<void>;
   loadGuide(): Promise<{ error?: string; loaded?: boolean }>;
   onChange(cb: (vm: VM) => void): void;
@@ -58,8 +60,12 @@ function render(vm: VM) {
 
   $('sync').textContent = vm.syncLine;
   $('guide-line').textContent = vm.guideLine;
-  $('update').hidden = !vm.update;
-  $('update-text').textContent = vm.update ? `v${vm.update.version} is available (you have v${vm.appVersion})` : '';
+  const u = updateBanner(vm.update, vm.appVersion);
+  $('update').hidden = !u;
+  $('update-text').textContent = u?.text ?? '';
+  $('update-dl').hidden = !u?.button;
+  $('update-dl').textContent = u?.button ?? '';
+  $<HTMLButtonElement>('check-now').disabled = vm.update?.state === 'checking' || vm.update?.state === 'downloading';
   $<HTMLInputElement>('check-updates').checked = vm.checkUpdates;
   $('app-version').textContent = `v${vm.appVersion}`;
   $('watch-pob').textContent = vm.watching ? 'Stop watching' : 'Watch PoB file';
@@ -206,7 +212,8 @@ maxrollForm.onsubmit = (e) => {
 
 $<HTMLSelectElement>('guide').onchange = (e) => void api.pickGuide((e.target as HTMLSelectElement).value);
 $('choose-log').onclick = () => void api.chooseLog();
-$('update-dl').onclick = () => void api.openUpdate();
+$('update-dl').onclick = () => void api.updateAction();
+$('check-now').onclick = () => void api.checkUpdatesNow();
 $<HTMLInputElement>('check-updates').onchange = (e) => void api.setUpdates((e.target as HTMLInputElement).checked);
 let watching = false;
 $('watch-pob').onclick = () => void (watching ? api.unwatchPob() : api.watchPob());

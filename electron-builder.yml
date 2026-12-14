@@ -9,9 +9,17 @@ files:
   - "!node_modules/**"
 asar: true
 win:
-  target: portable
-portable:
-  artifactName: PoE2-Build-Tracker-${version}-portable.exe
+  target: nsis
+# One-click install for the current user (no admin). Settings stay in %APPDATA%\poebuildtracker.
+nsis:
+  oneClick: true
+  perMachine: false
+  artifactName: PoE2-Build-Tracker-Setup-${version}.${ext}
+# Where the installed app looks for updates (electron-updater writes app-update.yml from this).
+publish:
+  provider: github
+  owner: danhquach
+  repo: poebuildtracker
 electronFuses:
   runAsNode: false
   enableCookieEncryption: true
