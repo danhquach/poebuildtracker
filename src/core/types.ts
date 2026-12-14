@@ -10,6 +10,8 @@ export type Rarity = 'NORMAL' | 'MAGIC' | 'RARE' | 'UNIQUE';
 export interface CharItem { rarity: Rarity; name: string; base: string; mods: string[] }
 export interface CharacterSnapshot {
   className: string;
+  /** Once ascended, the game log names the ascendancy instead of the class. */
+  ascendClassName?: string;
   level: number;
   skillGroups: string[][];
   items: Record<string, CharItem>;

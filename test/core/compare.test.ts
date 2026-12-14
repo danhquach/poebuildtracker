@@ -1,0 +1,169 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { parseBuildFile } from '../../src/core/buildGuide';
+import { applyLogLines, createLogState } from '../../src/core/clientLog';
+import { checkBinding, compareGear, compareGems, comparePassives, normMod } from '../../src/core/compare';
+import { decodePobCode, parseCharacter } from '../../src/core/pobCode';
+import type { CharLogState, CharacterSnapshot, Stage } from '../../src/core/types';
+
+const read = (f: string) => readFileSync(new URL(`../fixtures/${f}`, import.meta.url), 'utf8');
+const ACT1 = 'Act 1 - [0.5.5] ED Contagion Campaign Le.build';
+const act1 = parseBuildFile(read(`ed-contagion/${ACT1}`), ACT1);
+const snap = parseCharacter(decodePobCode(read('pob-character.txt').trim()), '2026-12-14T00:00:00Z');
+const log = applyLogLines(createLogState(), read('client.txt').split('\n'));
+
+const stage = (s: Partial<Stage>): Stage => ({ name: 'Act 1', file: 'x.build', skills: [], gear: [], passives: [], ...s });
+const char = (s: Partial<CharacterSnapshot>): CharacterSnapshot => ({
+  className: 'Witch', level: 15, skillGroups: [], items: {}, treeNodeCount: 1, looksLikeGuide: false, takenAt: 'now', ...s,
+});
+const logChar = (s: Partial<CharLogState>): CharLogState => ({ name: 'CharA', className: 'Witch', level: 15, passives: new Set(), leveledAt: '', ...s });
+
+describe('gems: ED Act 1 vs the Lv 15 Witch', () => {
+  const gems = compareGems(act1, snap);
+
+  it('has all 7 skills and every linked gem (matches Mobalytics)', () => {
+    expect(gems).toHaveLength(7);
+    for (const g of gems) {
+      expect(g.status, g.name).toBe('have');
+      for (const s of g.supports) expect(s.status, `${s.name} under ${g.name}`).toBe('have');
+    }
+  });
+
+  it('Essence Drain gated at 6 is not upcoming at 15', () => {
+    expect(gems[0]).toMatchObject({ skill: 'SkillGemEssenceDrain', name: 'Essence Drain', levelMin: 6, status: 'have' });
+  });
+});
+
+describe('gem rules', () => {
+  const guide = stage({ skills: [{ id: 'Metadata/Items/Gem/SkillGemContagion', supports: [{ id: 'SupportGemZenithTwo' }] }] });
+
+  it('a lower tier in the same group → upgrade; a higher tier → have', () => {
+    const low = char({ skillGroups: [['SkillGemContagion', 'SupportGemZenith']] });
+    expect(compareGems(guide, low)[0]!.supports[0]!.status).toBe('upgrade');
+    const rev = stage({ skills: [{ id: 'SkillGemContagion', supports: [{ id: 'SupportGemZenith' }] }] });
+    const high = char({ skillGroups: [['SkillGemContagion', 'SupportGemZenithTwo']] });
+    expect(compareGems(rev, high)[0]!.supports[0]!.status).toBe('have');
+  });
+
+  it('a lower-tier skill → upgrade', () => {
+    const g = stage({ skills: [{ id: 'SkillGemFooTwo', supports: [] }] });
+    expect(compareGems(g, char({ skillGroups: [['SkillGemFoo']] }))[0]!.status).toBe('upgrade');
+  });
+
+  it('a support in another group → elsewhere', () => {
+    const c = char({ skillGroups: [['SkillGemContagion'], ['SkillGemChaosbolt', 'SupportGemZenithTwo']] });
+    expect(compareGems(guide, c)[0]!.supports[0]!.status).toBe('elsewhere');
+  });
+
+  it('a gated skill or support → upcoming, ungated → missing', () => {
+    const g = stage({ skills: [
+      { id: 'SkillGemFoo', levelMin: 20, supports: [] },
+      { id: 'SkillGemContagion', supports: [{ id: 'SupportGemBar', levelMin: 16 }, { id: 'SupportGemBaz' }] },
+    ] });
+    const [r, s] = compareGems(g, char({ skillGroups: [['SkillGemContagion']] }));
+    expect(r).toMatchObject({ status: 'upcoming', levelMin: 20 });
+    expect(s!.supports.map((x) => x.status)).toEqual(['upcoming', 'missing']);
+  });
+
+  it('supports of a gated skill wait for the later gate', () => {
+    const g = stage({ skills: [{ id: 'SkillGemFoo', levelMin: 20, supports: [{ id: 'SupportGemBar' }, { id: 'SupportGemBaz', levelMin: 24 }] }] });
+    expect(compareGems(g, char({}))[0]!.supports).toMatchObject([
+      { status: 'upcoming', levelMin: 20 },
+      { status: 'upcoming', levelMin: 24 },
+    ]);
+  });
+
+  it('supports of a missing skill are missing, even if owned elsewhere', () => {
+    const c = char({ skillGroups: [['SkillGemChaosbolt', 'SupportGemZenithTwo']] });
+    const [r] = compareGems(guide, c);
+    expect(r!.status).toBe('missing');
+    expect(r!.supports[0]!.status).toBe('missing');
+  });
+});
+
+describe('gear', () => {
+  const gear = compareGear(act1, snap);
+  const row = (slot: string) => gear.find((r) => r.slot === slot)!;
+
+  it('Weapon 2: the magic item name holds the base', () => {
+    expect(row('Weapon 2')).toMatchObject({ want: 'Rattling Sceptre', have: 'Agitative Rattling Sceptre of the Wrestler', baseMatch: true });
+  });
+
+  it('Helmet % = guide mod lines matched, numbers ignored', () => {
+    const want = act1.gear.find((g) => g.slot === 'Helmet')!.mods;
+    const have = new Set(snap.items['Helmet']!.mods.map((m) => m.replace(/\d+(\.\d+)?/g, '#')));
+    const matched = want.filter((m) => have.has(m.replace(/\d+(\.\d+)?/g, '#'))).length;
+    expect(matched).toBeGreaterThan(0);
+    expect(row('Helmet').pct).toBe(Math.round((100 * matched) / want.length));
+  });
+
+  it('has exactly one next item: the lowest % that is not gated', () => {
+    const next = gear.filter((r) => r.next);
+    expect(next).toHaveLength(1);
+    const open = gear.filter((r) => r.upcoming === undefined);
+    expect(next[0]!.pct).toBe(Math.min(...open.map((r) => r.pct)));
+  });
+
+  it('normMod keeps the sign', () => {
+    expect(normMod('+6% to Cold Resistance')).toBe(normMod('+10% to Cold Resistance'));
+    expect(normMod('+6% to Cold Resistance')).toBe('+#% to Cold Resistance');
+  });
+
+  it('unique by name, empty slot 0, gated slot upcoming and never next', () => {
+    const g = stage({
+      gear: [
+        { slot: 'Amulet', unique: 'The Everlasting Gaze', mods: [] },
+        { slot: 'Ring 1', unique: 'Other Ring', mods: [] },
+        { slot: 'Belt', base: 'Linen Belt', mods: ['+5 to Strength'] },
+        { slot: 'Boots', base: 'Lattice Sandals', mods: ['+5 to Strength'], levelMin: 30 },
+      ],
+    });
+    const c = char({
+      items: {
+        Amulet: { rarity: 'UNIQUE', name: 'The Everlasting Gaze', base: 'Azure Amulet', mods: [] },
+        'Ring 1': { rarity: 'UNIQUE', name: 'Some Ring', base: 'Iron Ring', mods: [] },
+      },
+    });
+    const r = compareGear(g, c);
+    expect(r.map((x) => x.pct)).toEqual([100, 0, 0, 0]);
+    expect(r[2]).not.toHaveProperty('have');
+    expect(r[3]!.upcoming).toBe(30);
+    expect(r.filter((x) => x.next).map((x) => x.slot)).toEqual(['Ring 1']);
+  });
+});
+
+describe('passives', () => {
+  it('ED Act 1 vs CharA: total 18, taken = the intersection', () => {
+    const p = comparePassives(act1, log.chars.CharA, { since: log.firstSeen, treeNodeCount: snap.treeNodeCount });
+    const taken = act1.passives.filter((id) => log.chars.CharA!.passives.has(id)).length;
+    expect(p).toEqual({ total: 18, taken, notTaken: 18 - taken, since: log.firstSeen });
+  });
+
+  it('no log data → the PoB tree count − 1 as allocated', () => {
+    expect(comparePassives(act1, undefined, { treeNodeCount: snap.treeNodeCount })).toEqual({ total: 18, allocated: 18 });
+    expect(comparePassives(act1)).toEqual({ total: 18 });
+  });
+});
+
+describe('binding (Review Focus 3)', () => {
+  it('Witch snapshot with a Druid active in the log → class-mismatch', () => {
+    expect(checkBinding(snap, log.chars.CharB)).toEqual({ ok: false, reason: 'class-mismatch' });
+  });
+
+  it('another class at a higher level → class-mismatch only (it is another character)', () => {
+    expect(checkBinding(snap, logChar({ className: 'Druid', level: 16 }))).toEqual({ ok: false, reason: 'class-mismatch' });
+  });
+
+  it('log level above the snapshot → stale', () => {
+    expect(checkBinding(snap, logChar({ level: 16 }))).toEqual({ ok: false, reason: 'stale' });
+  });
+
+  it('same class and level, or no log → ok', () => {
+    expect(checkBinding(snap, log.chars.CharA)).toEqual({ ok: true });
+    expect(checkBinding(snap)).toEqual({ ok: true });
+  });
+
+  it('the log naming the ascendancy is not a mismatch', () => {
+    expect(checkBinding(char({ ascendClassName: 'Lich' }), logChar({ className: 'Lich' }))).toEqual({ ok: true });
+  });
+});
