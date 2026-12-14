@@ -130,6 +130,36 @@ describe('gear', () => {
     expect(r[3]!.upcoming).toBe(30);
     expect(r.filter((x) => x.next).map((x) => x.slot)).toEqual(['Ring 1']);
   });
+
+  it('lists the guide mods the item lacks, as the guide writes them', () => {
+    const h = row('Helmet');
+    expect(h.modsTotal).toBe(act1.gear.find((g) => g.slot === 'Helmet')!.mods.length);
+    expect(h.modsTotal).toBe(h.missing.length + Math.round((h.pct / 100) * h.modsTotal));
+    expect(h.missing.every((m) => !m.includes('{'))).toBe(true);
+  });
+
+  it('missing: empty slot → every guide mod, unique slot → none, gated slot → still the current item', () => {
+    const g = stage({
+      gear: [
+        { slot: 'Amulet', unique: 'Other Amulet', mods: ['+5 to Strength'] },
+        { slot: 'Belt', base: 'Linen Belt', mods: ['{tags:life}+30 to maximum Life', '+6% to Fire Resistance'] },
+        { slot: 'Boots', base: 'Lattice Sandals', mods: ['+20 to maximum Life', '+11% to Lightning Resistance'], levelMin: 30 },
+      ],
+    });
+    const c = char({
+      items: {
+        Amulet: { rarity: 'UNIQUE', name: 'The Everlasting Gaze', base: 'Azure Amulet', mods: [] },
+        Boots: { rarity: 'RARE', name: 'Vengeance Road', base: 'Mail Sabatons', mods: ['+15 to maximum Life'] },
+      },
+    });
+    const [amulet, belt, boots] = compareGear(g, c);
+    expect(amulet!.missing).toEqual([]);
+    expect(belt!.missing).toEqual(['+30 to maximum Life', '+6% to Fire Resistance']);
+    expect(belt!.modsTotal).toBe(2);
+    expect(boots!.upcoming).toBe(30);
+    expect(boots!.pct).toBe(50);
+    expect(boots!.missing).toEqual(['+11% to Lightning Resistance']);
+  });
 });
 
 describe('passives', () => {

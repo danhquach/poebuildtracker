@@ -3,7 +3,7 @@ import type { GearResult, GemResult } from '../../src/core/compare';
 import { nextSteps } from '../../src/core/nextSteps';
 
 const gear = (slot: string, want: string, pct: number, upcoming?: number): GearResult => ({
-  slot, want, baseMatch: false, pct, next: false, ...(upcoming !== undefined ? { upcoming } : {}),
+  slot, want, baseMatch: false, pct, missing: [], modsTotal: 0, next: false, ...(upcoming !== undefined ? { upcoming } : {}),
 });
 
 describe('nextSteps', () => {
