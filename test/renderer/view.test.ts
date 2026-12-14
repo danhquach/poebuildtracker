@@ -94,6 +94,8 @@ describe('input lines', () => {
 
   it('guideLine: imported, from the Build Planner, or none', () => {
     expect(guideTitle('deadrabbit-crossbow-lich')).toBe('Deadrabbit Crossbow Lich');
+    expect(guideTitle('[0.5.5] ED Contagion Campaign Le')).toBe('[0.5.5] ED Contagion Campaign Le');
+    expect(guideTitle('[0.5.5] Some-thing')).toBe('[0.5.5] Some-thing');
     const t = guideTitle(guide!.title);
     expect(buildViewModel(guide, act1, snap, log, { now, guideLoadedAt: '2026-12-14T10:00:00Z' }).guideLine).toBe(`Guide: ${t} · 4 stages · loaded 2h ago`);
     expect(buildViewModel(guide, act1, snap, log, { now }).guideLine).toBe(`Guide: ${t} · 4 stages · from the game's Build Planner`);

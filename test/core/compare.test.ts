@@ -131,6 +131,28 @@ describe('gear', () => {
     expect(r.filter((x) => x.next).map((x) => x.slot)).toEqual(['Ring 1']);
   });
 
+  it('any Life/Mana Flask matches its flask slot; charms need the exact charm', () => {
+    const g = stage({
+      gear: [
+        { slot: 'Flask 1', base: 'Medium Life Flask', mods: [] },
+        { slot: 'Flask 2', base: 'Medium Mana Flask', mods: [] },
+        { slot: 'Charm 1', base: 'Sapphire Charm', mods: [] },
+      ],
+    });
+    const c = char({
+      items: {
+        'Flask 1': { rarity: 'MAGIC', name: 'Compact Greater Life Flask of the Wide', base: 'Compact Greater Life Flask of the Wide', mods: [] },
+        'Flask 2': { rarity: 'MAGIC', name: 'Greater Life Flask', base: 'Greater Life Flask', mods: [] },
+        'Charm 1': { rarity: 'NORMAL', name: 'Ruby Charm', base: 'Ruby Charm', mods: [] },
+      },
+    });
+    expect(compareGear(g, c).map((r) => [r.slot, r.baseMatch, r.pct])).toEqual([
+      ['Flask 1', true, 100],
+      ['Flask 2', false, 0],
+      ['Charm 1', false, 0],
+    ]);
+  });
+
   it('lists the guide mods the item lacks, as the guide writes them', () => {
     const h = row('Helmet');
     expect(h.modsTotal).toBe(act1.gear.find((g) => g.slot === 'Helmet')!.mods.length);

@@ -49,7 +49,9 @@ export async function importGuide(files: { name: string; content: string }[], gu
   await rm(dir, { recursive: true, force: true });
   await mkdir(dir, { recursive: true });
   for (const f of named) if (keep.has(f.name)) await writeFile(join(dir, f.name), f.content);
-  const key = guide.key === 'imported' ? `guides/${folder}` : guide.key;
+  // The key as the guide loads from disk (a link-less guide is keyed by its folder there).
+  const [onDisk] = groupGuides(named.filter((f) => keep.has(f.name)).map((f) => ({ path: f.name, folder: `guides/${folder}`, content: f.content })));
+  const key = onDisk?.key ?? guide.key;
   return { key, folder, stages: guide.stages.length, skipped: guide.skipped.map(baseName) };
 }
 

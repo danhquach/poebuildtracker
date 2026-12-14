@@ -16,7 +16,7 @@ const SLOT_MAP: Record<string, string> = {
 
 interface RawGem { id: string; level_interval?: number[]; support_skills?: RawGem[] }
 interface RawSlot { inventory_id: string; slot_x?: number; level_interval?: number[]; additional_text?: string; unique_name?: string }
-interface RawBuild { link?: string; ascendancy?: string; skills?: RawGem[]; inventory_slots?: RawSlot[]; passives?: { id: string }[] }
+interface RawBuild { name?: string; link?: string; ascendancy?: string; skills?: RawGem[]; inventory_slots?: RawSlot[]; passives?: { id: string }[] }
 
 const baseName = (p: string) => p.slice(Math.max(p.lastIndexOf('/'), p.lastIndexOf('\\')) + 1);
 
@@ -69,30 +69,51 @@ function stageRank(name: string): [number, string] {
   return [100, name];
 }
 
-/** Groups stage files into guides by the JSON `link` (file names are cut short), else by folder. */
+/** The guide part of a stage name: "Act 1 - [0.5.5] ED Contagion Campaign Le" → "[0.5.5] ED Contagion Campaign Le".
+ *  The game cuts names at 40 characters, so the same guide's parts differ in length. */
+function guidePart(raw: RawBuild, path: string): string {
+  const name = typeof raw.name === 'string' && raw.name.trim() ? raw.name : baseName(path).replace(/\.build$/i, '');
+  const dash = name.indexOf(' - ');
+  return dash >= 0 ? name.slice(dash + 3).trim() : '';
+}
+
+/** Groups stage files into guides: by the JSON `link` (else the folder), then by the guide part of the name,
+ *  where a cut-short part joins the longer one it starts. Mobalytics links can point at the author's other build,
+ *  so the title comes from the name; the key is `<link>#<title>`. */
 export function groupGuides(files: { path: string; folder: string; content: string }[]): Guide[] {
-  const guides = new Map<string, Guide & { folders: Set<string> }>();
+  const parsed: { raw: RawBuild; stage: Stage; folder: string; base: string; part: string }[] = [];
   const skipped: { path: string; folder: string }[] = [];
   for (const f of files) {
-    let raw: RawBuild;
-    let stage: Stage;
     try {
-      raw = parseRaw(f.content);
-      stage = toStage(raw, f.path);
+      const raw = parseRaw(f.content);
+      parsed.push({ raw, stage: toStage(raw, f.path), folder: f.folder, base: raw.link || f.folder, part: guidePart(raw, f.path) });
     } catch {
       skipped.push(f);
-      continue;
     }
-    const key = raw.link || f.folder;
+  }
+
+  // Longest parts first, so each cut-short part finds the full one it starts.
+  parsed.sort((a, b) => b.part.length - a.part.length);
+  const guides = new Map<string, Guide & { folders: Set<string> }>();
+  const reps = new Map<string, string[]>();
+  for (const p of parsed) {
+    const known = reps.get(p.base) ?? [];
+    reps.set(p.base, known);
+    let rep = known.find((r) => r.startsWith(p.part));
+    if (rep === undefined) {
+      rep = p.part;
+      known.push(rep);
+    }
+    const key = p.raw.link ? (rep ? `${p.raw.link}#${rep}` : p.raw.link) : rep ? `${p.folder}#${rep}` : p.folder;
     let g = guides.get(key);
     if (!g) {
-      const title = raw.link ? (raw.link.replace(/\/+$/, '').split('/').pop() ?? key) : baseName(f.folder);
-      g = { key, title, ascendancy: raw.ascendancy ?? '', stages: [], skipped: [], folders: new Set() };
+      const title = rep || (p.raw.link ? (p.raw.link.replace(/\/+$/, '').split('/').pop() ?? key) : baseName(p.folder));
+      g = { key, title, ascendancy: p.raw.ascendancy ?? '', stages: [], skipped: [], folders: new Set() };
       guides.set(key, g);
     }
-    g.folders.add(f.folder);
+    g.folders.add(p.folder);
     // The same guide can sit in the Build Planner and in the imported guides: keep the first copy of each file.
-    if (!g.stages.some((s) => s.file.toLowerCase() === stage.file.toLowerCase())) g.stages.push(stage);
+    if (!g.stages.some((s) => s.file.toLowerCase() === p.stage.file.toLowerCase())) g.stages.push(p.stage);
   }
   return [...guides.values()].map(({ folders, ...g }) => {
     g.stages.sort((a, b) => {
