@@ -1,9 +1,17 @@
-import { checkBinding, compareGear, compareGems, comparePassives, type GearResult, type GemResult, type PassiveResult } from '../core/compare';
+import { checkBinding, compareGear, compareGems, comparePassives, type GearResult, type GemResult, type PassiveResult, type SupportResult } from '../core/compare';
 import { nextSteps, type Step } from '../core/nextSteps';
 import type { CharacterSnapshot, Guide, LogState, Stage } from '../core/types';
 import { guideTitle } from './format';
 
 export type Warning = 'looks-like-guide' | 'class-mismatch' | 'stale';
+
+/** Icon URLs from the game's own art; undefined (text only) when there is none yet. */
+export interface IconLookup {
+  gem(id: string): string | undefined;
+  item(base: string | undefined, unique?: string): string | undefined;
+}
+export type GemView = Omit<GemResult, 'supports'> & { icon?: string; supports: (SupportResult & { icon?: string })[] };
+export type GearView = GearResult & { wantIcon?: string; haveIcon?: string };
 
 /** Everything the window draws; built in the main process and sent over IPC. */
 export interface ViewModel {
@@ -16,8 +24,8 @@ export interface ViewModel {
   guideKey?: string;
   stageTabs: string[];
   stage?: string;
-  gems: GemResult[];
-  gear: GearResult[];
+  gems: GemView[];
+  gear: GearView[];
   passivesLine: string;
   nextSteps: Step[];
   notices: string[];
@@ -45,12 +53,30 @@ function passivesLine(p: PassiveResult | undefined): string {
   return `PASSIVES ${p.total} guide nodes`;
 }
 
+const withIcon = <T>(row: T, key: string, url: string | undefined): T => (url ? { ...row, [key]: url } : row);
+
+function withGemIcons(gems: GemResult[], icons: IconLookup | undefined): GemView[] {
+  if (!icons) return gems;
+  return gems.map((g) => withIcon({ ...g, supports: g.supports.map((s) => withIcon(s, 'icon', icons.gem(s.id))) }, 'icon', icons.gem(g.skill)));
+}
+
+/** Rows follow the stage's gear in order: the guide's item art, and the character's own (a unique's, else its base's). */
+function withGearIcons(gear: GearResult[], stage: Stage, snap: CharacterSnapshot, icons: IconLookup | undefined): GearView[] {
+  if (!icons) return gear;
+  return gear.map((r, i) => {
+    const want = stage.gear[i];
+    const item = Object.hasOwn(snap.items, r.slot) ? snap.items[r.slot] : undefined;
+    const row = withIcon<GearView>(r, 'wantIcon', want ? icons.item(want.base, want.unique) : undefined);
+    return withIcon(row, 'haveIcon', item ? icons.item(item.base, item.rarity === 'UNIQUE' ? item.name : undefined) : undefined);
+  });
+}
+
 export function buildViewModel(
   guide: Guide | undefined,
   stage: Stage | undefined,
   snap: CharacterSnapshot | undefined,
   log: LogState | undefined,
-  opts: { guides?: Guide[]; now?: Date; pobFile?: string; guideLoadedAt?: string } = {},
+  opts: { guides?: Guide[]; now?: Date; pobFile?: string; guideLoadedAt?: string; icons?: IconLookup } = {},
 ): ViewModel {
   const now = opts.now ?? new Date();
   const char = log?.active ? log.chars[log.active] : undefined;
@@ -94,8 +120,8 @@ export function buildViewModel(
     ...(guide ? { guideKey: guide.key } : {}),
     stageTabs: guide?.stages.map((s) => s.name) ?? [],
     ...(stage ? { stage: stage.name } : {}),
-    gems,
-    gear,
+    gems: withGemIcons(gems, opts.icons),
+    gear: compare ? withGearIcons(gear, stage, snap, opts.icons) : gear,
     passivesLine: passivesLine(passives),
     nextSteps: passives ? nextSteps(gems, gear, compare ? passives : { total: passives.total }) : [],
     notices: (guide?.skipped ?? []).map((p) => `Skipped ${p.split(/[\\/]/).pop()}: not a valid .build file`),

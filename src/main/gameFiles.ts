@@ -1,6 +1,6 @@
 import { FileLoader, type BundleLoader } from 'pathofexile-dat/bundles.js';
 import { readFile } from 'node:fs/promises';
-import { join, win32 } from 'node:path';
+import { join } from 'node:path';
 
 /** Read-only access to the files packed in the game's Bundles2 folder. */
 export interface GameFiles {
@@ -10,11 +10,6 @@ export interface GameFiles {
 
 /** Bundles are re-read from disk, so keep the last few: icons in one folder share a bundle. */
 const CACHED_BUNDLES = 4;
-
-/** The install folder from the Client.txt path (`<game>\\logs\\Client.txt`). */
-export function gameDirFromLog(logPath: string): string {
-  return win32.dirname(win32.dirname(logPath));
-}
 
 /** Opens `<gameDir>/Bundles2/_.index.bin`. Rejects when it is missing or can't be decoded. Never writes. */
 export async function openGameFiles(gameDir: string, read: (p: string) => Promise<Uint8Array> = readFile): Promise<GameFiles> {

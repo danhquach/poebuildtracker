@@ -1,8 +1,9 @@
-import { app, BrowserWindow, clipboard, dialog, ipcMain, session, shell } from 'electron';
+import { app, BrowserWindow, clipboard, dialog, ipcMain, net, protocol, session, shell } from 'electron';
 import { execFile } from 'node:child_process';
 import { unwatchFile, watch, watchFile, type FSWatcher } from 'node:fs';
 import { access, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { PobCodeError, parseCharacterInput } from '../core/pobCode';
 import { groupGuides } from '../core/buildGuide';
 import { createLogState } from '../core/clientLog';
@@ -17,7 +18,9 @@ import { PobWatcher, shouldBind } from './pobWatch';
 import { autoUpdater } from 'electron-updater';
 import { UpdateController, type UpdateState } from './autoUpdate';
 import { checkForUpdate } from './updates';
-import { buildPlannerDir, discoverClientLog, parseRegQuery, type Fs } from './paths';
+import { buildPlannerDir, discoverClientLog, gameDirFromLog, parseRegQuery, type Fs } from './paths';
+import type * as GameData from './gameData';
+import { ICON_SCHEME, Icons } from './icons';
 import { Store } from './store';
 
 interface Settings {
@@ -53,6 +56,7 @@ let timer: NodeJS.Timeout | undefined;
 let win: BrowserWindow | undefined;
 let pobWatcher: PobWatcher | undefined;
 let pobError: string | undefined;
+let icons: Icons | undefined;
 const UPDATE_EVERY_MS = 24 * 60 * 60 * 1000;
 
 const realFs: Fs = {
@@ -94,8 +98,9 @@ function view(): WindowView {
     guides,
     ...(settings.pobFile ? { pobFile: settings.pobFile } : {}),
     ...(loadedAt ? { guideLoadedAt: loadedAt } : {}),
+    ...(icons ? { icons } : {}),
   });
-  const notices = [...(logError ? [logError] : []), ...(pobError ? [pobError] : []), ...vm.notices];
+  const notices = [...(logError ? [logError] : []), ...(pobError ? [pobError] : []), ...(icons?.notice ? [icons.notice] : []), ...vm.notices];
   return { ...vm, notices, ...(logPath ? { logPath } : {}), needsLog: !logPath, watching: !!settings.pobFile, hasCharacter: !!snapshot(), guideImported: !!guide && importedKeys.has(guide.key), appVersion: app.getVersion(), checkUpdates: settings.checkUpdates !== false, ...(updates.state ? { update: updates.state } : {}) };
 }
 
@@ -223,6 +228,19 @@ async function watchPob(path: string | undefined) {
   pobWatcher = w;
   watchFile(path, { interval: 1000 }, () => w.trigger());
   await w.flush();
+}
+
+/**
+ * Icons from the game's own art, read from the install next to the log (Steam: <game>\\logs\\Client.txt).
+ * gameData.mjs is an ES module (its Oodle decoder uses top-level await), so it is loaded with import().
+ */
+function startIcons() {
+  const log = logPath;
+  icons = new Icons(async () => {
+    if (!log) throw new Error('no game log');
+    const data = (await import(pathToFileURL(join(__dirname, 'gameData.mjs')).href)) as typeof GameData;
+    return data.openIconCache(join(app.getPath('userData'), 'icons'), gameDirFromLog(log));
+  }, push);
 }
 
 /** A native Yes/Cancel box; true when the user picks `ok`. */
@@ -359,6 +377,7 @@ function registerIpc() {
     settings.logPath = p;
     store.save('settings', settings);
     await followLog(p);
+    startIcons();
     push();
   });
 }
@@ -392,6 +411,12 @@ async function start() {
   await followLog(path);
   // A missing file is still watched: `watchFile` sees it come back, and the read error shows as a notice.
   await watchPob(settings.pobFile);
+  // Serves only PNGs the icon cache made (looked up by name), never a path from the URL.
+  protocol.handle(ICON_SCHEME, (req) => {
+    const file = icons?.file(decodeURIComponent(new URL(req.url).pathname.slice(1)));
+    return file ? net.fetch(pathToFileURL(file).href) : new Response(null, { status: 404 });
+  });
+  startIcons();
 
   win = new BrowserWindow({
     width: 1280,
@@ -416,6 +441,7 @@ async function start() {
   setInterval(() => void updates.check(false), UPDATE_EVERY_MS);
 }
 
+protocol.registerSchemesAsPrivileged([{ scheme: ICON_SCHEME, privileges: { standard: true, secure: true } }]);
 app.whenReady().then(start);
 app.on('before-quit', () => {
   saveLog(true);

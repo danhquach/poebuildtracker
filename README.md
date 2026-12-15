@@ -14,6 +14,7 @@ Status: v0.1 — core parsers, guide comparison and the desktop window. See [doc
    - **Sync**: copy a PoB code (PoB2 **Import/Export Build → Generate**, or the Path of Building export on your poe.ninja character page), then click **Sync**.
    - **Paste code**: paste a code or a `https://maxroll.gg/poe2/pob/…` link.
 5. Play. The header follows your character, act and zone live, and so do passives. Gems and gear come from PoB: when the app says your character changed, save in PoB2 again (or Sync). The game log doesn't record gems or gear, and Mobalytics/poe.ninja links can't be read by the app.
+6. Gems and gear show the game's own icons, read from your PoE2 install (the folder that holds `logs\Client.txt`). The first time takes a moment; after that they come from a cache in `%APPDATA%\poebuildtracker\icons`, rebuilt after a game patch. Nothing is downloaded, and no game art ships with the app. If the game files can't be read, names show as text with one notice.
 
 Everything stays on your PC. The app makes two kinds of network request: the optional maxroll link, and an update check against this repo's GitHub releases at start and once a day. When a newer release is out, the app downloads it in the background and shows **Restart to update** (if you don't click it, the update installs when you close the app). Untick **Check for updates automatically** at the bottom of the window to stop all update requests; **Check now** still checks when you click it. Settings and snapshots are JSON files in `%APPDATA%\poebuildtracker`.
 
@@ -28,7 +29,7 @@ Everything stays on your PC. The app makes two kinds of network request: the opt
 
 ## Credits
 
-Gem names from [Path of Building Community](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) (MIT); gem data © Grinding Gear Games. Game-table layouts from [dat-schema](https://github.com/poe-tool-dev/dat-schema) (MIT).
+Gem names from [Path of Building Community](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) (MIT); gem data © Grinding Gear Games. Game-table layouts from [dat-schema](https://github.com/poe-tool-dev/dat-schema) (MIT). Item and gem icons © Grinding Gear Games, read from your own install at run time.
 
 ## Licence
 

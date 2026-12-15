@@ -1,0 +1,91 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { IconCache } from '../../src/main/iconCache';
+import type { IconIndex } from '../../src/main/iconPaths';
+import { ICONS_LOADING, ICONS_OFF, Icons } from '../../src/main/icons';
+
+const INDEX: IconIndex = {
+  gems: { SkillGemTestBolt: 'Art/Test/Bolt.dds' },
+  bases: { 'Test Vest': 'Art/Test/Vest.dds' },
+  uniques: { Testbrand: 'Art/Test/Testbrand.dds' },
+};
+
+function fakeCache(opts: { fail?: Set<string> } = {}) {
+  const made: string[] = [];
+  const cache: IconCache = {
+    index: async () => INDEX,
+    png: async (dds) => {
+      made.push(dds);
+      return opts.fail?.has(dds) ? undefined : `/cache/v1/${dds.split('/').pop()!.toLowerCase().replace('.dds', '.png')}`;
+    },
+  };
+  return { cache, made };
+}
+
+const settle = () => new Promise((r) => setTimeout(r, 80));
+
+describe('Icons', () => {
+  it('says it is loading, then gives URLs once each PNG is made, with one redraw for the batch', async () => {
+    const { cache, made } = fakeCache();
+    const changed = vi.fn();
+    const icons = new Icons(async () => cache, changed);
+    expect(icons.notice).toBe(ICONS_LOADING);
+    await icons.ready;
+    expect(icons.notice).toBeUndefined();
+    expect(changed).toHaveBeenCalledTimes(1);
+
+    expect(icons.gem('Metadata/Items/Gems/SkillGemTestBolt')).toBeUndefined();
+    expect(icons.item('Test Vest')).toBeUndefined();
+    await settle();
+    expect(changed).toHaveBeenCalledTimes(2);
+    expect(icons.gem('Metadata/Items/Gem/SkillGemTestBolt')).toBe('poe-icon://icons/bolt.png');
+    expect(icons.item('Test Vest', 'Testbrand')).toBeUndefined(); // the unique's art is a new file
+    await settle();
+    expect(icons.item('Test Vest', 'Testbrand')).toBe('poe-icon://icons/testbrand.png');
+    expect(made).toEqual(['Art/Test/Bolt.dds', 'Art/Test/Vest.dds', 'Art/Test/Testbrand.dds']);
+  });
+
+  it('serves only files it made, by name', async () => {
+    const { cache } = fakeCache();
+    const icons = new Icons(async () => cache, () => {});
+    await icons.ready;
+    icons.gem('SkillGemTestBolt');
+    await settle();
+    expect(icons.file('bolt.png')).toBe('/cache/v1/bolt.png');
+    expect(icons.file('../settings.json')).toBeUndefined();
+    expect(icons.file('vest.png')).toBeUndefined();
+  });
+
+  it('asks for a failed PNG once and leaves the name as text', async () => {
+    const { cache, made } = fakeCache({ fail: new Set(['Art/Test/Vest.dds']) });
+    const icons = new Icons(async () => cache, () => {});
+    await icons.ready;
+    icons.item('Test Vest');
+    await settle();
+    expect(icons.item('Test Vest')).toBeUndefined();
+    expect(made).toEqual(['Art/Test/Vest.dds']);
+  });
+
+  it('gives nothing for unknown names', async () => {
+    const { cache, made } = fakeCache();
+    const icons = new Icons(async () => cache, () => {});
+    await icons.ready;
+    expect(icons.gem('SkillGemUnknown')).toBeUndefined();
+    expect(icons.item(undefined)).toBeUndefined();
+    expect(made).toEqual([]);
+  });
+
+  it('turns icons off with one notice when the game files cannot be read', async () => {
+    const changed = vi.fn();
+    const icons = new Icons(async () => { throw new Error('no game'); }, changed);
+    await icons.ready;
+    expect(icons.notice).toBe(ICONS_OFF);
+    expect(icons.gem('SkillGemTestBolt')).toBeUndefined();
+    expect(changed).toHaveBeenCalledTimes(1);
+  });
+
+  it('turns icons off when the index cannot be built (a patch changed a table)', async () => {
+    const icons = new Icons(async () => ({ index: async () => { throw new Error('schema'); }, png: async () => undefined }), () => {});
+    await icons.ready;
+    expect(icons.notice).toBe(ICONS_OFF);
+  });
+});

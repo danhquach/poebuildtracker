@@ -2,7 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { gameDirFromLog, openGameFiles } from '../../src/main/gameFiles';
+import { openGameFiles } from '../../src/main/gameFiles';
 import { makeInstall } from './fakeInstall';
 
 function filled(size: number, seed: number): Uint8Array {
@@ -55,12 +55,5 @@ describe('openGameFiles', () => {
     await game.read('A/One.dds');
     await game.read('A/Two.dds');
     expect(reads.filter((p) => p.endsWith('Pack_0.bundle.bin'))).toHaveLength(1);
-  });
-});
-
-describe('gameDirFromLog', () => {
-  it('is two folders up from Client.txt', () => {
-    expect(gameDirFromLog('D:\\SteamLibrary\\steamapps\\common\\Path of Exile 2\\logs\\Client.txt'))
-      .toBe('D:\\SteamLibrary\\steamapps\\common\\Path of Exile 2');
   });
 });
