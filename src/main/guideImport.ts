@@ -87,3 +87,29 @@ export async function readGuideFiles(roots: { dir: string; prefix: string }[]): 
   }
   return files;
 }
+
+/** Each imported guide folder with the key it loads under. */
+async function importedFolders(guidesDir: string): Promise<{ folder: string; key: string }[]> {
+  const files = await readGuideFiles([{ dir: guidesDir, prefix: 'guides/' }]);
+  const out: { folder: string; key: string }[] = [];
+  for (const folder of new Set(files.map((f) => f.folder))) {
+    for (const g of groupGuides(files.filter((f) => f.folder === folder))) out.push({ folder, key: g.key });
+  }
+  return out;
+}
+
+/** Keys of the guides the user loaded (copies under `guidesDir`), for the Clear button. */
+export async function importedGuideKeys(guidesDir: string): Promise<Set<string>> {
+  return new Set((await importedFolders(guidesDir)).map((f) => f.key));
+}
+
+/** Deletes the imported copy of one guide. Only folders inside `guidesDir` are touched: never the Build Planner. */
+export async function removeImportedGuide(key: string, guidesDir: string): Promise<boolean> {
+  const hits = (await importedFolders(guidesDir)).filter((f) => f.key === key);
+  for (const { folder } of hits) {
+    const name = folder.slice('guides/'.length);
+    if (!name || name.includes('..') || /[\\/]/.test(name)) continue;
+    await rm(join(guidesDir, name), { recursive: true, force: true });
+  }
+  return hits.length > 0;
+}

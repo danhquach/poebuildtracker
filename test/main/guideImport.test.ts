@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { groupGuides } from '../../src/core/buildGuide';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { collectBuildFiles, guideRoots, importGuide, readGuideFiles } from '../../src/main/guideImport';
+import { collectBuildFiles, guideRoots, importGuide, importedGuideKeys, readGuideFiles, removeImportedGuide } from '../../src/main/guideImport';
 
 // fileURLToPath, not URL.pathname: on Windows the pathname is "/D:/…".
 const fxPath = (f: string) => fileURLToPath(new URL(`../fixtures/${f}`, import.meta.url));
@@ -95,5 +95,32 @@ describe('importGuide', () => {
   it('only invalid files → no valid .build files, nothing written', async () => {
     await expect(importGuide([{ name: 'bad.build', content: '{oops' }, { name: 'empty.build', content: '' }], guidesDir)).rejects.toThrow('no valid .build files');
     expect(() => readdirSync(guidesDir)).toThrow();
+  });
+});
+
+const plantsFiles = () => readdirSync(fxPath('plants')).map((f) => ({ name: f, content: readFileSync(join(fxPath('plants'), f), 'utf8') }));
+
+describe('removeImportedGuide / importedGuideKeys', () => {
+  it('removes only that imported guide; other imports and the Build Planner folder stay', async () => {
+    const ed = await importGuide(edFiles(), guidesDir);
+    const plants = await importGuide(plantsFiles(), guidesDir);
+    const planner = join(root, 'planner', 'ed');
+    mkdirSync(planner, { recursive: true });
+    for (const f of edFiles()) writeFileSync(join(planner, f.name), f.content);
+    expect(await importedGuideKeys(guidesDir)).toEqual(new Set([ed.key, plants.key]));
+
+    expect(await removeImportedGuide(ed.key, guidesDir)).toBe(true);
+    expect(walk(guidesDir).filter((p) => !p.includes('/'))).toEqual([plants.folder]);
+    expect(readdirSync(planner).length).toBe(edFiles().length);
+    expect(await importedGuideKeys(guidesDir)).toEqual(new Set([plants.key]));
+  });
+
+  it('an unknown key or a missing folder removes nothing', async () => {
+    await importGuide(edFiles(), guidesDir);
+    const before = walk(guidesDir);
+    expect(await removeImportedGuide('nope#nope', guidesDir)).toBe(false);
+    expect(walk(guidesDir)).toEqual(before);
+    expect(await removeImportedGuide('x', join(root, 'missing'))).toBe(false);
+    expect(await importedGuideKeys(join(root, 'missing'))).toEqual(new Set());
   });
 });
