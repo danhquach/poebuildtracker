@@ -33,14 +33,17 @@ async function writeAtomic(path: string, data: Uint8Array | string): Promise<voi
 }
 
 /**
- * Icons cached under `<root>/<game version>/`. Older versions' folders are removed. The game files are only
+ * Icons cached under `<root>/<game version>/`; `root` should be a folder of its own. Older versions' folders are removed. The game files are only
  * opened when something isn't cached yet. Reads the game folder, never writes to it.
  */
 export async function openIconCache(root: string, gameDir: string, open: (dir: string) => Promise<GameFiles> = openGameFiles): Promise<IconCache> {
   const key = await gameVersionKey(gameDir);
   const dir = join(root, key);
   await mkdir(dir, { recursive: true });
-  for (const old of await readdir(root)) if (old !== key) await rm(join(root, old), { recursive: true, force: true });
+  // Only folders named like a version key, so a wrong root can never lose other files.
+  for (const old of await readdir(root)) {
+    if (old !== key && /^\d+-\d+$/.test(old)) await rm(join(root, old), { recursive: true, force: true });
+  }
 
   let game: Promise<GameFiles> | undefined;
   const files = () => (game ??= open(gameDir));

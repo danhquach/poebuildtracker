@@ -85,6 +85,14 @@ describe('openIconCache', () => {
     expect(opens).toBe(2);
   });
 
+  it('leaves anything in the root that is not a version folder', async () => {
+    await makeInstall(game, install());
+    await writeFile(join(root, 'settings.json'), '{}');
+    await (await import('node:fs/promises')).mkdir(join(root, 'logs'));
+    await (await openIconCache(root, game, open)).index();
+    expect((await readdir(root)).sort()).toEqual(expect.arrayContaining(['logs', 'settings.json']));
+  });
+
   it('follows a "*" pointer to another art file', async () => {
     await makeInstall(game, install({ 'Art/2DItems/Test/Pointer.dds': new TextEncoder().encode('*' + GEM_ART) }));
     expect(await (await openIconCache(root, game, open)).png('Art/2DItems/Test/Pointer.dds')).toBeDefined();
