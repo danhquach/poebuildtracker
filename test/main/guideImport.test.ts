@@ -115,6 +115,15 @@ describe('removeImportedGuide / importedGuideKeys', () => {
     expect(await importedGuideKeys(guidesDir)).toEqual(new Set([plants.key]));
   });
 
+  it('a loose .build straight in guides/ never takes the whole folder with it', async () => {
+    const plants = await importGuide(plantsFiles(), guidesDir);
+    const [loose] = edFiles();
+    writeFileSync(join(guidesDir, loose!.name), loose!.content);
+    const keys = [...(await importedGuideKeys(guidesDir))].filter((k) => k !== plants.key);
+    for (const k of keys) await removeImportedGuide(k, guidesDir);
+    expect(walk(guidesDir)).toContain(plants.folder);
+  });
+
   it('an unknown key or a missing folder removes nothing', async () => {
     await importGuide(edFiles(), guidesDir);
     const before = walk(guidesDir);

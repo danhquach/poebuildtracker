@@ -1,5 +1,5 @@
 import { mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { groupGuides } from '../core/buildGuide';
 import { ZipError, readZip } from './zip';
 
@@ -108,8 +108,10 @@ export async function removeImportedGuide(key: string, guidesDir: string): Promi
   const hits = (await importedFolders(guidesDir)).filter((f) => f.key === key);
   for (const { folder } of hits) {
     const name = folder.slice('guides/'.length);
-    if (!name || name.includes('..') || /[\\/]/.test(name)) continue;
-    await rm(join(guidesDir, name), { recursive: true, force: true });
+    // Only a direct subfolder of guidesDir: never guidesDir itself ('.'), a parent, or a nested path.
+    const target = join(guidesDir, name);
+    if (!name || name === '.' || name.includes('..') || /[\\/]/.test(name) || dirname(target) !== join(guidesDir) || basename(target) !== name) continue;
+    await rm(target, { recursive: true, force: true });
   }
   return hits.length > 0;
 }
