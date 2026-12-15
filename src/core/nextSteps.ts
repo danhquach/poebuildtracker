@@ -1,32 +1,26 @@
 import type { GearResult, GemResult, PassiveResult } from './compare';
 
-/** `detail`: what to chase, shown under the step. `later`: an upcoming step. */
-export interface Step { text: string; detail?: string; later?: boolean }
-
-const MAX_MODS = 4;
-
-function modList(mods: string[]): string {
-  const shown = mods.slice(0, MAX_MODS).join(', ');
-  return mods.length > MAX_MODS ? `${shown}, +${mods.length - MAX_MODS} more` : shown;
-}
+/** `detail`: a note under the step. `mods`: the guide mods to chase, one per line. `later`: an upcoming step. */
+export interface Step { text: string; detail?: string; mods?: { label: 'missing' | 'needs'; list: string[] }; later?: boolean }
 
 function gearStep(r: GearResult): Step {
   const want = r.want || 'any';
   let text: string;
   let detail: string | undefined;
+  let mods: Step['mods'];
   if (r.have === undefined) {
     text = `${r.slot}: ${want} (empty)`;
-    if (r.missing.length) detail = `needs: ${modList(r.missing)}`;
+    if (r.missing.length) mods = { label: 'needs', list: r.missing };
   } else if (r.unique) {
     text = `${r.slot}: ${want} (${r.pct}%)`;
     detail = 'unique';
   } else {
     const rightBase = r.baseMatch && r.pct === 0 && r.modsTotal > 0;
     text = rightBase ? `${r.slot}: ${want} (right base, 0/${r.modsTotal} mods)` : `${r.slot}: ${want} (${r.pct}%)`;
-    if (r.missing.length) detail = `missing: ${modList(r.missing)}`;
+    if (r.missing.length) mods = { label: 'missing', list: r.missing };
   }
-  if (r.upcoming !== undefined) detail = `${detail ?? ''} (guide item at level ${r.upcoming})`.trim();
-  return detail ? { text, detail } : { text };
+  if (r.upcoming !== undefined) detail = detail ? `${detail} (guide item at level ${r.upcoming})` : `guide item at level ${r.upcoming}`;
+  return { text, ...(detail ? { detail } : {}), ...(mods ? { mods } : {}) };
 }
 
 /** Order: missing skills, missing supports, gear below 50% (lowest first), passives not taken, upcoming by level. */

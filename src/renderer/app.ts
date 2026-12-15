@@ -84,6 +84,12 @@ function render(vm: VM) {
     const li = el('li', s.later ? 'later' : undefined);
     const body = el('div', undefined, s.text);
     if (s.detail) body.append(el('span', 'detail', s.detail));
+    if (s.mods) {
+      body.append(el('span', 'mods-label', `${s.mods.label}:`));
+      const ul = el('ul', 'mods');
+      ul.append(...s.mods.list.map((m) => el('li', undefined, m)));
+      body.append(ul);
+    }
     li.append(body);
     return li;
   }));
