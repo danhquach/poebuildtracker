@@ -11,6 +11,8 @@ contextBridge.exposeInMainWorld('api', {
   sync: () => ipcRenderer.invoke('snapshot:sync'),
   watchPob: () => ipcRenderer.invoke('pob:watch'),
   unwatchPob: () => ipcRenderer.invoke('pob:unwatch'),
+  clearCharacter: () => ipcRenderer.invoke('character:clear'),
+  clearGuide: () => ipcRenderer.invoke('guide:clear'),
   updateAction: () => ipcRenderer.invoke('update:act'),
   checkUpdatesNow: () => ipcRenderer.invoke('update:check'),
   setUpdates: (on: boolean) => ipcRenderer.invoke('update:toggle', on === true),

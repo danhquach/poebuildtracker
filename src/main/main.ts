@@ -10,7 +10,8 @@ import { pickGuide, pickStage } from '../core/stage';
 import type { CharacterSnapshot, Guide, LogState } from '../core/types';
 import { buildViewModel, type ViewModel } from '../renderer/view';
 import { LogTailer, readFromFile, restoreLogState } from './logTail';
-import { collectBuildFiles, guideRoots, importGuide, readGuideFiles } from './guideImport';
+import { collectBuildFiles, guideRoots, importGuide, importedGuideKeys, readGuideFiles, removeImportedGuide } from './guideImport';
+import { forgetShownSnapshot } from './clear';
 import { MAXROLL_FAIL, fetchMaxrollCode } from './maxroll';
 import { PobWatcher, shouldBind } from './pobWatch';
 import { autoUpdater } from 'electron-updater';
@@ -41,6 +42,8 @@ let store: Store;
 let settings: Settings;
 let snapshots: Snapshots;
 let guides: Guide[] = [];
+/** Keys of guides loaded with Load guide (the only ones Clear can remove). */
+let importedKeys = new Set<string>();
 let logPath: string | undefined;
 let logState: LogState = createLogState();
 let logError: string | undefined;
@@ -70,6 +73,7 @@ function steamPath(): Promise<string | undefined> {
 async function reloadGuides(): Promise<void> {
   const buildPlanner = process.env.POE_BUILDPLANNER || buildPlannerDir(app.getPath('documents'));
   guides = groupGuides(await readGuideFiles(guideRoots(buildPlanner, app.getPath('userData'))));
+  importedKeys = await importedGuideKeys(join(app.getPath('userData'), 'guides'));
 }
 
 function snapshot(): CharacterSnapshot | undefined {
@@ -79,7 +83,7 @@ function snapshot(): CharacterSnapshot | undefined {
   return last !== undefined && Object.hasOwn(byChar, last) ? byChar[last] : undefined;
 }
 
-type WindowView = ViewModel & { logPath?: string; needsLog: boolean; watching: boolean; appVersion: string; checkUpdates: boolean; update?: UpdateState };
+type WindowView = ViewModel & { logPath?: string; needsLog: boolean; watching: boolean; appVersion: string; checkUpdates: boolean; update?: UpdateState; hasCharacter: boolean; guideImported: boolean };
 function view(): WindowView {
   const guide = pickGuide(guides, logState.loadedGuideFile, settings.guidePick);
   const stage = guide?.stages.length ? pickStage(guide, logState.act, settings.stagePick) : undefined;
@@ -92,7 +96,7 @@ function view(): WindowView {
     ...(loadedAt ? { guideLoadedAt: loadedAt } : {}),
   });
   const notices = [...(logError ? [logError] : []), ...(pobError ? [pobError] : []), ...vm.notices];
-  return { ...vm, notices, ...(logPath ? { logPath } : {}), needsLog: !logPath, watching: !!settings.pobFile, appVersion: app.getVersion(), checkUpdates: settings.checkUpdates !== false, ...(updates.state ? { update: updates.state } : {}) };
+  return { ...vm, notices, ...(logPath ? { logPath } : {}), needsLog: !logPath, watching: !!settings.pobFile, hasCharacter: !!snapshot(), guideImported: !!guide && importedKeys.has(guide.key), appVersion: app.getVersion(), checkUpdates: settings.checkUpdates !== false, ...(updates.state ? { update: updates.state } : {}) };
 }
 
 // The installed app downloads and installs updates itself (electron-updater, this repo's GitHub releases).
@@ -221,6 +225,12 @@ async function watchPob(path: string | undefined) {
   await w.flush();
 }
 
+/** A native Yes/Cancel box; true when the user picks `ok`. */
+async function confirm(message: string, detail: string, ok: string): Promise<boolean> {
+  const r = await dialog.showMessageBox(win!, { type: 'question', message, detail, buttons: [ok, 'Cancel'], defaultId: 1, cancelId: 1, noLink: true });
+  return r.response === 0;
+}
+
 const str = (v: unknown, max: number) => (typeof v === 'string' && v.length <= max ? v : undefined);
 /** Paths in notices start at the home folder, so a screenshot doesn't show the Windows user name. */
 const tidy = (p: string) => p.replace(app.getPath('home'), '~');
@@ -293,6 +303,28 @@ function registerIpc() {
     await reloadGuides();
     push();
     return skipped.length ? { loaded: true, error: `Loaded, but skipped (not valid .build files): ${skipped.join(', ')}` } : { loaded: true };
+  });
+  handle('character:clear', async () => {
+    if (!snapshot() && !settings.pobFile) return;
+    if (!(await confirm('Clear the character?', 'The saved character is forgotten and the PoB file is no longer watched. Settings and guides stay.', 'Clear'))) return;
+    forgetShownSnapshot(snapshots, logState.active);
+    store.save('snapshots', snapshots);
+    delete settings.pobFile;
+    store.save('settings', settings);
+    await watchPob(undefined);
+    push();
+  });
+  handle('guide:clear', async () => {
+    const guide = pickGuide(guides, logState.loadedGuideFile, settings.guidePick);
+    if (!guide || !importedKeys.has(guide.key)) return;
+    if (!(await confirm(`Remove guide ${guide.title}?`, "The app's copy of this guide is deleted. Load the .build zip again to get it back.", 'Remove'))) return;
+    await removeImportedGuide(guide.key, join(app.getPath('userData'), 'guides'));
+    if (settings.guideLoadedAt) delete settings.guideLoadedAt[guide.key];
+    if (settings.guidePick?.key === guide.key) delete settings.guidePick;
+    delete settings.stagePick;
+    store.save('settings', settings);
+    await reloadGuides();
+    push();
   });
   handle('update:act', () => updates.act());
   handle('update:check', () => updates.check(true));
