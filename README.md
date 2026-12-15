@@ -24,10 +24,11 @@ Everything stays on your PC. The app makes two kinds of network request: the opt
 - Off Windows, point the app at fixtures: `POE_LOG=test/fixtures/client.txt POE_BUILDPLANNER=test/fixtures/ed-contagion npm start`.
 - `npm run fixtures`: rebuild `test/fixtures/` from the git-ignored `samples/` folder.
 - `npm run gem-names`: regenerate `src/core/gemNames.json` after a game patch.
+- `npm run dat-schema`: regenerate `src/main/datSchema.json` (the game-table layouts the icon lookup reads) after a patch changes those tables.
 
 ## Credits
 
-Gem names from [Path of Building Community](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) (MIT); gem data © Grinding Gear Games.
+Gem names from [Path of Building Community](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) (MIT); gem data © Grinding Gear Games. Game-table layouts from [dat-schema](https://github.com/poe-tool-dev/dat-schema) (MIT).
 
 ## Licence
 
