@@ -28,3 +28,7 @@ Everything stays on your PC. The app makes two kinds of network request: the opt
 ## Credits
 
 Gem names from [Path of Building Community](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) (MIT); gem data © Grinding Gear Games.
+
+## Licence
+
+The source in this repository is MIT ([LICENSE](LICENSE)). The Windows app bundles [ooz-wasm](https://github.com/SnosMe/ooz-wasm) (GPL-3.0-or-later) to read the game's own files, so the installed app as a whole is distributed under GPL-3.0-or-later; its licence text ships in `licenses/` and the complete source is this repository.
