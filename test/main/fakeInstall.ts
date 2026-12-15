@@ -85,6 +85,29 @@ export async function makeInstall(dir: string, files: Record<string, Uint8Array>
 }
 
 
+/** A made-up DDS: DX10 header with a DXGI format (28 RGBA, 87 BGRA), or a legacy header with a FourCC such as "DXT5". */
+export function makeDds(width: number, height: number, pixels: number[], opts: { dxgi?: number; fourCC?: string; legacyMask?: number } = {}): Uint8Array {
+  const dx10 = opts.fourCC === undefined && opts.legacyMask === undefined;
+  const head = new Uint8Array(dx10 ? 148 : 128);
+  const v = new DataView(head.buffer);
+  v.setUint32(0, 0x20534444, true);
+  v.setUint32(4, 124, true);
+  v.setUint32(12, height, true);
+  v.setUint32(16, width, true);
+  v.setUint32(76, 32, true);
+  if (opts.legacyMask !== undefined) {
+    v.setUint32(80, 0x41, true); // RGB + alpha
+    v.setUint32(88, 32, true);
+    v.setUint32(92, opts.legacyMask, true);
+  } else {
+    v.setUint32(80, 0x4, true);
+    const cc = opts.fourCC ?? 'DX10';
+    for (let i = 0; i < 4; i++) head[84 + i] = cc.charCodeAt(i);
+    if (dx10) v.setUint32(128, opts.dxgi ?? 28, true);
+  }
+  return concat([head, Uint8Array.from(pixels)]);
+}
+
 const FIELD: Record<string, number> = { bool: 1, i16: 2, u16: 2, i32: 4, u32: 4, f32: 4, enumrow: 4, string: 8, row: 8, foreignrow: 16 };
 
 /** A made-up .datc64 table. Each row sets some columns by name (string, foreign key or null, bool); the rest stay zero. */
