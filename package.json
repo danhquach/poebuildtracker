@@ -10,6 +10,7 @@
     "dist": "npm run build && electron-builder --win nsis --x64 --publish never",
     "fixtures": "node tools/make-fixtures.mjs",
     "gem-names": "node tools/gen-gem-names.mjs",
+    "dat-schema": "node tools/gen-dat-schema.mjs",
     "start": "npm run build && electron ."
   },
   "repository": {
