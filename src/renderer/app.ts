@@ -32,6 +32,26 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: 
   return e;
 }
 
+/** The game's own art for a row, or nothing. Only icon URLs from the app's own scheme are used. */
+function icon(url: string | undefined, cls = 'icon'): HTMLImageElement[] {
+  if (!url?.startsWith('poe-icon://')) return [];
+  const img = el('img', cls);
+  img.src = url;
+  img.alt = '';
+  img.draggable = false;
+  img.decoding = 'async';
+  return [img];
+}
+
+/** Text with its icon beside it (the text wraps next to the icon, not under it). */
+function withIcon(url: string | undefined, text: string): HTMLElement | string {
+  const img = icon(url);
+  if (!img.length) return text;
+  const box = el('span', 'with-icon');
+  box.append(...img, el('span', undefined, text));
+  return box;
+}
+
 const MARK: Record<string, string> = { have: '✓', missing: '✗', elsewhere: '◐', upgrade: '↑', upcoming: '⏳' };
 const NOTE: Record<string, string> = { elsewhere: 'under another skill', upgrade: 'upgrade the tier' };
 
@@ -115,7 +135,7 @@ function renderGems(vm: VM) {
   list.replaceChildren(...vm.gems.map((g) => {
     const li = el('li', g.status);
     const row = el('div', 'skill');
-    row.append(el('span', 'mark', MARK[g.status]), g.name);
+    row.append(el('span', 'mark', MARK[g.status]), ...icon(g.icon), g.name);
     if (g.status === 'upcoming') row.append(el('span', 'note', `at level ${g.levelMin}`));
     else if (NOTE[g.status]) row.append(el('span', 'note', NOTE[g.status]));
     li.append(row);
@@ -123,7 +143,7 @@ function renderGems(vm: VM) {
       const sup = el('ul', 'supports');
       sup.append(...g.supports.map((s) => {
         const si = el('li', s.status);
-        si.append(el('span', 'mark', MARK[s.status]), s.name);
+        si.append(el('span', 'mark', MARK[s.status]), ...icon(s.icon, 'icon small'), s.name);
         si.title = s.status === 'upcoming' ? `at level ${s.levelMin}` : (NOTE[s.status] ?? s.status);
         return si;
       }));
@@ -147,8 +167,10 @@ function renderGear(vm: VM) {
     const tr = el('tr', r.next ? 'next-item' : undefined);
     const slot = el('td', undefined, r.slot);
     if (r.next) slot.append(el('span', 'tag', '← next'));
-    const want = el('td', undefined, r.want || 'any');
-    const have = el('td', r.have ? (r.baseMatch ? 's-have' : undefined) : 'dim', r.have ?? 'empty');
+    const want = el('td');
+    want.append(withIcon(r.wantIcon, r.want || 'any'));
+    const have = el('td', r.have ? (r.baseMatch ? 's-have' : undefined) : 'dim');
+    have.append(withIcon(r.haveIcon, r.have ?? 'empty'));
     if (r.baseMatch) have.title = 'Right base';
     const pct = el('td', 'num');
     if (r.upcoming !== undefined) pct.append(el('span', 's-upcoming', `⏳ Lv ${r.upcoming}`));

@@ -62,7 +62,16 @@ export function gemIconPath(index: IconIndex, gemId: string): string | undefined
   return own(index.gems, normGemId(gemId));
 }
 
-/** A unique's own art when it is known, else its base type's. */
+const byLength = new WeakMap<IconIndex, string[]>();
+
+/** The longest base type name inside a magic item's name ("Beryl Lazuli Ring of Excitement" → "Lazuli Ring"). */
+function baseInName(index: IconIndex, name: string): string | undefined {
+  let names = byLength.get(index);
+  if (!names) byLength.set(index, (names = Object.keys(index.bases).sort((a, b) => b.length - a.length)));
+  return names.find((b) => name.includes(b));
+}
+
+/** A unique's own art when it is known, else its base type's; a magic item's base is found in its name. */
 export function itemIconPath(index: IconIndex, base: string | undefined, unique?: string): string | undefined {
-  return own(index.uniques, unique) ?? own(index.bases, base);
+  return own(index.uniques, unique) ?? own(index.bases, base) ?? (base ? own(index.bases, baseInName(index, base)) : undefined);
 }

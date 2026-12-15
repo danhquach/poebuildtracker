@@ -70,6 +70,12 @@ describe('readIconIndex', () => {
     expect(Object.keys(idx.uniques)).toEqual(['Testbrand']);
   });
 
+  it("finds a magic item's base type inside its name", async () => {
+    const idx = await index();
+    expect(itemIconPath(idx, 'Shiny Test Vest of the Test')).toBe(art[1]);
+    expect(itemIconPath(idx, 'Nothing Known Here')).toBeUndefined();
+  });
+
   it('falls back to the base for an unknown unique, and to nothing for unknown names', async () => {
     const idx = await index();
     expect(itemIconPath(idx, 'Test Vest', 'Not A Unique')).toBe(art[1]);

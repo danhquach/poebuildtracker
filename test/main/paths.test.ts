@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { STANDALONE_LOG, buildPlannerDir, discoverClientLog, parseLibraryFolders, parseRegQuery, type Fs } from '../../src/main/paths';
+import { STANDALONE_LOG, buildPlannerDir, discoverClientLog, gameDirFromLog, parseLibraryFolders, parseRegQuery, type Fs } from '../../src/main/paths';
 
 const fakeFs = (files: Record<string, string>): Fs => ({
   exists: async (p) => p in files,
@@ -54,4 +54,11 @@ describe('discoverClientLog', () => {
 
 it('BuildPlanner sits under the given Documents folder', () => {
   expect(buildPlannerDir(join('X', 'OneDrive', 'Documents'))).toBe(join('X', 'OneDrive', 'Documents', 'My Games', 'Path of Exile 2', 'BuildPlanner'));
+});
+
+describe('gameDirFromLog', () => {
+  it('is two folders up from Client.txt', () => {
+    expect(gameDirFromLog('D:\\SteamLibrary\\steamapps\\common\\Path of Exile 2\\logs\\Client.txt'))
+      .toBe('D:\\SteamLibrary\\steamapps\\common\\Path of Exile 2');
+  });
 });

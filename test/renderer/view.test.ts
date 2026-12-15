@@ -102,3 +102,44 @@ describe('input lines', () => {
     expect(buildViewModel(undefined, undefined, snap, log, { now }).guideLine).toBe('No guide yet: load a Mobalytics .build zip');
   });
 });
+
+describe('buildViewModel icons', () => {
+  // A lookup that knows some names: gems by id, items by the base or unique asked for.
+  const asked: [string | undefined, string | undefined][] = [];
+  const icons = {
+    gem: (id: string) => (id.endsWith('Contagion') ? 'poe-icon://icons/contagion.png' : undefined),
+    item: (base: string | undefined, unique?: string) => {
+      asked.push([base, unique]);
+      return unique ? `poe-icon://icons/u-${unique.length}.png` : base ? 'poe-icon://icons/base.png' : undefined;
+    },
+  };
+
+  it('adds icon URLs only where the lookup has one', () => {
+    const vm = buildViewModel(guide, act1, snap, log, { now, icons });
+    const contagion = vm.gems.find((g) => g.name === 'Contagion')!;
+    expect(contagion.icon).toBe('poe-icon://icons/contagion.png');
+    expect(vm.gems.filter((g) => g.icon)).toHaveLength(1);
+    expect(vm.gems.flatMap((g) => g.supports).some((s) => 'icon' in s)).toBe(false);
+    expect(vm.gear.every((r) => r.wantIcon)).toBe(true);
+  });
+
+  it("uses the character's unique name for a unique, and the item's base otherwise", () => {
+    asked.length = 0;
+    const vm = buildViewModel(guide, act1, snap, log, { now, icons });
+    for (const r of vm.gear) {
+      const item = snap.items[r.slot];
+      if (!item) continue;
+      const expected: [string, string | undefined] = [item.base, item.rarity === 'UNIQUE' ? item.name : undefined];
+      expect(asked).toContainEqual(expected);
+    }
+    expect(vm.gear.some((r) => r.haveIcon?.startsWith('poe-icon://icons/u-'))).toBe(true);
+  });
+
+  it('adds nothing without a lookup, or when the code is for another character', () => {
+    expect(buildViewModel(guide, act1, snap, log, { now }).gems.some((g) => 'icon' in g)).toBe(false);
+    const other = { ...log, chars: { ...log.chars, [log.active!]: { ...log.chars[log.active!]!, className: 'Warrior' } } };
+    const vm = buildViewModel(guide, act1, snap, other, { now, icons });
+    expect(vm.gems).toEqual([]);
+    expect(vm.gear).toEqual([]);
+  });
+});

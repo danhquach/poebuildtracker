@@ -37,6 +37,11 @@ export async function discoverClientLog(fs: Fs, steamPath: string | undefined): 
   return undefined;
 }
 
+/** The install folder from the Client.txt path (`<game>\\logs\\Client.txt`). */
+export function gameDirFromLog(logPath: string): string {
+  return win32.dirname(win32.dirname(logPath));
+}
+
 /** `documentsDir` comes from Windows' known Documents folder, so a OneDrive-redirected one works. */
 export function buildPlannerDir(documentsDir: string): string {
   return join(documentsDir, 'My Games', 'Path of Exile 2', 'BuildPlanner');
