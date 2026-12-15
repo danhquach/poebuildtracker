@@ -24,8 +24,8 @@ describe('nextSteps', () => {
       { text: 'Get Skeletal Sniper', detail: 'cut an Uncut Skill Gem (guide: from character level 3)' },
       { text: 'Add Magnified Area to Contagion' },
       { text: 'Add Fire Attunement to Skeletal Sniper', detail: 'guide: from character level 5' },
-      { text: 'Weapon 1: Withered Wand (right base, 0/3 mods)', detail: 'missing: a, b, c' },
-      { text: 'Helmet: Twig Circlet (33%)', detail: 'missing: +30 to maximum Life, +6% to Cold Resistance' },
+      { text: 'Weapon 1: Withered Wand (right base, 0/3 mods)', mods: { label: 'missing', list: ['a', 'b', 'c'] } },
+      { text: 'Helmet: Twig Circlet (33%)', mods: { label: 'missing', list: ['+30 to maximum Life', '+6% to Cold Resistance'] } },
       { text: '17 guide passive nodes not taken' },
       { text: 'Upcoming: Bonestorm at level 14', later: true },
       { text: 'Upcoming: Lattice Sandals at level 16', later: true },
@@ -45,7 +45,7 @@ describe('nextSteps', () => {
       gear('Belt', '', 0, { missing: [], modsTotal: 0 }),
     ];
     expect(nextSteps([], rows, { total: 0 })).toEqual([
-      { text: 'Helmet: Iron Hat (empty)', detail: 'needs: m1, m2, m3, m4, +2 more' },
+      { text: 'Helmet: Iron Hat (empty)', mods: { label: 'needs', list: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6'] } },
       { text: 'Amulet: The Everlasting Gaze (0%)', detail: 'unique' },
       { text: 'Belt: any (empty)' },
     ]);
@@ -54,7 +54,7 @@ describe('nextSteps', () => {
   it('a gated slot under 50% lists what the current item lacks, once, with the level', () => {
     const rows = [gear('Boots', 'Lattice Sandals', 25, { have: 'Sample Road', upcoming: 16, missing: ['+11% to Lightning Resistance'], modsTotal: 4 })];
     expect(nextSteps([], rows, { total: 0 })).toEqual([
-      { text: 'Boots: Lattice Sandals (25%)', detail: 'missing: +11% to Lightning Resistance (guide item at level 16)' },
+      { text: 'Boots: Lattice Sandals (25%)', detail: 'guide item at level 16', mods: { label: 'missing', list: ['+11% to Lightning Resistance'] } },
     ]);
   });
 

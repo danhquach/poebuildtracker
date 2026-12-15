@@ -186,11 +186,15 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .tag { font-size: 11px; color: var(--trim); margin-left: 4px; }
 
 .next-list { counter-reset: step; }
-.next-list li { counter-increment: step; display: grid; grid-template-columns: 1.8em 1fr; padding: 5px 0; }
-.next-list li::before { content: counter(step) '.'; color: var(--trim); font-family: var(--serif); font-weight: 600; }
-.next-list li.later { color: var(--upcoming); }
-.next-list .detail { display: block; color: var(--dim); font-size: 0.85em; margin-top: 2px; }
-.next-list li.done::before { content: '✓'; color: var(--have); }
+.next-list > li { counter-increment: step; display: grid; grid-template-columns: 1.8em 1fr; padding: 5px 0; }
+.next-list > li::before { content: counter(step) '.'; color: var(--trim); font-family: var(--serif); font-weight: 600; }
+.next-list > li.later { color: var(--upcoming); }
+.next-list .detail { display: block; color: var(--dim); font-size: 0.95em; margin-top: 2px; }
+.next-list .mods-label { display: block; color: var(--missing); font-size: 0.95em; margin-top: 4px; text-transform: uppercase; letter-spacing: .06em; }
+.next-list .mods { margin: 2px 0 0; padding: 0; list-style: none; }
+.next-list .mods li { color: var(--missing); font-size: 1em; padding: 1px 0 1px 16px; position: relative; }
+.next-list .mods li::before { content: '✗'; position: absolute; left: 0; top: 1px; font-size: .85em; }
+.next-list > li.done::before { content: '✓'; color: var(--have); }
 
 /* ---- footer ---- */
 .foot { display: grid; gap: 4px; }
