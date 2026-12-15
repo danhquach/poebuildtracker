@@ -397,6 +397,7 @@ async function start() {
     width: 1280,
     height: 800,
     title: 'PoE2 Build Tracker',
+    icon: join(__dirname, '..', 'renderer', 'icon.png'),
     webPreferences: {
       preload: join(__dirname, 'preload.cjs'),
       contextIsolation: true,

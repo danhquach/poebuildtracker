@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a2119"/>
+      <stop offset="1" stop-color="#120e0a"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f3d58a"/>
+      <stop offset="1" stop-color="#a8792f"/>
+    </linearGradient>
+    <linearGradient id="gemL" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e2735c"/>
+      <stop offset="1" stop-color="#8f2a1e"/>
+    </linearGradient>
+    <linearGradient id="gemR" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c24a36"/>
+      <stop offset="1" stop-color="#5e1912"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="48" fill="url(#bg)" stroke="url(#gold)" stroke-width="10"/>
+  <!-- faceted gem -->
+  <polygon points="128,40 196,104 128,216 60,104" fill="url(#gemL)"/>
+  <polygon points="128,40 196,104 128,216" fill="url(#gemR)"/>
+  <polygon points="128,40 160,104 128,104 96,104" fill="#f09a84" opacity=".55"/>
+  <polyline points="60,104 196,104" stroke="#f6c9a0" stroke-width="4" opacity=".6"/>
+  <polygon points="128,40 196,104 128,216 60,104" fill="none" stroke="url(#gold)" stroke-width="8" stroke-linejoin="round"/>
+  <!-- check badge -->
+  <circle cx="186" cy="186" r="46" fill="#1a1510" stroke="url(#gold)" stroke-width="8"/>
+  <polyline points="164,187 181,204 210,170" fill="none" stroke="#9fd17a" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

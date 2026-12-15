@@ -16,3 +16,5 @@ await Promise.all([
 ]);
 mkdirSync(`${root}dist/renderer`, { recursive: true });
 for (const f of ['index.html', 'styles.css']) cpSync(`${root}src/renderer/${f}`, `${root}dist/renderer/${f}`);
+// The window and page icon (the .exe and installer get build/icon.ico from electron-builder).
+cpSync(`${root}build/icons/256.png`, `${root}dist/renderer/icon.png`);
