@@ -111,7 +111,7 @@ export function buildViewModel(
 
   return {
     header,
-    syncLine: (snap ? `Character synced ${age(snap.takenAt, now)} (Lv ${snap.level})` : 'No character yet: paste a PoB code') + (opts.pobFile ? ` · watching ${fileName(opts.pobFile)}` : ''),
+    syncLine: (snap ? `Character synced ${age(snap.takenAt, now)} (Lv ${snap.level})` : 'No character yet: paste a PoB code, or Watch your PoB2 save file to sync automatically') + (opts.pobFile ? ` · watching ${fileName(opts.pobFile)}` : ''),
     guideLine: guide
       ? `Guide: ${guideTitle(guide.title)} · ${guide.stages.length} stage${guide.stages.length === 1 ? '' : 's'} · ${opts.guideLoadedAt ? `loaded ${age(opts.guideLoadedAt, now)}` : "from the game's Build Planner"}`
       : 'No guide yet: load a Mobalytics .build zip',

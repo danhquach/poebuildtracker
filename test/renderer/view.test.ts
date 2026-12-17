@@ -34,7 +34,7 @@ describe('buildViewModel', () => {
     const vm = buildViewModel(guide, act1, undefined, log, { now });
     expect(vm.gems).toEqual([]);
     expect(vm.gear).toEqual([]);
-    expect(vm.syncLine).toBe('No character yet: paste a PoB code');
+    expect(vm.syncLine).toBe('No character yet: paste a PoB code, or Watch your PoB2 save file to sync automatically');
     expect(vm.warning).toBeUndefined();
   });
 
@@ -84,7 +84,7 @@ describe('input lines', () => {
   it('syncLine names the watched PoB file', () => {
     const vm = buildViewModel(guide, act1, snap, log, { now, pobFile: 'C:\\Builds\\CharA.xml' });
     expect(vm.syncLine).toBe('Character synced 2h ago (Lv 15) · watching CharA.xml');
-    expect(buildViewModel(guide, act1, undefined, log, { now, pobFile: '/b/E.xml' }).syncLine).toBe('No character yet: paste a PoB code · watching E.xml');
+    expect(buildViewModel(guide, act1, undefined, log, { now, pobFile: '/b/E.xml' }).syncLine).toBe('No character yet: paste a PoB code, or Watch your PoB2 save file to sync automatically · watching E.xml');
   });
 
   it('guideLine: one stage is singular', () => {

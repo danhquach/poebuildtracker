@@ -92,6 +92,8 @@ function render(vm: VM) {
   $('app-version').textContent = `v${vm.appVersion}`;
   $('watch-pob').textContent = vm.watching ? 'Stop watching' : 'Watch PoB file';
   watching = vm.watching;
+  // The watch tip has done its job once a file is watched.
+  if (vm.watching && $('sync-error').classList.contains('note')) $('sync-error').hidden = true;
   const warning = $('warning');
   warning.hidden = !vm.warningText;
   warning.textContent = vm.warningText ?? '';
@@ -268,7 +270,13 @@ async function action(button: HTMLButtonElement, errId: string, flashId: string,
   }
 }
 const syncBtn = $<HTMLButtonElement>('sync-btn');
-syncBtn.onclick = () => void action(syncBtn, 'sync-error', 'sync', () => api.sync());
+const WATCH_TIP = 'Tip: Watch your PoB2 build file and every PoB2 save syncs automatically.';
+syncBtn.onclick = () =>
+  void action(syncBtn, 'sync-error', 'sync', async () => {
+    const r = await api.sync();
+    // A manual sync with no file watched: point at the hands-free way, shown as a note.
+    return 'syncLine' in r && !r.watching ? { ...r, error: WATCH_TIP, loaded: true } : r;
+  });
 const loadBtn = $<HTMLButtonElement>('load-guide');
 loadBtn.onclick = () => void action(loadBtn, 'guide-error', 'guide-line', () => api.loadGuide());
 
