@@ -59,6 +59,14 @@ describe('buildViewModel', () => {
     const vm = buildViewModel(guide, act1, { ...snap, level: 14 }, log, { now });
     expect(vm.warning).toBe('stale');
     expect(vm.warningText).toMatch(/paste a new code/);
+    const watched = buildViewModel(guide, act1, { ...snap, level: 14 }, log, { now, pobFile: '/b/CharA.xml' });
+    expect(watched.warningText).toBe('Character changed since last sync: re-import and save in PoB2');
+  });
+
+  it('the log level opens gates the older snapshot has not reached', () => {
+    const gatedStage = { ...act1, gear: [{ slot: 'Belt', base: 'Linen Belt', mods: [], levelMin: 15 }] };
+    expect(buildViewModel(guide, gatedStage, { ...snap, level: 14 }, log, { now }).gear[0]).not.toHaveProperty('upcoming');
+    expect(buildViewModel(guide, gatedStage, { ...snap, level: 14 }, undefined, { now }).gear[0]!.upcoming).toBe(15);
   });
 
   it('no log → the header comes from the snapshot, passives from PoB', () => {

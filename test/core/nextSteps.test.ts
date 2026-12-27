@@ -3,7 +3,7 @@ import type { GearResult, GemResult } from '../../src/core/compare';
 import { nextSteps } from '../../src/core/nextSteps';
 
 const gear = (slot: string, want: string, pct: number, o: Partial<GearResult> = {}): GearResult => ({
-  slot, want, baseMatch: false, pct, missing: [], modsTotal: 0, unique: false, next: false, ...o,
+  slot, want, baseMatch: false, pct, missing: [], matched: [], modsTotal: 0, unique: false, next: false, ...o,
 });
 
 describe('nextSteps', () => {
@@ -21,9 +21,8 @@ describe('nextSteps', () => {
       gear('Boots', 'Lattice Sandals', 100, { upcoming: 16, modsTotal: 1 }),
     ];
     expect(nextSteps(gems, rows, { total: 47, taken: 30, notTaken: 17 })).toEqual([
-      { text: 'Get Skeletal Sniper', detail: 'cut an Uncut Skill Gem (guide: from character level 3)' },
+      { text: 'Get Skeletal Sniper', detail: 'cut an Uncut Skill Gem (guide: from character level 3) · then add Fire Attunement (level 5)' },
       { text: 'Add Magnified Area to Contagion' },
-      { text: 'Add Fire Attunement to Skeletal Sniper', detail: 'guide: from character level 5' },
       { text: 'Weapon 1: Withered Wand (right base, 0/3 mods)', mods: { label: 'missing', list: ['a', 'b', 'c'] } },
       { text: 'Helmet: Twig Circlet (33%)', mods: { label: 'missing', list: ['+30 to maximum Life', '+6% to Cold Resistance'] } },
       { text: '17 guide passive nodes not taken' },
@@ -51,10 +50,39 @@ describe('nextSteps', () => {
     ]);
   });
 
+  it('gear usable now comes before level-gated gear, whatever the %', () => {
+    const rows = [
+      gear('Flask 1', 'Transcendent Life Flask', 0, { have: 'f', baseMatch: true, upcoming: 50, modsTotal: 2 }),
+      gear('Charm 1', 'Thawing Charm', 0, { have: 'c', baseMatch: true, modsTotal: 1 }),
+      gear('Ring 2', 'Topaz Ring', 17, { have: 'r', modsTotal: 6 }),
+      gear('Belt', 'Linen Belt', 0, { have: 'b', modsTotal: 1 }),
+      gear('Boots', 'Lattice Sandals', 100, { upcoming: 45, modsTotal: 1 }),
+    ];
+    expect(nextSteps([], rows, { total: 5, taken: 3, notTaken: 2 }).map((s) => [s.text, !!s.later])).toEqual([
+      ['Belt: Linen Belt (0%)', false],
+      ['Charm 1: Thawing Charm (right base, 0/1 mods)', false],
+      ['Ring 2: Topaz Ring (17%)', false],
+      ['2 guide passive nodes not taken', false],
+      ['Upcoming: Lattice Sandals at level 45', true],
+      ['Flask 1: Transcendent Life Flask (right base, 0/2 mods)', true],
+    ]);
+  });
+
+  it('a gear step lists the mods the item already has and the slot it is in', () => {
+    const rows = [gear('Ring 2', 'Topaz Ring', 33, { have: 'r', from: 'Ring 1', matched: ['+9 to Strength (guide: +13)'], missing: ['a', 'b'], modsTotal: 3 })];
+    expect(nextSteps([], rows, { total: 0 })).toEqual([
+      { text: 'Ring 2: Topaz Ring (33%)', detail: 'yours is in Ring 1', have: ['+9 to Strength (guide: +13)'], mods: { label: 'missing', list: ['a', 'b'] } },
+    ]);
+  });
+
+  it('a wrong item from another slot gets no "yours is in" note', () => {
+    expect(nextSteps([], [gear('Charm 2', 'Amethyst Charm', 0, { have: 'Sapphire Charm', from: 'Charm 1' })], { total: 0 })).toEqual([{ text: 'Charm 2: Amethyst Charm (0%)' }]);
+  });
+
   it('a gated slot under 50% lists what the current item lacks, once, with the level', () => {
     const rows = [gear('Boots', 'Lattice Sandals', 25, { have: 'Sample Road', upcoming: 16, missing: ['+11% to Lightning Resistance'], modsTotal: 4 })];
     expect(nextSteps([], rows, { total: 0 })).toEqual([
-      { text: 'Boots: Lattice Sandals (25%)', detail: 'guide item at level 16', mods: { label: 'missing', list: ['+11% to Lightning Resistance'] } },
+      { text: 'Boots: Lattice Sandals (25%)', detail: 'guide item at level 16', mods: { label: 'missing', list: ['+11% to Lightning Resistance'] }, later: true },
     ]);
   });
 

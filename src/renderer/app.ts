@@ -110,6 +110,12 @@ function render(vm: VM) {
     const li = el('li', s.later ? 'later' : undefined);
     const body = el('div', undefined, s.text);
     if (s.detail) body.append(el('span', 'detail', s.detail));
+    if (s.have) {
+      body.append(el('span', 'mods-label have', 'have:'));
+      const ul = el('ul', 'mods have');
+      ul.append(...s.have.map((m) => el('li', undefined, m)));
+      body.append(ul);
+    }
     if (s.mods) {
       body.append(el('span', 'mods-label', `${s.mods.label}:`));
       const ul = el('ul', 'mods');
@@ -173,11 +179,13 @@ function renderGear(vm: VM) {
     want.append(withIcon(r.wantIcon, r.want || 'any'));
     const have = el('td', r.have ? (r.baseMatch ? 's-have' : undefined) : 'dim');
     have.append(withIcon(r.haveIcon, r.have ?? 'empty'));
-    if (r.baseMatch) have.title = 'Right base';
+    if (r.from) have.append(el('span', 'note', `in ${r.from}`));
+    // Hover any row for its mods: rows at 50% or more have no next step to list them.
+    tr.title = [...(r.baseMatch ? ['Right base'] : []), ...r.matched.map((m) => `✓ ${m}`), ...r.missing.map((m) => `✗ ${m}`)].join('\n');
     const pct = el('td', 'num');
     if (r.upcoming !== undefined) pct.append(el('span', 's-upcoming', `⏳ Lv ${r.upcoming}`));
     else {
-      pct.append(el('span', 'pct', `${r.pct}%`));
+      pct.append(el('span', 'pct', r.baseMatch && r.pct === 0 ? 'base ✓' : `${r.pct}%`));
       const bar = el('span', 'bar');
       const fill = el('i');
       fill.style.width = `${Math.max(0, Math.min(100, r.pct))}%`;

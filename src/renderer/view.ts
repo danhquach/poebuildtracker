@@ -65,7 +65,7 @@ function withGearIcons(gear: GearResult[], stage: Stage, snap: CharacterSnapshot
   if (!icons) return gear;
   return gear.map((r, i) => {
     const want = stage.gear[i];
-    const item = Object.hasOwn(snap.items, r.slot) ? snap.items[r.slot] : undefined;
+    const item = r.have !== undefined ? snap.items[r.from ?? r.slot] : undefined;
     const row = withIcon<GearView>(r, 'wantIcon', want ? icons.item(want.base, want.unique) : undefined);
     return withIcon(row, 'haveIcon', item ? icons.item(item.base, item.rarity === 'UNIQUE' ? item.name : undefined) : undefined);
   });
@@ -97,14 +97,16 @@ export function buildViewModel(
       warningText = `This code is a ${snap.className}, but ${char!.name} in the game is a ${char!.className}: paste their code`;
     } else if (b.reason === 'stale') {
       warning = b.reason;
-      warningText = 'Character changed since last sync: paste a new code';
+      warningText = `Character changed since last sync: ${opts.pobFile ? 're-import and save in PoB2' : 'paste a new code'}`;
     }
   }
 
   // Review Focus 3: a code for another character would give wrong ✓/✗, so nothing is compared.
   const compare = snap && stage && warning !== 'class-mismatch';
-  const gems = compare ? compareGems(stage, snap) : [];
-  const gear = compare ? compareGear(stage, snap) : [];
+  // The log follows level-ups live; a snapshot can be hours old.
+  const level = snap ? Math.max(snap.level, char?.level ?? 0) : 0;
+  const gems = compare ? compareGems(stage, snap, level) : [];
+  const gear = compare ? compareGear(stage, snap, level) : [];
   const passives = stage
     ? comparePassives(stage, char, { since: log?.firstSeen, treeNodeCount: compare ? snap.treeNodeCount : undefined })
     : undefined;
