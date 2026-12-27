@@ -153,6 +153,68 @@ describe('gear', () => {
     ]);
   });
 
+  const magic = (name: string, mods: string[] = []) => ({ rarity: 'MAGIC' as const, name, base: name, mods });
+  const ring = (name: string, base: string, mods: string[] = []) => ({ rarity: 'RARE' as const, name, base, mods });
+
+  it('charms match in any charm slot, and by the exact charm before mods', () => {
+    const g = stage({
+      gear: [
+        { slot: 'Charm 1', base: 'Thawing Charm', mods: ['31% increased Charges gained'] },
+        { slot: 'Charm 2', base: 'Amethyst Charm', mods: ['20% increased Duration'], levelMin: 40 },
+        { slot: 'Charm 3', unique: "Arakaali's Gift", mods: [] },
+      ],
+    });
+    const c = char({ items: { 'Charm 1': magic('Soaked Sapphire Charm of the Wide', ['25% increased Charges gained']), 'Charm 2': magic('Thawing Charm of the Foliage', ['15% increased Duration']) } });
+    const r = compareGear(g, c);
+    expect(r[0]).toMatchObject({ have: 'Thawing Charm of the Foliage', from: 'Charm 2', baseMatch: true, pct: 0 });
+    expect(r[1]).toMatchObject({ have: 'Soaked Sapphire Charm of the Wide', from: 'Charm 1', baseMatch: false });
+    expect(r[2]).not.toHaveProperty('have');
+  });
+
+  it('rings match in either ring slot; an item is never used twice; no better fit → it stays put', () => {
+    const g = stage({
+      gear: [
+        { slot: 'Ring 1', base: 'Prismatic Ring', mods: ['+10 to Strength', '+60 to maximum Life'] },
+        { slot: 'Ring 2', base: 'Topaz Ring', mods: ['+13 to Strength', '+6% to Lightning Resistance'] },
+      ],
+    });
+    const topaz = ring('Ring A', 'Topaz Ring', ['+9 to Strength']);
+    const prismatic = ring('Ring B', 'Prismatic Ring', ['+9 to Strength']);
+    expect(compareGear(g, char({ items: { 'Ring 1': topaz, 'Ring 2': prismatic } })).map((r) => [r.have, r.from, r.baseMatch])).toEqual([
+      ['Ring B', 'Ring 2', true],
+      ['Ring A', 'Ring 1', true],
+    ]);
+    const iron = compareGear(g, char({ items: { 'Ring 1': ring('Ring C', 'Iron Ring'), 'Ring 2': ring('Ring D', 'Iron Ring') } }));
+    expect(iron.map((r) => r.have)).toEqual(['Ring C', 'Ring D']);
+    expect(iron.every((r) => !('from' in r))).toBe(true);
+    const one = compareGear(g, char({ items: { 'Ring 1': topaz } }));
+    expect(one.map((r) => r.have)).toEqual([undefined, 'Ring A']);
+  });
+
+  it('a guide that lists one ring slot twice is compared slot by slot', () => {
+    const want = { slot: 'Ring 1', base: 'Topaz Ring', mods: [] };
+    const r = compareGear(stage({ gear: [want, want] }), char({ items: { 'Ring 1': ring('Ring A', 'Topaz Ring') } }));
+    expect(r.map((x) => x.pct)).toEqual([100, 100]);
+  });
+
+  it('matched: the mods the item already has, with the guide value when it differs', () => {
+    const g = stage({ gear: [{ slot: 'Belt', base: 'Linen Belt', mods: ['+60 to maximum Life', '+6% to Fire Resistance', 'Adds 6 to 12 Physical Damage', '+5 to Strength'] }] });
+    const c = char({ items: { Belt: ring('Belt A', 'Linen Belt', ['+22 to maximum Life', '+6% to Fire Resistance', 'Adds 1 to 3 Physical Damage']) } });
+    expect(compareGear(g, c)[0]).toMatchObject({
+      matched: ['+22 to maximum Life (guide: +60)', '+6% to Fire Resistance', 'Adds 1 to 3 Physical Damage (guide: 6, 12)'],
+      missing: ['+5 to Strength'],
+      pct: 75,
+    });
+  });
+
+  it('gates use the level passed in (the game log) over an older snapshot', () => {
+    const g = stage({ gear: [{ slot: 'Belt', base: 'Linen Belt', mods: [], levelMin: 40 }] });
+    expect(compareGear(g, char({ level: 38 }))[0]!.upcoming).toBe(40);
+    expect(compareGear(g, char({ level: 38 }), 41)[0]).not.toHaveProperty('upcoming');
+    const s = stage({ skills: [{ id: 'SkillGemFoo', levelMin: 40, supports: [] }] });
+    expect(compareGems(s, char({ level: 38 }), 41)[0]!.status).toBe('missing');
+  });
+
   it('lists the guide mods the item lacks, as the guide writes them', () => {
     const h = row('Helmet');
     expect(h.modsTotal).toBe(act1.gear.find((g) => g.slot === 'Helmet')!.mods.length);

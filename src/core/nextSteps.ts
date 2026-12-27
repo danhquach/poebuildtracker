@@ -1,7 +1,7 @@
-import type { GearResult, GemResult, PassiveResult } from './compare';
+import { byNeed, type GearResult, type GemResult, type PassiveResult } from './compare';
 
-/** `detail`: a note under the step. `mods`: the guide mods to chase, one per line. `later`: an upcoming step. */
-export interface Step { text: string; detail?: string; mods?: { label: 'missing' | 'needs'; list: string[] }; later?: boolean }
+/** `detail`: a note under the step. `have`: the guide mods the item already has. `mods`: the guide mods to chase, one per line. `later`: an upcoming step. */
+export interface Step { text: string; detail?: string; have?: string[]; mods?: { label: 'missing' | 'needs'; list: string[] }; later?: boolean }
 
 function gearStep(r: GearResult): Step {
   const want = r.want || 'any';
@@ -20,34 +20,43 @@ function gearStep(r: GearResult): Step {
     if (r.missing.length) mods = { label: 'missing', list: r.missing };
   }
   if (r.upcoming !== undefined) detail = detail ? `${detail} (guide item at level ${r.upcoming})` : `guide item at level ${r.upcoming}`;
-  return { text, ...(detail ? { detail } : {}), ...(mods ? { mods } : {}) };
+  // Only for an item that fits: "yours is in Charm 1" on a wrong charm would read as owning the right one.
+  if (r.from && (r.baseMatch || r.pct > 0)) detail = detail ? `${detail} · yours is in ${r.from}` : `yours is in ${r.from}`;
+  return { text, ...(detail ? { detail } : {}), ...(r.matched.length ? { have: r.matched } : {}), ...(mods ? { mods } : {}) };
 }
 
-/** Order: missing skills, missing supports, gear below 50% (lowest first), passives not taken, upcoming by level. */
+/** Order: missing skills (with their supports), missing supports of owned skills, gear below 50% usable now (lowest first), passives not taken, then
+ *  everything the character's level still gates, by level. */
 export function nextSteps(gems: GemResult[], gear: GearResult[], passives: PassiveResult): Step[] {
   const out: Step[] = [];
-  const upcoming: { label: string; level: number }[] = [];
+  const upcoming: { step: Step; level: number }[] = [];
+  const later = (label: string, level: number) => upcoming.push({ step: { text: `Upcoming: ${label} at level ${level}`, later: true }, level });
 
   for (const g of gems)
-    if (g.status === 'missing')
-      out.push({ text: `Get ${g.name}`, detail: g.levelMin !== undefined ? `cut an Uncut Skill Gem (guide: from character level ${g.levelMin})` : 'cut an Uncut Skill Gem' });
+    if (g.status === 'missing') {
+      const cut = g.levelMin !== undefined ? `cut an Uncut Skill Gem (guide: from character level ${g.levelMin})` : 'cut an Uncut Skill Gem';
+      const sup = g.supports.filter((s) => s.status === 'missing').map((s) => (s.levelMin !== undefined ? `${s.name} (level ${s.levelMin})` : s.name));
+      out.push({ text: `Get ${g.name}`, detail: sup.length ? `${cut} · then add ${sup.join(', ')}` : cut });
+    }
+  // A missing skill's supports are part of its own step above.
   for (const g of gems)
-    for (const s of g.supports)
+    if (g.status !== 'missing') for (const s of g.supports)
       if (s.status === 'missing') out.push({ text: `Add ${s.name} to ${g.name}`, ...(s.levelMin !== undefined ? { detail: `guide: from character level ${s.levelMin}` } : {}) });
 
-  // A gated slot whose current item is under 50% is a gear step (with its level), not an Upcoming line.
-  const low = gear.filter((r) => r.pct < 50).sort((a, b) => a.pct - b.pct);
-  for (const r of low) out.push(gearStep(r));
+  const low = gear.filter((r) => r.pct < 50).sort(byNeed);
+  for (const r of low) if (r.upcoming === undefined) out.push(gearStep(r));
 
   if (passives.notTaken) out.push({ text: `${passives.notTaken} guide passive nodes not taken` });
 
   for (const g of gems) {
-    if (g.status === 'upcoming') upcoming.push({ label: g.name, level: g.levelMin! });
-    for (const s of g.supports) if (s.status === 'upcoming') upcoming.push({ label: s.name, level: s.levelMin! });
+    if (g.status === 'upcoming') later(g.name, g.levelMin!);
+    for (const s of g.supports) if (s.status === 'upcoming') later(s.name, s.levelMin!);
   }
-  for (const r of gear) if (r.upcoming !== undefined && r.pct >= 50) upcoming.push({ label: r.want || r.slot, level: r.upcoming });
+  for (const r of gear) if (r.upcoming !== undefined && r.pct >= 50) later(r.want || r.slot, r.upcoming);
+  // A gated slot whose current item is under 50% keeps its mod list, so it can still guide an interim item.
+  for (const r of low) if (r.upcoming !== undefined) upcoming.push({ step: { ...gearStep(r), later: true }, level: r.upcoming });
   upcoming.sort((a, b) => a.level - b.level);
-  for (const u of upcoming) out.push({ text: `Upcoming: ${u.label} at level ${u.level}`, later: true });
+  for (const u of upcoming) out.push(u.step);
 
   return out;
 }

@@ -1,11 +1,13 @@
 import { gemFamily, gemName, normGemId } from './gems';
-import type { CharLogState, CharacterSnapshot, GemRef, Stage } from './types';
+import type { CharItem, CharLogState, CharacterSnapshot, GemRef, GuideSlot, Stage } from './types';
 
 export type GemStatus = 'have' | 'missing' | 'elsewhere' | 'upgrade' | 'upcoming';
 export interface SupportResult { id: string; name: string; status: GemStatus; levelMin?: number }
 export interface GemResult { skill: string; name: string; status: GemStatus; levelMin?: number; supports: SupportResult[] }
-/** `missing`: guide mod lines the current item lacks, as the guide writes them (`{…}` tags removed); none for a unique slot. */
-export interface GearResult { slot: string; want: string; have?: string; baseMatch: boolean; pct: number; missing: string[]; modsTotal: number; unique: boolean; upcoming?: number; next: boolean }
+/** `missing`: guide mod lines the current item lacks, as the guide writes them (`{…}` tags removed); none for a unique slot.
+ *  `matched`: the item's own lines for the guide mods it has, with the guide's numbers when they differ.
+ *  `from`: the slot the item sits in, when that isn't `slot` (rings and charms fit any slot of their kind). */
+export interface GearResult { slot: string; want: string; have?: string; from?: string; baseMatch: boolean; pct: number; missing: string[]; matched: string[]; modsTotal: number; unique: boolean; upcoming?: number; next: boolean }
 /** `allocated`: with no log data, the PoB tree count − 1 (the class start node), shown as "allocated (from PoB)". */
 export interface PassiveResult { taken?: number; total: number; notTaken?: number; since?: string; allocated?: number }
 
@@ -28,11 +30,12 @@ function gemResult(ref: GemRef, status: GemStatus) {
   return { id: normGemId(ref.id), name: gemName(ref.id), status, ...(ref.levelMin !== undefined ? { levelMin: ref.levelMin } : {}) };
 }
 
-export function compareGems(stage: Stage, snap: CharacterSnapshot): GemResult[] {
+/** `level`: the character's current level; the game log can be ahead of the snapshot. */
+export function compareGems(stage: Stage, snap: CharacterSnapshot, level = snap.level): GemResult[] {
   return stage.skills.map((skill) => {
     const found = snap.skillGroups.map((g) => ({ g, s: inGroup(skill.id, g) })).filter((x) => x.s);
     const own = found.find((x) => x.s === 'have') ?? found[0];
-    const status: GemStatus = own?.s ?? (gated(skill, snap.level) ? 'upcoming' : 'missing');
+    const status: GemStatus = own?.s ?? (gated(skill, level) ? 'upcoming' : 'missing');
     const ownGroups = found.map((x) => x.g);
     const supports = skill.supports.map((sup): SupportResult => {
       if (ownGroups.length) {
@@ -43,7 +46,7 @@ export function compareGems(stage: Stage, snap: CharacterSnapshot): GemResult[] 
       }
       // A support can't go in before its skill: it waits for the later of the two gates.
       if (status === 'upcoming') return gemResult({ ...sup, levelMin: Math.max(sup.levelMin ?? 0, skill.levelMin!) }, 'upcoming');
-      return gemResult(sup, gated(sup, snap.level) ? 'upcoming' : 'missing');
+      return gemResult(sup, gated(sup, level) ? 'upcoming' : 'missing');
     });
     const { id, name, levelMin } = gemResult(skill, status);
     return { skill: id, name, status, ...(levelMin !== undefined ? { levelMin } : {}), supports };
@@ -64,38 +67,83 @@ function sameFlask(want: string, item: { name: string; base: string }): boolean 
 
 const stripTags = (s: string) => s.replace(/\{[^{}]*\}/g, '').trim();
 
-export function compareGear(stage: Stage, snap: CharacterSnapshot): GearResult[] {
-  const rows = stage.gear.map((want) => {
-    const item = Object.hasOwn(snap.items, want.slot) ? snap.items[want.slot] : undefined;
-    const upcoming = gated(want, snap.level) ? want.levelMin : undefined;
-    let baseMatch = false;
-    let pct = 0;
-    let missing = want.unique ? [] : want.mods.map(stripTags);
-    if (item && want.unique) {
-      pct = item.name === want.unique ? 100 : 0;
-    } else if (item) {
-      baseMatch = !!want.base && (item.base === want.base || item.name.includes(want.base) || sameFlask(want.base, item));
-      const have = new Set(item.mods.map(normMod));
-      missing = want.mods.filter((m) => !have.has(normMod(m))).map(stripTags);
-      pct = want.mods.length
-        ? Math.round((100 * want.mods.filter((m) => have.has(normMod(m))).length) / want.mods.length)
-        : baseMatch ? 100 : 0;
-    }
+const numbers = (s: string) => s.match(/[+-]?\d+(\.\d+)?%?/g) ?? [];
+
+/** How well one item fills one guide slot. */
+function rate(want: GuideSlot, item: CharItem | undefined) {
+  if (want.unique) return { baseMatch: false, pct: item?.name === want.unique ? 100 : 0, missing: [], matched: [] };
+  if (!item) return { baseMatch: false, pct: 0, missing: want.mods.map(stripTags), matched: [] };
+  const baseMatch = !!want.base && (item.base === want.base || item.name.includes(want.base) || sameFlask(want.base, item));
+  const have = new Map(item.mods.map((m) => [normMod(m), m]));
+  const missing: string[] = [];
+  const matched: string[] = [];
+  for (const m of want.mods) {
+    const own = have.get(normMod(m));
+    const guide = stripTags(m);
+    if (own === undefined) missing.push(guide);
+    else matched.push(own === guide ? own : `${own} (guide: ${numbers(guide).join(', ')})`);
+  }
+  const pct = want.mods.length ? Math.round((100 * matched.length) / want.mods.length) : baseMatch ? 100 : 0;
+  return { baseMatch, pct, missing, matched };
+}
+
+/** A charm is its base (Thawing, Amethyst…), so the base outweighs any mods; on a ring it's worth half the mods. */
+const POOLS = [
+  { slots: ['Ring 1', 'Ring 2'], base: 50 },
+  { slots: ['Charm 1', 'Charm 2', 'Charm 3'], base: 1000 },
+];
+
+/** Which character slot fills each guide slot: rings and charms go wherever the set as a whole fits best, the rest by name. */
+function assignSlots(gear: GuideSlot[], items: CharacterSnapshot['items']): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const pool of POOLS) {
+    const wants = gear.filter((g) => pool.slots.includes(g.slot));
+    // A slot listed twice has no single best fit (and a hostile guide could list thousands): keep it slot by slot.
+    if (new Set(wants.map((w) => w.slot)).size !== wants.length) continue;
+    const owned = pool.slots.filter((s) => Object.hasOwn(items, s));
+    let best = { score: -1, picks: [] as (string | undefined)[] };
+    const walk = (i: number, score: number, picks: (string | undefined)[]) => {
+      const want = wants[i];
+      if (!want) {
+        if (score > best.score) best = { score, picks };
+        return;
+      }
+      for (const s of owned) {
+        if (picks.includes(s)) continue;
+        const r = rate(want, items[s]);
+        const exact = r.baseMatch || (want.unique && r.pct === 100);
+        // Ties: an item stays in its own slot, and a shown item beats an empty row.
+        walk(i + 1, score + r.pct + (exact ? pool.base : 0) + (s === want.slot ? 0.1 : 0) + 0.01, [...picks, s]);
+      }
+      walk(i + 1, score, [...picks, undefined]);
+    };
+    walk(0, 0, []);
+    wants.forEach((w, i) => out.set(w.slot, best.picks[i] ?? ''));
+  }
+  return out;
+}
+
+/** Lowest % first; at the same %, a wrong base before a right one. */
+export const byNeed = (a: GearResult, b: GearResult) => a.pct - b.pct || Number(a.baseMatch) - Number(b.baseMatch);
+
+export function compareGear(stage: Stage, snap: CharacterSnapshot, level = snap.level): GearResult[] {
+  const slots = assignSlots(stage.gear, snap.items);
+  const rows = stage.gear.map((want): GearResult => {
+    const from = slots.get(want.slot) ?? want.slot;
+    const item = Object.hasOwn(snap.items, from) ? snap.items[from] : undefined;
     return {
       slot: want.slot,
       want: want.unique ?? want.base ?? '',
       ...(item ? { have: item.name } : {}),
-      baseMatch,
-      pct,
-      missing,
+      ...(item && from !== want.slot ? { from } : {}),
+      ...rate(want, item),
       modsTotal: want.mods.length,
       unique: !!want.unique,
-      ...(upcoming !== undefined ? { upcoming } : {}),
+      ...(gated(want, level) ? { upcoming: want.levelMin } : {}),
       next: false,
     };
   });
-  let next: GearResult | undefined;
-  for (const r of rows) if (r.upcoming === undefined && r.pct < 100 && (!next || r.pct < next.pct)) next = r;
+  const [next] = rows.filter((r) => r.upcoming === undefined && r.pct < 100).sort(byNeed);
   if (next) next.next = true;
   return rows;
 }

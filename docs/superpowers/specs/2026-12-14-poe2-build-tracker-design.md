@@ -152,7 +152,7 @@ one of these anchored patterns are read; everything else (chat, paths, IPs) is s
 - **Skill gem:** ✓ if the character has it in any `<Skill>`.
 - **Support:** ✓ if it's in the same `<Skill>` as that guide skill. "Owned, under another skill" if found elsewhere.
   ✗ otherwise.
-- **level_interval** (gems and gear slots, flasks and charms included): if the min level > character level → "upcoming at level N" (not missing). Passives have no gates.
+- **level_interval** (gems and gear slots, flasks and charms included): if the min level > character level (the log's or the snapshot's, whichever is higher) → "upcoming at level N" (not missing). Passives have no gates.
 - A support whose guide skill is missing: listed as missing under that skill.
 - **Gear slot map:** Weapon1→"Weapon 1", Offhand1→"Weapon 2", Helm1→Helmet, BodyArmour1→"Body Armour", Gloves1→Gloves,
   Boots1→Boots, Amulet1→Amulet, Ring1→"Ring 1", Ring2→"Ring 2", Belt1→Belt,
@@ -162,6 +162,7 @@ one of these anchored patterns are read; everything else (chat, paths, IPs) is s
   - Otherwise base equal → "right base"; mod % = guide mod lines matched / guide mod lines. A line matches if
     the character has a mod with the same text once numbers are replaced by `#`.
   - Empty slot = 0%.
+  - Rings and charms match in any slot of their kind (best fit for the set; a charm's base outweighs its mods).
   - "Next item" = the slot with the lowest % that has no future level gate.
 - **Passives:** compare distinct guide ids, excluding `Ascendancy*Start`, with the distinct ids allocated per the log
   → "30 of 47 guide nodes taken, 17 not taken". **No "points left" figure:** quest-reward points aren't in the
@@ -169,11 +170,11 @@ one of these anchored patterns are read; everything else (chat, paths, IPs) is s
 
 ### 6.5 Next steps (current act)
 Ordered list:
-1. missing skill gems;
-2. missing supports;
-3. gear slots below 50%, lowest first;
+1. missing skill gems, each with its missing supports;
+2. missing supports of skills the character has;
+3. gear slots below 50% that are usable now, lowest first;
 4. guide passive nodes not taken (count);
-5. "upcoming" items sorted by level.
+5. "upcoming" items sorted by level, level-gated gear slots below 50% included.
 
 ### 6.6 Freshness
 - Show the character snapshot's age.
