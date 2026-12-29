@@ -15,6 +15,16 @@ export function normGemId(id: string): string {
   return id.slice(id.lastIndexOf('/') + 1);
 }
 
+/** The character level each skill gem level needs, from level 1: the same for every skill gem in PoB's data but four. */
+const LEVEL_NEEDS = [0, 3, 6, 10, 14, 18, 22, 26, 31, 36, 41, 46, 52, 58, 64, 66, 72, 78, 84, 90];
+const OTHER_NEEDS = new Set(['SkillGemDetonateMinion', 'SkillGemPinnacleOfPower', 'SkillGemCastOnMeleeKill', 'SkillGemCastOnMeleeStun']);
+
+/** The highest level of a skill gem a character can use, by character level alone; undefined for a gem with its own rules. */
+export function maxGemLevel(id: string, characterLevel: number): number | undefined {
+  if (OTHER_NEEDS.has(normGemId(id))) return undefined;
+  return LEVEL_NEEDS.filter((need) => need <= characterLevel).length || undefined;
+}
+
 /** `SupportGemZenithTwo` → family `SupportGemZenith`, tier 2. No suffix = tier 1. */
 export function gemFamily(id: string): { family: string; tier: 1 | 2 | 3 } {
   const n = normGemId(id);

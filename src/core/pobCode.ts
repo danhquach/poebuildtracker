@@ -86,10 +86,10 @@ export function parseItemText(text: string): CharItem | undefined {
   return { rarity, name, base, mods };
 }
 
-function gemInfo(g: Node): GemInfo {
+function gemInfo(g: Node, granted: boolean): GemInfo {
   const level = Number(g.level);
   const minion = String(g.skillMinion ?? '');
-  return { ...(level > 0 ? { level } : {}), ...(minion && minion !== 'nil' ? { minion } : {}) };
+  return { ...(level > 0 ? { level } : {}), ...(minion && minion !== 'nil' ? { minion } : {}), ...(granted ? { granted } : {}) };
 }
 
 export function parseCharacter(xml: string, takenAt: string): CharacterSnapshot {
@@ -101,7 +101,7 @@ export function parseCharacter(xml: string, takenAt: string): CharacterSnapshot 
   const activeSet = pick(sets, skills.activeSkillSet);
   const skillNodes: Node[] = activeSet?.Skill ?? skills.Skill ?? [];
   const groups = skillNodes
-    .map((s) => ((s.Gem ?? []) as Node[]).map((g) => ({ id: normGemId(String(g.gemId ?? '')), info: gemInfo(g) })).filter((g) => g.id))
+    .map((s) => ((s.Gem ?? []) as Node[]).map((g) => ({ id: normGemId(String(g.gemId ?? '')), info: gemInfo(g, !!s.source && s.source !== 'nil') })).filter((g) => g.id))
     .filter((g) => g.length > 0);
 
   // Far above any real build; a made-up code could otherwise list a million gems.

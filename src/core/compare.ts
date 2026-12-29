@@ -3,8 +3,8 @@ import type { CharItem, CharLogState, CharacterSnapshot, GemInfo, GemRef, GuideS
 
 export type GemStatus = 'have' | 'missing' | 'elsewhere' | 'upgrade' | 'upcoming';
 export interface SupportResult { id: string; name: string; status: GemStatus; levelMin?: number }
-/** `level`: the character's own gem level, when known. */
-export interface GemResult { skill: string; name: string; status: GemStatus; level?: number; levelMin?: number; supports: SupportResult[] }
+/** `level`: the character's own gem level, when known. `granted`: they have it only from an item, the tree or the weapon type. */
+export interface GemResult { skill: string; name: string; status: GemStatus; level?: number; granted?: boolean; levelMin?: number; supports: SupportResult[] }
 /** `missing`: guide mod lines the current item lacks, as the guide writes them (`{…}` tags removed); none for a unique slot.
  *  `matched`: the item's own lines for the guide mods it has, with the guide's numbers when they differ.
  *  `from`: the slot the item sits in, when that isn't `slot` (rings and charms fit any slot of their kind). */
@@ -57,9 +57,12 @@ export function compareGems(stage: Stage, snap: CharacterSnapshot, level = snap.
     });
     const { id, levelMin } = gemResult(skill, status);
     const infos = found.flatMap((x) => x.info);
-    const gemLevel = infos.reduce((max, x) => Math.max(max, x.level ?? 0), 0);
+    // A cut gem's level is the one the player can raise, so it wins over a granted copy.
+    const cut = infos.filter((x) => !x.granted);
+    const granted = infos.length > 0 && !cut.length;
+    const gemLevel = (granted ? infos : cut).reduce((max, x) => Math.max(max, x.level ?? 0), 0);
     const minions = [...new Set(infos.map((x) => minionName(x.minion ?? '')).filter((x) => x !== undefined))];
-    return { skill: id, name: gemName(id, minions), status, ...(gemLevel ? { level: gemLevel } : {}), ...(levelMin !== undefined ? { levelMin } : {}), supports };
+    return { skill: id, name: gemName(id, minions), status, ...(gemLevel ? { level: gemLevel } : {}), ...(granted ? { granted } : {}), ...(levelMin !== undefined ? { levelMin } : {}), supports };
   });
 }
 

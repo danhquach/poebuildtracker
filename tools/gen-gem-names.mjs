@@ -1,6 +1,6 @@
 // Regenerates src/core/gemNames.json and minionNames.json (spectres and companions) from Path of Building Community's PoE2 data.
 // Gem data (c) Grinding Gear Games; PoB Community code is MIT. Run after each game patch.
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 
 const SRC = 'https://raw.githubusercontent.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/dev/src/Data/';
 async function get(file) {
@@ -19,7 +19,8 @@ for (const block of lua.split(/\n\t\["/).slice(1)) {
   names[id] ??= name;
 }
 
-const minions = {};
+// Monsters a newer PoB dropped are kept: a build saved in an older one still names them.
+const minions = JSON.parse(readFileSync(new URL('../src/core/minionNames.json', import.meta.url), 'utf8'));
 for (const m of (await get('Spectres.lua')).matchAll(/^minions\["Metadata\/Monsters\/([^"]+)"\] = \{\r?\n\tname = "([^"]+)"/gm)) minions[m[1]] = m[2];
 
 for (const [file, table] of [['gemNames.json', names], ['minionNames.json', minions]]) {
