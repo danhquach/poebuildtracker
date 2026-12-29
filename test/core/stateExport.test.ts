@@ -127,4 +127,37 @@ describe('buildState', () => {
     expect(s.character.league).toBe('Standard');
     expect(JSON.stringify(s)).not.toMatch(/abc123|def456/);
   });
+
+  describe('maxLevelNow', () => {
+    const gem = (id: string, level: number, source = '') => `<Skill${source ? ` source="${source}"` : ''}><Gem gemId="Metadata/Items/Gems/${id}" level="${level}"/></Skill>`;
+    const at = (level: number, gems: string, s: Partial<Stage> = {}, l?: typeof log) =>
+      buildState({ appVersion: '1', guide, stage: stage(s), log: l, snap: parseCharacter(`<PathOfBuilding2><Build className="Witch" level="${level}"/><Skills>${gems}</Skills></PathOfBuilding2>`, 't') }).gems;
+
+    it('follows the character level, at each side of a step', () => {
+      const max = (level: number) => at(level, gem('SkillGemFlameWall', 1))[0]!.maxLevelNow;
+      expect([1, 2, 3, 45, 46, 48, 89, 90, 100].map(max)).toEqual([1, 1, 2, 11, 12, 12, 19, 20, 20]);
+    });
+
+    it('is set for guide skills, owned or not, and uses the game log level when it is ahead', () => {
+      const s = { skills: [{ id: 'SkillGemFlameWall', supports: [] }, { id: 'SkillGemUnearth', supports: [] }] };
+      expect(at(15, gem('SkillGemFlameWall', 4), s)).toMatchObject([{ have: true, level: 4, maxLevelNow: 5 }, { have: false, level: null, maxLevelNow: 5 }]);
+      const ahead = applyLogLines(createLogState(), ['2026/12/14 11:00:00 1 ab [INFO Client 1] : CharA (Witch) is now level 18']);
+      expect(at(15, gem('SkillGemFlameWall', 4), s, ahead)[0]!.maxLevelNow).toBe(6);
+    });
+
+    it('is null for a granted skill, a gem with its own rules, or an unknown character level', () => {
+      expect(at(48, gem('SkillGemSkeletalWarriorWeaponSkill', 10, 'Item:4:X'))).toMatchObject([{ level: 10, granted: true, maxLevelNow: null }]);
+      expect(at(48, gem('SkillGemDetonateMinion', 1))[0]!.maxLevelNow).toBeNull();
+      expect(at(0, gem('SkillGemFlameWall', 1))[0]!.maxLevelNow).toBeNull();
+    });
+
+    it('a cut gem wins over a granted copy, in and outside the guide', () => {
+      const both = gem('SkillGemGeyser', 9, 'Item:3:X') + gem('SkillGemGeyser', 3);
+      for (const s of [{}, { skills: [{ id: 'SkillGemGeyser', supports: [] }] }]) {
+        const [g] = at(15, both, s);
+        expect(g).toMatchObject({ level: 3, maxLevelNow: 5 });
+        expect(g).not.toHaveProperty('granted');
+      }
+    });
+  });
 });

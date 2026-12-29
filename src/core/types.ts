@@ -8,8 +8,9 @@ export interface Guide { key: string; title: string; ascendancy: string; stages:
 
 export type Rarity = 'NORMAL' | 'MAGIC' | 'RARE' | 'UNIQUE';
 export interface CharItem { rarity: Rarity; name: string; base: string; mods: string[] }
-/** From PoB: the gem's own level, and the monster id of a spectre or companion. */
-export interface GemInfo { level?: number; minion?: string }
+/** From PoB: the gem's own level, the monster id of a spectre or companion, and whether an item, the tree or the
+ *  weapon type grants the skill (its level then follows the item or character, not an uncut gem). */
+export interface GemInfo { level?: number; minion?: string; granted?: boolean }
 export interface CharacterSnapshot {
   className: string;
   /** Once ascended, the game log names the ascendancy instead of the class. */

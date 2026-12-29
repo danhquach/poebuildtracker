@@ -1,6 +1,6 @@
 import type { GearResult, GemResult } from './compare';
 import { evaluate } from './evaluate';
-import { gemFamily, gemName, minionName } from './gems';
+import { gemFamily, gemName, maxGemLevel, minionName } from './gems';
 import type { CharacterSnapshot, Guide, LogState, Stage } from './types';
 
 /** Fields may be added freely; renaming or removing one needs a new version. */
@@ -23,12 +23,17 @@ export interface StateInput {
   sourceFileModifiedAt?: string;
 }
 
-function guideGem(g: GemResult) {
+/** Null for a granted skill: no uncut gem raises it. */
+const maxLevelNow = (id: string, granted: boolean | undefined, level: number | null) => (granted || level === null ? null : (maxGemLevel(id, level) ?? null));
+
+function guideGem(g: GemResult, level: number | null) {
   return {
     skill: g.name,
     have: g.status === 'have',
     status: g.status,
     level: g.level ?? null,
+    maxLevelNow: maxLevelNow(g.skill, g.granted, level),
+    ...(g.granted ? { granted: true } : {}),
     // .build guides give character levels for gems, never gem levels.
     guideLevel: null,
     availableAtLevel: g.status === 'upcoming' ? (g.levelMin ?? null) : null,
@@ -36,10 +41,10 @@ function guideGem(g: GemResult) {
   };
 }
 
-/** Skills the character has that the stage doesn't list; the same skill twice (an item can grant it too) keeps the higher level. */
-function extraGems(stage: Stage | undefined, snap: CharacterSnapshot) {
+/** Skills the character has that the stage doesn't list; the same skill twice keeps the cut gem over a granted one, then the higher level. */
+function extraGems(stage: Stage | undefined, snap: CharacterSnapshot, characterLevel: number | null) {
   const wanted = new Set(stage?.skills.map((s) => gemFamily(s.id).family));
-  const out = new Map<string, { skill: string; have: true; level: number | null; guideLevel: null; extra: true; supports: { name: string; have: true }[] }>();
+  const out = new Map<string, { skill: string; have: true; level: number | null; maxLevelNow: number | null; granted?: true; guideLevel: null; extra: true; supports: { name: string; have: true }[] }>();
   snap.skillGroups.forEach((group, i) => {
     const supports = group.filter((id) => id.startsWith('Support')).map((id) => ({ name: gemName(id), have: true as const }));
     group.forEach((id, j) => {
@@ -49,7 +54,8 @@ function extraGems(stage: Stage | undefined, snap: CharacterSnapshot) {
       const skill = gemName(id, minion ? [minion] : []);
       const level = info?.level ?? null;
       const known = out.get(skill);
-      if (!known || (level ?? 0) > (known.level ?? 0)) out.set(skill, { skill, have: true, level, guideLevel: null, extra: true, supports });
+      const better = !known || (!!known.granted === !!info?.granted ? (level ?? 0) > (known.level ?? 0) : !!known.granted);
+      if (better) out.set(skill, { skill, have: true, level, maxLevelNow: maxLevelNow(id, info?.granted, characterLevel), ...(info?.granted ? { granted: true } : {}), guideLevel: null, extra: true, supports });
     });
   });
   return [...out.values()];
@@ -101,6 +107,7 @@ export function buildState(o: StateInput) {
   const e = evaluate(stage, snap, log);
   // On a class mismatch the snapshot is another character's: only what the log says is about this one.
   const own = e.warning === 'class-mismatch' ? undefined : snap;
+  const level = Math.max(own?.level || 0, e.char?.level ?? 0) || null;
   return {
     schemaVersion: SCHEMA_VERSION,
     appVersion: o.appVersion,
@@ -109,7 +116,7 @@ export function buildState(o: StateInput) {
       name: e.char?.name ?? null,
       class: own?.className || e.char?.className || null,
       ascendancy: own?.ascendClassName ?? null,
-      level: Math.max(own?.level || 0, e.char?.level ?? 0) || null,
+      level,
       league: own?.league ?? null,
       location: log?.act === undefined && log?.zone === undefined ? null : { act: log.act ?? null, zone: log.zone ?? null },
       sourceFile: o.sourceFile ?? null,
@@ -129,7 +136,7 @@ export function buildState(o: StateInput) {
       ...(gear ? { matchPercent: gear.upcoming === undefined ? gear.pct : null, availableAtLevel: gear.upcoming ?? null, baseMatch: gear.baseMatch, unique: gear.unique } : {}),
       ...(step.later ? { later: true } : {}),
     })),
-    gems: own ? [...e.gems.map(guideGem), ...extraGems(stage, own)] : [],
+    gems: own ? [...e.gems.map((g) => guideGem(g, level)), ...extraGems(stage, own, level)] : [],
     gear: own ? gearRows(e.gear, own) : [],
   };
 }

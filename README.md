@@ -24,6 +24,7 @@ The app keeps `%APPDATA%\poebuildtracker\state.json` up to date with what the wi
 
 - Unknown values are `null`. `matchPercent: 0` means "checked, no match"; `null` means level-gated (see `availableAtLevel`) or not in the guide.
 - `exportedAt` is the last write (UTC), so it stays put while nothing changes. `syncedAt` is when the character data was saved in PoB2 or pasted.
+- `maxLevelNow` is the highest level of that skill gem your character level allows. It doesn't check attributes, and it isn't the guide's target. It is `null` for a skill with `granted: true` (from an item, the tree or your weapon type), which no uncut gem raises, and for the few gems with their own rules.
 - `guideLevel` is always `null`: `.build` guides hold no gem levels.
 - `warning` is `class-mismatch` (PoB data is for another character, so gems and gear are empty), `stale`, `looks-like-guide` or `null`.
 - New fields can appear at any time; a renamed or removed one raises `schemaVersion`.
