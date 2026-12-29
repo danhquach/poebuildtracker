@@ -50,10 +50,12 @@ describe('PobWatcher', () => {
     expect(errors).toEqual(["Couldn't read a.xml: the file can't be opened"]);
   });
 
-  it('shouldBind: only a file saved after the current snapshot replaces it', () => {
+  it('shouldBind: a file older than the current snapshot never replaces it', () => {
     expect(shouldBind(undefined, '2026-12-14T09:00:00Z')).toBe(true);
     expect(shouldBind('2026-12-14T08:00:00Z', '2026-12-14T09:00:00Z')).toBe(true);
     expect(shouldBind('2026-12-14T10:00:00Z', '2026-12-14T09:00:00Z')).toBe(false);
+    // The same save, read again: an app update may read more from it.
+    expect(shouldBind('2026-12-14T09:00:00Z', '2026-12-14T09:00:00Z')).toBe(true);
   });
 
   it('flush reads now; close cancels a pending read', async () => {

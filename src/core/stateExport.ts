@@ -1,0 +1,135 @@
+import type { GearResult, GemResult } from './compare';
+import { evaluate } from './evaluate';
+import { gemFamily, gemName, minionName } from './gems';
+import type { CharacterSnapshot, Guide, LogState, Stage } from './types';
+
+/** Fields may be added freely; renaming or removing one needs a new version. */
+export const SCHEMA_VERSION = 1;
+
+const SLOTS = [
+  'Weapon 1', 'Weapon 2', 'Helmet', 'Body Armour', 'Gloves', 'Boots', 'Amulet', 'Belt', 'Ring 1', 'Ring 2',
+  'Flask 1', 'Flask 2', 'Charm 1', 'Charm 2', 'Charm 3',
+];
+
+export interface StateInput {
+  appVersion: string;
+  guide?: Guide;
+  guideName?: string;
+  guideLoadedAt?: string;
+  stage?: Stage;
+  snap?: CharacterSnapshot;
+  log?: LogState;
+  sourceFile?: string;
+  sourceFileModifiedAt?: string;
+}
+
+function guideGem(g: GemResult) {
+  return {
+    skill: g.name,
+    have: g.status === 'have',
+    status: g.status,
+    level: g.level ?? null,
+    // .build guides give character levels for gems, never gem levels.
+    guideLevel: null,
+    availableAtLevel: g.status === 'upcoming' ? (g.levelMin ?? null) : null,
+    supports: g.supports.map((s) => ({ name: s.name, have: s.status === 'have', status: s.status })),
+  };
+}
+
+/** Skills the character has that the stage doesn't list; the same skill twice (an item can grant it too) keeps the higher level. */
+function extraGems(stage: Stage | undefined, snap: CharacterSnapshot) {
+  const wanted = new Set(stage?.skills.map((s) => gemFamily(s.id).family));
+  const out = new Map<string, { skill: string; have: true; level: number | null; guideLevel: null; extra: true; supports: { name: string; have: true }[] }>();
+  snap.skillGroups.forEach((group, i) => {
+    const supports = group.filter((id) => id.startsWith('Support')).map((id) => ({ name: gemName(id), have: true as const }));
+    group.forEach((id, j) => {
+      if (id.startsWith('Support') || wanted.has(gemFamily(id).family)) return;
+      const info = snap.gemInfo?.[i]?.[j];
+      const minion = minionName(info?.minion ?? '');
+      const skill = gemName(id, minion ? [minion] : []);
+      const level = info?.level ?? null;
+      const known = out.get(skill);
+      if (!known || (level ?? 0) > (known.level ?? 0)) out.set(skill, { skill, have: true, level, guideLevel: null, extra: true, supports });
+    });
+  });
+  return [...out.values()];
+}
+
+/** `from`: the slot the item sits in. */
+function gearRow(slot: string, r: GearResult | undefined, from: string, snap: CharacterSnapshot) {
+  const item = (!r || r.have !== undefined) && Object.hasOwn(snap.items, from) ? snap.items[from] : undefined;
+  return {
+    slot,
+    guideItem: r?.want || null,
+    yourItem: item?.name || null,
+    yourBase: item?.base || null,
+    ...(item && from !== slot ? { yourItemSlot: from } : {}),
+    matchPercent: r && r.upcoming === undefined ? r.pct : null,
+    availableAtLevel: r?.upcoming ?? null,
+    baseMatch: r ? r.baseMatch : null,
+    unique: r ? r.unique : null,
+    modsHave: item?.mods ?? [],
+    modsMatched: r?.matched ?? [],
+    modsMissing: r?.missing ?? [],
+  };
+}
+
+const kindOf = (slot: string) => slot.replace(/ \d$/, '');
+
+/** The guide's rows, plus the slots it says nothing about. Each item is listed once: when a guide row took the item
+ *  of such a slot (rings, charms), the slot lists the item that row left over, if any. */
+function gearRows(gear: GearResult[], snap: CharacterSnapshot) {
+  const listed = new Set(gear.map((r) => r.slot));
+  const used = new Set(gear.filter((r) => r.have !== undefined).map((r) => r.from ?? r.slot));
+  const rows = gear.map((r) => gearRow(r.slot, r, r.from ?? r.slot, snap));
+  for (const slot of SLOTS) {
+    if (listed.has(slot)) continue;
+    const left = SLOTS.find((s) => listed.has(s) && !used.has(s) && kindOf(s) === kindOf(slot) && Object.hasOwn(snap.items, s));
+    const from = used.has(slot) && left ? left : slot;
+    // Taken by a guide row with nothing left over: the slot has no item of its own to list.
+    const taken = used.has(from);
+    used.add(from);
+    rows.push(gearRow(slot, undefined, from, taken ? { ...snap, items: {} } : snap));
+  }
+  const rank = (s: string) => (SLOTS.includes(s) ? SLOTS.indexOf(s) : SLOTS.length);
+  return rows.sort((a, b) => rank(a.slot) - rank(b.slot));
+}
+
+/** What `state.json` holds, without `exportedAt`. Unknown values are null, never 0 or a guess. */
+export function buildState(o: StateInput) {
+  const { guide, stage, snap, log } = o;
+  const e = evaluate(stage, snap, log);
+  // On a class mismatch the snapshot is another character's: only what the log says is about this one.
+  const own = e.warning === 'class-mismatch' ? undefined : snap;
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    appVersion: o.appVersion,
+    warning: e.warning ?? null,
+    character: {
+      name: e.char?.name ?? null,
+      class: own?.className || e.char?.className || null,
+      ascendancy: own?.ascendClassName ?? null,
+      level: Math.max(own?.level || 0, e.char?.level ?? 0) || null,
+      league: own?.league ?? null,
+      location: log?.act === undefined && log?.zone === undefined ? null : { act: log.act ?? null, zone: log.zone ?? null },
+      sourceFile: o.sourceFile ?? null,
+      sourceFileModifiedAt: o.sourceFileModifiedAt ?? null,
+      syncedAt: own?.takenAt ?? null,
+    },
+    guide: guide
+      ? { name: o.guideName ?? guide.title, stage: stage?.name ?? null, stages: guide.stages.map((s) => s.name), loadedAt: o.guideLoadedAt ?? null }
+      : null,
+    passives: { matched: e.passives?.taken ?? null, guideTotal: e.passives?.total ?? null },
+    nextSteps: e.steps.map(({ step, kind, gear }, i) => ({
+      rank: i + 1,
+      kind,
+      // The % has its own field, so a gear step's text is only the slot and the item.
+      text: gear && !step.text.startsWith('Upcoming: ') ? `${gear.slot}: ${gear.want || 'any'}` : step.text,
+      ...(step.detail ? { detail: step.detail } : {}),
+      ...(gear ? { matchPercent: gear.upcoming === undefined ? gear.pct : null, availableAtLevel: gear.upcoming ?? null, baseMatch: gear.baseMatch, unique: gear.unique } : {}),
+      ...(step.later ? { later: true } : {}),
+    })),
+    gems: own ? [...e.gems.map(guideGem), ...extraGems(stage, own)] : [],
+    gear: own ? gearRows(e.gear, own) : [],
+  };
+}

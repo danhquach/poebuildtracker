@@ -5,9 +5,10 @@ const baseName = (p: string) => p.slice(Math.max(p.lastIndexOf('/'), p.lastIndex
 
 /** Re-reads a saved PoB2 build after it changes. Saves come in bursts (and can be half-written),
  *  so reads wait for a quiet `debounceMs`; a bad read reports an error and keeps the old snapshot. */
-/** A file snapshot replaces the current one only if the file was saved after it (ISO times compare as strings). */
+/** A file snapshot replaces the current one unless that is newer (ISO times compare as strings). The same save is
+ *  read again, so a snapshot stored by an older app version gains what this one reads. */
 export function shouldBind(currentTakenAt: string | undefined, fileTakenAt: string): boolean {
-  return currentTakenAt === undefined || fileTakenAt > currentTakenAt;
+  return currentTakenAt === undefined || fileTakenAt >= currentTakenAt;
 }
 
 export class PobWatcher {

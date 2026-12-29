@@ -8,12 +8,18 @@ export interface Guide { key: string; title: string; ascendancy: string; stages:
 
 export type Rarity = 'NORMAL' | 'MAGIC' | 'RARE' | 'UNIQUE';
 export interface CharItem { rarity: Rarity; name: string; base: string; mods: string[] }
+/** From PoB: the gem's own level, and the monster id of a spectre or companion. */
+export interface GemInfo { level?: number; minion?: string }
 export interface CharacterSnapshot {
   className: string;
   /** Once ascended, the game log names the ascendancy instead of the class. */
   ascendClassName?: string;
   level: number;
   skillGroups: string[][];
+  /** Same shape as `skillGroups`. Snapshots saved by older app versions have none. */
+  gemInfo?: GemInfo[][];
+  /** The league last picked in PoB's import tab. */
+  league?: string;
   items: Record<string, CharItem>;
   treeNodeCount: number;
   looksLikeGuide: boolean;

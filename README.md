@@ -18,13 +18,24 @@ Status: v0.1 — core parsers, guide comparison and the desktop window. See [doc
 
 Everything stays on your PC. The app makes two kinds of network request: the optional maxroll link, and an update check against this repo's GitHub releases at start and once a day. When a newer release is out, the app downloads it in the background and shows **Restart to update** (if you don't click it, the update installs when you close the app). Untick **Check for updates automatically** at the bottom of the window to stop all update requests; **Check now** still checks when you click it. Settings and snapshots are JSON files in `%APPDATA%\poebuildtracker`.
 
+## state.json (for assistants and scripts)
+
+The app keeps `%APPDATA%\poebuildtracker\state.json` up to date with what the window shows: character, guide stage, passives, next steps, gems and gear. It is written at start and within about half a second of a change, and replaced in one step, so a reader never sees half a file.
+
+- Unknown values are `null`. `matchPercent: 0` means "checked, no match"; `null` means level-gated (see `availableAtLevel`) or not in the guide.
+- `exportedAt` is the last write (UTC), so it stays put while nothing changes. `syncedAt` is when the character data was saved in PoB2 or pasted.
+- `guideLevel` is always `null`: `.build` guides hold no gem levels.
+- `warning` is `class-mismatch` (PoB data is for another character, so gems and gear are empty), `stale`, `looks-like-guide` or `null`.
+- New fields can appear at any time; a renamed or removed one raises `schemaVersion`.
+- It holds your character's name and the watched file's path, but no account name, session id or token.
+
 ## Development
 
 - `npm test`: unit tests (Vitest). `npm run lint`: type check. `npm run build`: bundle into `dist/`. `npm start`: build and open the app.
 - `npm run dist`: Windows installer plus `latest.yml` (what installed apps read to find updates) in `release/`. A `v*` tag does this in CI and attaches them to a GitHub release.
 - Off Windows, point the app at fixtures: `POE_LOG=test/fixtures/client.txt POE_BUILDPLANNER=test/fixtures/ed-contagion npm start`.
 - `npm run fixtures`: rebuild `test/fixtures/` from the git-ignored `samples/` folder.
-- `npm run gem-names`: regenerate `src/core/gemNames.json` after a game patch.
+- `npm run gem-names`: regenerate `src/core/gemNames.json` and `minionNames.json` after a game patch.
 - `npm run dat-schema`: regenerate `src/main/datSchema.json` (the game-table layouts the icon lookup reads) after a patch changes those tables.
 
 ## Credits

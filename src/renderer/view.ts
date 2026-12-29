@@ -1,9 +1,10 @@
-import { checkBinding, compareGear, compareGems, comparePassives, type GearResult, type GemResult, type PassiveResult, type SupportResult } from '../core/compare';
-import { nextSteps, type Step } from '../core/nextSteps';
+import type { GearResult, GemResult, PassiveResult, SupportResult } from '../core/compare';
+import { evaluate, type Warning } from '../core/evaluate';
+import type { Step } from '../core/nextSteps';
 import type { CharacterSnapshot, Guide, LogState, Stage } from '../core/types';
 import { guideTitle } from './format';
 
-export type Warning = 'looks-like-guide' | 'class-mismatch' | 'stale';
+export type { Warning };
 
 /** Icon URLs from the game's own art; undefined (text only) when there is none yet. */
 export interface IconLookup {
@@ -79,37 +80,16 @@ export function buildViewModel(
   opts: { guides?: Guide[]; now?: Date; pobFile?: string; guideLoadedAt?: string; icons?: IconLookup } = {},
 ): ViewModel {
   const now = opts.now ?? new Date();
-  const char = log?.active ? log.chars[log.active] : undefined;
+  const { char, warning, compared, gems, gear, passives, steps } = evaluate(stage, snap, log);
 
   const who = char ? [char.name, `${char.className} Lv ${char.level}`] : snap ? [`${snap.className} Lv ${snap.level}`] : [];
   const where = [log?.act !== undefined ? `Act ${log.act}` : undefined, log?.zone].filter((x): x is string => !!x);
   const header = [...who, ...where].join(' · ');
 
-  let warning: Warning | undefined;
   let warningText: string | undefined;
-  if (snap?.looksLikeGuide) {
-    warning = 'looks-like-guide';
-    warningText = 'This looks like a guide, not your character: paste your own PoB code';
-  } else if (snap) {
-    const b = checkBinding(snap, char);
-    if (b.reason === 'class-mismatch') {
-      warning = b.reason;
-      warningText = `This code is a ${snap.className}, but ${char!.name} in the game is a ${char!.className}: paste their code`;
-    } else if (b.reason === 'stale') {
-      warning = b.reason;
-      warningText = `Character changed since last sync: ${opts.pobFile ? 're-import and save in PoB2' : 'paste a new code'}`;
-    }
-  }
-
-  // Review Focus 3: a code for another character would give wrong ✓/✗, so nothing is compared.
-  const compare = snap && stage && warning !== 'class-mismatch';
-  // The log follows level-ups live; a snapshot can be hours old.
-  const level = snap ? Math.max(snap.level, char?.level ?? 0) : 0;
-  const gems = compare ? compareGems(stage, snap, level) : [];
-  const gear = compare ? compareGear(stage, snap, level) : [];
-  const passives = stage
-    ? comparePassives(stage, char, { since: log?.firstSeen, treeNodeCount: compare ? snap.treeNodeCount : undefined })
-    : undefined;
+  if (warning === 'looks-like-guide') warningText = 'This looks like a guide, not your character: paste your own PoB code';
+  else if (warning === 'class-mismatch') warningText = `This code is a ${snap!.className}, but ${char!.name} in the game is a ${char!.className}: paste their code`;
+  else if (warning === 'stale') warningText = `Character changed since last sync: ${opts.pobFile ? 're-import and save in PoB2' : 'paste a new code'}`;
 
   return {
     header,
@@ -123,9 +103,9 @@ export function buildViewModel(
     stageTabs: guide?.stages.map((s) => s.name) ?? [],
     ...(stage ? { stage: stage.name } : {}),
     gems: withGemIcons(gems, opts.icons),
-    gear: compare ? withGearIcons(gear, stage, snap, opts.icons) : gear,
+    gear: compared ? withGearIcons(gear, stage!, snap!, opts.icons) : gear,
     passivesLine: passivesLine(passives),
-    nextSteps: passives ? nextSteps(gems, gear, compare ? passives : { total: passives.total }) : [],
+    nextSteps: steps.map((s) => s.step),
     notices: (guide?.skipped ?? []).map((p) => `Skipped ${p.split(/[\\/]/).pop()}: not a valid .build file`),
   };
 }

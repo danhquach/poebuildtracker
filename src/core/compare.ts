@@ -1,9 +1,10 @@
-import { gemFamily, gemName, normGemId } from './gems';
-import type { CharItem, CharLogState, CharacterSnapshot, GemRef, GuideSlot, Stage } from './types';
+import { gemFamily, gemName, minionName, normGemId } from './gems';
+import type { CharItem, CharLogState, CharacterSnapshot, GemInfo, GemRef, GuideSlot, Stage } from './types';
 
 export type GemStatus = 'have' | 'missing' | 'elsewhere' | 'upgrade' | 'upcoming';
 export interface SupportResult { id: string; name: string; status: GemStatus; levelMin?: number }
-export interface GemResult { skill: string; name: string; status: GemStatus; levelMin?: number; supports: SupportResult[] }
+/** `level`: the character's own gem level, when known. */
+export interface GemResult { skill: string; name: string; status: GemStatus; level?: number; levelMin?: number; supports: SupportResult[] }
 /** `missing`: guide mod lines the current item lacks, as the guide writes them (`{…}` tags removed); none for a unique slot.
  *  `matched`: the item's own lines for the guide mods it has, with the guide's numbers when they differ.
  *  `from`: the slot the item sits in, when that isn't `slot` (rings and charms fit any slot of their kind). */
@@ -24,6 +25,12 @@ function inGroup(id: string, group: string[]): 'have' | 'upgrade' | undefined {
   return best;
 }
 
+/** What PoB says about the gems of `id`'s family in one group. */
+function ownInfo(id: string, group: string[], info: GemInfo[] | undefined): GemInfo[] {
+  const { family } = gemFamily(id);
+  return group.flatMap((g, i) => (info?.[i] && gemFamily(g).family === family ? [info[i]] : []));
+}
+
 const gated = (ref: GemRef | { levelMin?: number }, level: number) => (ref.levelMin ?? 0) > level;
 
 function gemResult(ref: GemRef, status: GemStatus) {
@@ -33,7 +40,7 @@ function gemResult(ref: GemRef, status: GemStatus) {
 /** `level`: the character's current level; the game log can be ahead of the snapshot. */
 export function compareGems(stage: Stage, snap: CharacterSnapshot, level = snap.level): GemResult[] {
   return stage.skills.map((skill) => {
-    const found = snap.skillGroups.map((g) => ({ g, s: inGroup(skill.id, g) })).filter((x) => x.s);
+    const found = snap.skillGroups.map((g, i) => ({ g, s: inGroup(skill.id, g), info: ownInfo(skill.id, g, snap.gemInfo?.[i]) })).filter((x) => x.s);
     const own = found.find((x) => x.s === 'have') ?? found[0];
     const status: GemStatus = own?.s ?? (gated(skill, level) ? 'upcoming' : 'missing');
     const ownGroups = found.map((x) => x.g);
@@ -48,8 +55,11 @@ export function compareGems(stage: Stage, snap: CharacterSnapshot, level = snap.
       if (status === 'upcoming') return gemResult({ ...sup, levelMin: Math.max(sup.levelMin ?? 0, skill.levelMin!) }, 'upcoming');
       return gemResult(sup, gated(sup, level) ? 'upcoming' : 'missing');
     });
-    const { id, name, levelMin } = gemResult(skill, status);
-    return { skill: id, name, status, ...(levelMin !== undefined ? { levelMin } : {}), supports };
+    const { id, levelMin } = gemResult(skill, status);
+    const infos = found.flatMap((x) => x.info);
+    const gemLevel = Math.max(0, ...infos.map((x) => x.level ?? 0));
+    const minions = [...new Set(infos.map((x) => minionName(x.minion ?? '')).filter((x) => x !== undefined))];
+    return { skill: id, name: gemName(id, minions), status, ...(gemLevel ? { level: gemLevel } : {}), ...(levelMin !== undefined ? { levelMin } : {}), supports };
   });
 }
 

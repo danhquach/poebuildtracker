@@ -1,7 +1,7 @@
 import { inflateSync } from 'node:zlib';
 import { XMLParser } from 'fast-xml-parser';
 import { normGemId } from './gems';
-import type { CharacterSnapshot, CharItem, Rarity } from './types';
+import type { CharacterSnapshot, CharItem, GemInfo, Rarity } from './types';
 
 export class PobCodeError extends Error {
   constructor() {
@@ -84,6 +84,12 @@ export function parseItemText(text: string): CharItem | undefined {
   return { rarity, name, base, mods };
 }
 
+function gemInfo(g: Node): GemInfo {
+  const level = Number(g.level);
+  const minion = String(g.skillMinion ?? '');
+  return { ...(level > 0 ? { level } : {}), ...(minion && minion !== 'nil' ? { minion } : {}) };
+}
+
 export function parseCharacter(xml: string, takenAt: string): CharacterSnapshot {
   const pob: Node = parser.parse(xml).PathOfBuilding2 ?? {};
   const build: Node = pob.Build ?? {};
@@ -92,8 +98,8 @@ export function parseCharacter(xml: string, takenAt: string): CharacterSnapshot 
   const sets: Node[] = skills.SkillSet ?? [];
   const activeSet = pick(sets, skills.activeSkillSet);
   const skillNodes: Node[] = activeSet?.Skill ?? skills.Skill ?? [];
-  const skillGroups = skillNodes
-    .map((s) => ((s.Gem ?? []) as Node[]).map((g) => normGemId(String(g.gemId ?? ''))).filter(Boolean))
+  const groups = skillNodes
+    .map((s) => ((s.Gem ?? []) as Node[]).map((g) => ({ id: normGemId(String(g.gemId ?? '')), info: gemInfo(g) })).filter((g) => g.id))
     .filter((g) => g.length > 0);
 
   const itemsNode: Node = pob.Items ?? {};
@@ -117,12 +123,15 @@ export function parseCharacter(xml: string, takenAt: string): CharacterSnapshot 
   const titledSets = sets.filter((s) => String(s.title ?? '').trim()).length;
   const looksLikeGuide = [...byId.values()].some((i) => i.name.startsWith('Example ')) || titledSets > 1;
 
+  const league = String(pob.Import?.lastLeague ?? '');
   const ascend = String(build.ascendClassName ?? '');
   return {
     className: String(build.className ?? ''),
     ...(ascend && ascend !== 'None' ? { ascendClassName: ascend } : {}),
     level: Number(build.level ?? 0),
-    skillGroups,
+    skillGroups: groups.map((g) => g.map((x) => x.id)),
+    gemInfo: groups.map((g) => g.map((x) => x.info)),
+    ...(league ? { league } : {}),
     items,
     treeNodeCount: nodes.length,
     looksLikeGuide,

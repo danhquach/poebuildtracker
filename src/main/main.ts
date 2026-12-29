@@ -8,8 +8,9 @@ import { PobCodeError, parseCharacterInput } from '../core/pobCode';
 import { groupGuides } from '../core/buildGuide';
 import { createLogState } from '../core/clientLog';
 import { pickGuide, pickStage } from '../core/stage';
+import { buildState } from '../core/stateExport';
 import type { CharacterSnapshot, Guide, LogState } from '../core/types';
-import { buildViewModel, type ViewModel } from '../renderer/view';
+import { buildViewModel, guideTitle, type ViewModel } from '../renderer/view';
 import { LogTailer, readFromFile, restoreLogState } from './logTail';
 import { collectBuildFiles, guideRoots, importGuide, importedGuideKeys, readGuideFiles, removeImportedGuide } from './guideImport';
 import { forgetShownSnapshot } from './clear';
@@ -21,6 +22,7 @@ import { checkForUpdate } from './updates';
 import { buildPlannerDir, discoverClientLog, gameDirFromLog, parseRegQuery, type Fs } from './paths';
 import type * as GameData from './gameData';
 import { ICON_SCHEME, Icons } from './icons';
+import { StateExporter } from './stateExporter';
 import { Store } from './store';
 
 interface Settings {
@@ -56,6 +58,8 @@ let timer: NodeJS.Timeout | undefined;
 let win: BrowserWindow | undefined;
 let pobWatcher: PobWatcher | undefined;
 let pobError: string | undefined;
+/** When the watched PoB file was last saved, as of the last read. */
+let pobSavedAt: string | undefined;
 let icons: Icons | undefined;
 const UPDATE_EVERY_MS = 24 * 60 * 60 * 1000;
 
@@ -88,12 +92,18 @@ function snapshot(): CharacterSnapshot | undefined {
 }
 
 type WindowView = ViewModel & { logPath?: string; needsLog: boolean; watching: boolean; appVersion: string; checkUpdates: boolean; update?: UpdateState; hasCharacter: boolean; guideImported: boolean };
-function view(): WindowView {
+/** The guide and stage on show, and when that guide was loaded. */
+function shown() {
   const guide = pickGuide(guides, logState.loadedGuideFile, settings.guidePick);
   const stage = guide?.stages.length ? pickStage(guide, logState.act, settings.stagePick) : undefined;
   // Keys were the bare link before v0.2.1: a guide loaded then still shows its load time.
   const at = (k: string) => (settings.guideLoadedAt && Object.hasOwn(settings.guideLoadedAt, k) ? settings.guideLoadedAt[k] : undefined);
   const loadedAt = guide ? (at(guide.key) ?? at(guide.key.split('#')[0]!)) : undefined;
+  return { guide, stage, loadedAt };
+}
+
+function view(): WindowView {
+  const { guide, stage, loadedAt } = shown();
   const vm = buildViewModel(guide, stage, snapshot(), logPath ? logState : undefined, {
     guides,
     ...(settings.pobFile ? { pobFile: settings.pobFile } : {}),
@@ -115,7 +125,27 @@ const updates = new UpdateController({
   openPage: (url) => void shell.openExternal(url),
 });
 
+/** `<userData>/state.json`: the state on show, for other programs to read. */
+const stateFile = new StateExporter(
+  () => {
+    const { guide, stage, loadedAt } = shown();
+    return buildState({
+      appVersion: app.getVersion(),
+      guide,
+      guideName: guide && guideTitle(guide.title),
+      guideLoadedAt: loadedAt,
+      stage,
+      snap: snapshot(),
+      log: logPath ? logState : undefined,
+      sourceFile: settings.pobFile,
+      sourceFileModifiedAt: pobSavedAt,
+    });
+  },
+  (state) => store.save('state', state, 2),
+);
+
 function push() {
+  stateFile.schedule();
   win?.webContents.send('state:changed', view());
 }
 
@@ -195,7 +225,9 @@ function bindParsed(snap: CharacterSnapshot): ViewModel {
 }
 
 async function readPobFile(p: string): Promise<{ text: string; mtime: string }> {
+  pobSavedAt = undefined;
   const s = await stat(p);
+  pobSavedAt = s.mtime.toISOString();
   if (s.size > MAX_POB_FILE) throw new Error('too large');
   return { text: await readFile(p, 'utf8'), mtime: s.mtime.toISOString() };
 }
@@ -208,6 +240,7 @@ async function watchPob(path: string | undefined) {
   }
   pobWatcher = undefined;
   pobError = undefined;
+  pobSavedAt = undefined;
   if (!path) return;
   const w = new PobWatcher(
     path,
@@ -417,6 +450,7 @@ async function start() {
     return file ? net.fetch(pathToFileURL(file).href) : new Response(null, { status: 404 });
   });
   startIcons();
+  stateFile.schedule();
 
   win = new BrowserWindow({
     width: 1280,
@@ -445,6 +479,8 @@ protocol.registerSchemesAsPrivileged([{ scheme: ICON_SCHEME, privileges: { stand
 app.whenReady().then(start);
 app.on('before-quit', () => {
   saveLog(true);
+  // Quit before start-up finished: nothing is loaded to export yet.
+  if (win) stateFile.flush();
   void watchPob(undefined);
 });
 app.on('window-all-closed', () => app.quit());
