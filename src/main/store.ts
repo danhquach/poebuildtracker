@@ -15,9 +15,9 @@ export class Store {
     }
   }
 
-  save(name: string, value: unknown): void {
+  save(name: string, value: unknown, indent?: number): void {
     mkdirSync(this.dir, { recursive: true });
-    const json = JSON.stringify(value, (_k, v) => (v instanceof Set ? { $set: [...v] } : v));
+    const json = JSON.stringify(value, (_k, v) => (v instanceof Set ? { $set: [...v] } : v), indent);
     // Write then rename, so a crash mid-write never leaves a half file.
     const tmp = this.file(name) + '.tmp';
     writeFileSync(tmp, json);

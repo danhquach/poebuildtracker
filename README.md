@@ -13,10 +13,21 @@ Status: v0.1 — core parsers, guide comparison and the desktop window. See [doc
    - **Watch PoB file** (easiest): import your character in Path of Building 2, save the build, and pick that saved file once. Every time you re-import and save (Ctrl+S) in PoB2, the app updates by itself.
    - **Sync**: copy a PoB code (PoB2 **Import/Export Build → Generate**, or the Path of Building export on your poe.ninja character page), then click **Sync**.
    - **Paste code**: paste a code or a `https://maxroll.gg/poe2/pob/…` link.
-5. Play. The header follows your character, act and zone live, and so do passives. Gems and gear come from PoB: when the app says your character changed, save in PoB2 again (or Sync). The game log doesn't record gems or gear, and Mobalytics/poe.ninja links can't be read by the app.
+5. Play. The header follows your character, act and zone live, and so do passives. The game log also has other players' level-ups: the app leaves them out, and if one still shows up in the header, click **Not me**. Gems and gear come from PoB: when the app says your character changed, save in PoB2 again (or Sync). The game log doesn't record gems or gear, and Mobalytics/poe.ninja links can't be read by the app.
 6. Gems and gear show the game's own icons, read from your PoE2 install (the folder that holds `logs\Client.txt`). The first time takes a moment; after that they come from a cache in `%APPDATA%\poebuildtracker\icons`, rebuilt after a game patch. Nothing is downloaded, and no game art ships with the app. If the game files can't be read, names show as text with one notice.
 
 Everything stays on your PC. The app makes two kinds of network request: the optional maxroll link, and an update check against this repo's GitHub releases at start and once a day. When a newer release is out, the app downloads it in the background and shows **Restart to update** (if you don't click it, the update installs when you close the app). Untick **Check for updates automatically** at the bottom of the window to stop all update requests; **Check now** still checks when you click it. Settings and snapshots are JSON files in `%APPDATA%\poebuildtracker`.
+
+## state.json (for assistants and scripts)
+
+The app keeps `%APPDATA%\poebuildtracker\state.json` up to date with what the window shows: character, guide stage, passives, next steps, gems and gear. It is written at start and within about half a second of a change, and replaced in one step, so a reader never sees half a file.
+
+- Unknown values are `null`. `matchPercent: 0` means "checked, no match"; `null` means level-gated (see `availableAtLevel`) or not in the guide.
+- `exportedAt` is the last write (UTC), so it stays put while nothing changes. `syncedAt` is when the character data was saved in PoB2 or pasted.
+- `guideLevel` is always `null`: `.build` guides hold no gem levels.
+- `warning` is `class-mismatch` (PoB data is for another character, so gems and gear are empty), `stale`, `looks-like-guide` or `null`.
+- New fields can appear at any time; a renamed or removed one raises `schemaVersion`.
+- It holds your character's name and the watched file's path, but no account name, session id or token.
 
 ## Development
 
@@ -24,7 +35,7 @@ Everything stays on your PC. The app makes two kinds of network request: the opt
 - `npm run dist`: Windows installer plus `latest.yml` (what installed apps read to find updates) in `release/`. A `v*` tag does this in CI and attaches them to a GitHub release.
 - Off Windows, point the app at fixtures: `POE_LOG=test/fixtures/client.txt POE_BUILDPLANNER=test/fixtures/ed-contagion npm start`.
 - `npm run fixtures`: rebuild `test/fixtures/` from the git-ignored `samples/` folder.
-- `npm run gem-names`: regenerate `src/core/gemNames.json` after a game patch.
+- `npm run gem-names`: regenerate `src/core/gemNames.json` and `minionNames.json` after a game patch.
 - `npm run dat-schema`: regenerate `src/main/datSchema.json` (the game-table layouts the icon lookup reads) after a patch changes those tables.
 
 ## Credits

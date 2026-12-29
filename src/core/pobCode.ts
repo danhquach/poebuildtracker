@@ -1,7 +1,7 @@
 import { inflateSync } from 'node:zlib';
 import { XMLParser } from 'fast-xml-parser';
 import { normGemId } from './gems';
-import type { CharacterSnapshot, CharItem, Rarity } from './types';
+import type { CharacterSnapshot, CharItem, GemInfo, Rarity } from './types';
 
 export class PobCodeError extends Error {
   constructor() {
@@ -12,6 +12,8 @@ export class PobCodeError extends Error {
 
 const MAX_CODE = 2 * 1024 * 1024;
 const MAX_XML = 16 * 1024 * 1024;
+const MAX_GROUPS = 300;
+const MAX_GEMS = 50;
 
 /** URL-safe base64 → zlib → XML. Throws `PobCodeError` for anything that isn't a PoB2 export. */
 export function decodePobCode(code: string): string {
@@ -84,6 +86,12 @@ export function parseItemText(text: string): CharItem | undefined {
   return { rarity, name, base, mods };
 }
 
+function gemInfo(g: Node): GemInfo {
+  const level = Number(g.level);
+  const minion = String(g.skillMinion ?? '');
+  return { ...(level > 0 ? { level } : {}), ...(minion && minion !== 'nil' ? { minion } : {}) };
+}
+
 export function parseCharacter(xml: string, takenAt: string): CharacterSnapshot {
   const pob: Node = parser.parse(xml).PathOfBuilding2 ?? {};
   const build: Node = pob.Build ?? {};
@@ -92,9 +100,12 @@ export function parseCharacter(xml: string, takenAt: string): CharacterSnapshot 
   const sets: Node[] = skills.SkillSet ?? [];
   const activeSet = pick(sets, skills.activeSkillSet);
   const skillNodes: Node[] = activeSet?.Skill ?? skills.Skill ?? [];
-  const skillGroups = skillNodes
-    .map((s) => ((s.Gem ?? []) as Node[]).map((g) => normGemId(String(g.gemId ?? ''))).filter(Boolean))
+  const groups = skillNodes
+    .map((s) => ((s.Gem ?? []) as Node[]).map((g) => ({ id: normGemId(String(g.gemId ?? '')), info: gemInfo(g) })).filter((g) => g.id))
     .filter((g) => g.length > 0);
+
+  // Far above any real build; a made-up code could otherwise list a million gems.
+  if (groups.length > MAX_GROUPS || groups.some((g) => g.length > MAX_GEMS)) throw new PobCodeError();
 
   const itemsNode: Node = pob.Items ?? {};
   const byId = new Map<string, CharItem>();
@@ -117,12 +128,15 @@ export function parseCharacter(xml: string, takenAt: string): CharacterSnapshot 
   const titledSets = sets.filter((s) => String(s.title ?? '').trim()).length;
   const looksLikeGuide = [...byId.values()].some((i) => i.name.startsWith('Example ')) || titledSets > 1;
 
+  const league = String(pob.Import?.lastLeague ?? '');
   const ascend = String(build.ascendClassName ?? '');
   return {
     className: String(build.className ?? ''),
     ...(ascend && ascend !== 'None' ? { ascendClassName: ascend } : {}),
     level: Number(build.level ?? 0),
-    skillGroups,
+    skillGroups: groups.map((g) => g.map((x) => x.id)),
+    gemInfo: groups.map((g) => g.map((x) => x.info)),
+    ...(league ? { league } : {}),
     items,
     treeNodeCount: nodes.length,
     looksLikeGuide,

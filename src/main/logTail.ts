@@ -16,7 +16,7 @@ export class LogTailer {
   offset: number;
   private carry = '';
 
-  constructor(readonly path: string, private readonly readFrom: ReadFrom, offset = 0) {
+  constructor(readonly path: string, private readonly readFrom: ReadFrom, offset = 0, private readonly fresh: () => LogState = createLogState) {
     this.offset = offset;
   }
 
@@ -26,7 +26,7 @@ export class LogTailer {
       if (r.size < this.offset) {
         this.offset = 0;
         this.carry = '';
-        state = createLogState();
+        state = this.fresh();
         r = await this.readFrom(this.path, 0);
       }
       if (r.size === this.offset) return state;
@@ -42,7 +42,7 @@ export class LogTailer {
 
 /** A log state read back from JSON: character names go back into a null-prototype map (see createLogState). */
 export function restoreLogState(saved: LogState): LogState {
-  return { ...saved, chars: Object.assign(createLogState().chars, saved.chars) };
+  return { ...saved, chars: Object.assign(createLogState().chars, saved.chars), others: new Set(saved.others) };
 }
 
 const CHUNK = 8 * 1024 * 1024;

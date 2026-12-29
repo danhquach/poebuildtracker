@@ -8,3 +8,12 @@ export function forgetShownSnapshot(s: { byChar: Record<string, CharacterSnapsho
   if (s.last === key) s.last = undefined;
   return true;
 }
+
+/** After "Not me": the snapshot synced while `from` was shown is the player's own, so it goes to `to` unless that has a newer one. */
+export function moveSnapshot(s: { byChar: Record<string, CharacterSnapshot>; last?: string }, from: string, to: string): void {
+  if (from === to || !Object.hasOwn(s.byChar, from)) return;
+  const snap = s.byChar[from]!;
+  delete s.byChar[from];
+  if (!Object.hasOwn(s.byChar, to) || snap.takenAt > s.byChar[to]!.takenAt) s.byChar[to] = snap;
+  if (s.last === from) s.last = to;
+}
