@@ -18,8 +18,15 @@ export class StateExporter {
   flush(): void {
     clearTimeout(this.timer);
     this.timer = undefined;
-    const state = this.build();
-    const json = JSON.stringify(state);
+    let state: object;
+    let json: string;
+    try {
+      state = this.build();
+      json = JSON.stringify(state);
+    } catch {
+      // A state that can't be built won't build on a retry either: keep the last file until something changes.
+      return;
+    }
     if (json === this.last) return;
     try {
       this.write({ ...state, exportedAt: new Date().toISOString() });

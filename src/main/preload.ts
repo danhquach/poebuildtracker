@@ -12,6 +12,7 @@ contextBridge.exposeInMainWorld('api', {
   watchPob: () => ipcRenderer.invoke('pob:watch'),
   unwatchPob: () => ipcRenderer.invoke('pob:unwatch'),
   clearCharacter: () => ipcRenderer.invoke('character:clear'),
+  notMe: () => ipcRenderer.invoke('character:notMe'),
   clearGuide: () => ipcRenderer.invoke('guide:clear'),
   updateAction: () => ipcRenderer.invoke('update:act'),
   checkUpdatesNow: () => ipcRenderer.invoke('update:check'),

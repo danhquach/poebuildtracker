@@ -29,7 +29,11 @@ export interface CharacterSnapshot {
 export interface CharLogState { name: string; className: string; level: number; passives: Set<string>; leveledAt: string }
 export interface LogState {
   chars: Record<string, CharLogState>;
+  /** Known other players: seen joining or leaving the area, or marked "Not me". Their level-ups are ignored. */
+  others: Set<string>;
   active?: string;
+  /** The game was at the login or character screen since the last level-up, so another character may be playing. */
+  atSelect?: boolean;
   act?: number;
   zone?: string;
   loadedGuideFile?: string;

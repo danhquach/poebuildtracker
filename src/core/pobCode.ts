@@ -12,6 +12,8 @@ export class PobCodeError extends Error {
 
 const MAX_CODE = 2 * 1024 * 1024;
 const MAX_XML = 16 * 1024 * 1024;
+const MAX_GROUPS = 300;
+const MAX_GEMS = 50;
 
 /** URL-safe base64 → zlib → XML. Throws `PobCodeError` for anything that isn't a PoB2 export. */
 export function decodePobCode(code: string): string {
@@ -101,6 +103,9 @@ export function parseCharacter(xml: string, takenAt: string): CharacterSnapshot 
   const groups = skillNodes
     .map((s) => ((s.Gem ?? []) as Node[]).map((g) => ({ id: normGemId(String(g.gemId ?? '')), info: gemInfo(g) })).filter((g) => g.id))
     .filter((g) => g.length > 0);
+
+  // Far above any real build; a made-up code could otherwise list a million gems.
+  if (groups.length > MAX_GROUPS || groups.some((g) => g.length > MAX_GEMS)) throw new PobCodeError();
 
   const itemsNode: Node = pob.Items ?? {};
   const byId = new Map<string, CharItem>();

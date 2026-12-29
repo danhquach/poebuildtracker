@@ -36,4 +36,12 @@ describe('StateExporter', () => {
     vi.advanceTimersByTime(2000);
     expect(write).toHaveBeenCalledTimes(2);
   });
+
+  it("a state that can't be built writes nothing and doesn't throw", () => {
+    const write = vi.fn();
+    const e = new StateExporter(() => { throw new RangeError(); }, write);
+    e.flush();
+    vi.advanceTimersByTime(5000);
+    expect(write).not.toHaveBeenCalled();
+  });
 });

@@ -57,7 +57,7 @@ export function compareGems(stage: Stage, snap: CharacterSnapshot, level = snap.
     });
     const { id, levelMin } = gemResult(skill, status);
     const infos = found.flatMap((x) => x.info);
-    const gemLevel = Math.max(0, ...infos.map((x) => x.level ?? 0));
+    const gemLevel = infos.reduce((max, x) => Math.max(max, x.level ?? 0), 0);
     const minions = [...new Set(infos.map((x) => minionName(x.minion ?? '')).filter((x) => x !== undefined))];
     return { skill: id, name: gemName(id, minions), status, ...(gemLevel ? { level: gemLevel } : {}), ...(levelMin !== undefined ? { levelMin } : {}), supports };
   });

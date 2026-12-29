@@ -87,4 +87,49 @@ describe('log lines', () => {
     const s = applyLogLines(createLogState(), [`${P}: Hero (Witch) is now level 4\r`]);
     expect(s.chars.Hero!.level).toBe(4);
   });
+
+  describe('other players (#39)', () => {
+    const level = (n: string, c: string, l: number) => `${P}: ${n} (${c}) is now level ${l}`;
+    const alloc = (id: string) => `${P}Successfully allocated passive skill id: ${id}, name: X`;
+    const SELECT = `${P}[SCENE] Set Source [(unknown)]`;
+    const run = (...l: string[]) => applyLogLines(createLogState(), l);
+
+    it("a friend levelling up in the same session doesn't take over, nor get your passives", () => {
+      const s = run(SELECT, level('Mine', 'Witch', 2), alloc('a'), level('Friend', 'Ranger', 9), alloc('b'));
+      expect(s.active).toBe('Mine');
+      expect(Object.keys(s.chars)).toEqual(['Mine']);
+      expect([...s.chars.Mine!.passives]).toEqual(['a', 'b']);
+    });
+
+    it('a friend seen joining or leaving is ignored, even right after login', () => {
+      for (const verb of ['joined', 'left']) {
+        const s = run(level('Mine', 'Witch', 2), alloc('a'), SELECT, `${P}: Friend has ${verb} the area.`, level('Friend', 'Ranger', 9));
+        expect(s.active).toBe('Mine');
+      }
+    });
+
+    it('a friend picked first is dropped when they leave, or when your own character levels up', () => {
+      const wrong = [level('Mine', 'Witch', 2), alloc('a'), alloc('b'), SELECT, level('Friend', 'Ranger', 9), alloc('c')];
+      expect(run(...wrong).active).toBe('Friend');
+      expect(run(...wrong, `${P}: Friend has left the area.`).active).toBe('Mine');
+      expect(run(...wrong, level('Mine', 'Witch', 3)).active).toBe('Mine');
+      expect(run(level('Friend', 'Ranger', 9), `${P}: Friend has left the area.`).active).toBeUndefined();
+    });
+
+    it('your other character takes over after the character screen', () => {
+      const s = run(level('Mine', 'Witch', 2), alloc('a'), SELECT, level('Alt', 'Druid', 2), alloc('b'));
+      expect(s.active).toBe('Alt');
+      expect([...s.chars.Alt!.passives]).toEqual(['b']);
+    });
+
+    it('a name marked "Not me" is never read', () => {
+      const s = applyLogLines(createLogState(['Friend']), [level('Friend', 'Ranger', 9), alloc('a'), level('Mine', 'Witch', 2)]);
+      expect(Object.keys(s.chars)).toEqual(['Mine']);
+    });
+
+    it('chat that looks like a join line changes nothing', () => {
+      const s = run(level('Mine', 'Witch', 2), `${P}#Someone: Mine has left the area.`, `${P}Someone: : Mine has left the area.`);
+      expect(s.active).toBe('Mine');
+    });
+  });
 });

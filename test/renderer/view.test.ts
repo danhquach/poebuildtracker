@@ -46,6 +46,7 @@ describe('buildViewModel', () => {
 
   it('Review Focus 3: the active character switches to a Druid → header follows, class-mismatch, no ✓/✗', () => {
     const switched = applyLogLines(applyLogLines(createLogState(), fx('client.txt').split('\n')), [
+      '2026/12/14 10:59:00 1 ab [INFO Client 1] [SCENE] Set Source [(unknown)]',
       '2026/12/14 11:00:00 1 ab [INFO Client 1] : CharB (Druid) is now level 11',
     ]);
     const vm = buildViewModel(guide, act1, snap, switched, { now });

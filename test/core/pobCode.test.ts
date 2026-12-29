@@ -109,3 +109,10 @@ describe('parseCharacterInput (code or saved PoB XML)', () => {
     }
   });
 });
+
+it('refuses a code with an absurd number of gems', () => {
+  const build = (groups: number, gems: number) => `<PathOfBuilding2><Skills>${`<Skill>${'<Gem gemId="SkillGemArc" level="1"/>'.repeat(gems)}</Skill>`.repeat(groups)}</Skills></PathOfBuilding2>`;
+  expect(() => parseCharacterInput(build(1, 51), 't')).toThrow(PobCodeError);
+  expect(() => parseCharacterInput(build(301, 1), 't')).toThrow(PobCodeError);
+  expect(parseCharacterInput(build(300, 50), 't').skillGroups).toHaveLength(300);
+});

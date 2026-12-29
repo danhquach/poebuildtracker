@@ -102,7 +102,7 @@ describe('buildState', () => {
   });
 
   it('class mismatch: only what the log says, nothing from the other character', () => {
-    const switched = applyLogLines(applyLogLines(createLogState(), fx('client.txt').split('\n')), ['2026/12/14 11:00:00 1 ab [INFO Client 1] : CharB (Druid) is now level 11']);
+    const switched = applyLogLines(applyLogLines(createLogState(), fx('client.txt').split('\n')), ['2026/12/14 10:59:00 1 ab [INFO Client 1] [SCENE] Set Source [(unknown)]', '2026/12/14 11:00:00 1 ab [INFO Client 1] : CharB (Druid) is now level 11']);
     const s = buildState({ ...input, log: switched });
     expect(s.warning).toBe('class-mismatch');
     expect(s.character).toMatchObject({ name: 'CharB', class: 'Druid', level: 11, syncedAt: null });

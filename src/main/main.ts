@@ -13,7 +13,7 @@ import type { CharacterSnapshot, Guide, LogState } from '../core/types';
 import { buildViewModel, guideTitle, type ViewModel } from '../renderer/view';
 import { LogTailer, readFromFile, restoreLogState } from './logTail';
 import { collectBuildFiles, guideRoots, importGuide, importedGuideKeys, readGuideFiles, removeImportedGuide } from './guideImport';
-import { forgetShownSnapshot } from './clear';
+import { forgetShownSnapshot, moveSnapshot } from './clear';
 import { MAXROLL_FAIL, fetchMaxrollCode } from './maxroll';
 import { PobWatcher, shouldBind } from './pobWatch';
 import { autoUpdater } from 'electron-updater';
@@ -31,6 +31,8 @@ interface Settings {
   stagePick?: { stage: string; act: number | undefined };
   /** A saved PoB2 build the app re-reads on every save. */
   pobFile?: string;
+  /** Names in the game log the user marked "Not me". */
+  notMine?: string[];
   /** When each imported guide was loaded, by guide key. */
   guideLoadedAt?: Record<string, string>;
   /** Ask GitHub for a newer release (default on). Off → no request at all. */
@@ -38,7 +40,9 @@ interface Settings {
 }
 /** Snapshots are bound to the game's active character at paste time ('' when there is no log). */
 interface Snapshots { byChar: Record<string, CharacterSnapshot>; last?: string }
-interface SavedLog { path: string; offset: number; state: LogState }
+interface SavedLog { version?: number; path: string; offset: number; state: LogState }
+/** Raise it when the log is read differently: a state saved by an older version is then rebuilt from the whole log. */
+const LOG_VERSION = 2;
 
 const MAX_POB_FILE = 4 * 1024 * 1024;
 const POLL_MS = 2000;
@@ -91,7 +95,7 @@ function snapshot(): CharacterSnapshot | undefined {
   return last !== undefined && Object.hasOwn(byChar, last) ? byChar[last] : undefined;
 }
 
-type WindowView = ViewModel & { logPath?: string; needsLog: boolean; watching: boolean; appVersion: string; checkUpdates: boolean; update?: UpdateState; hasCharacter: boolean; guideImported: boolean };
+type WindowView = ViewModel & { logPath?: string; needsLog: boolean; watching: boolean; appVersion: string; checkUpdates: boolean; update?: UpdateState; hasCharacter: boolean; guideImported: boolean; logCharacter?: string };
 /** The guide and stage on show, and when that guide was loaded. */
 function shown() {
   const guide = pickGuide(guides, logState.loadedGuideFile, settings.guidePick);
@@ -111,7 +115,7 @@ function view(): WindowView {
     ...(icons ? { icons } : {}),
   });
   const notices = [...(logError ? [logError] : []), ...(pobError ? [pobError] : []), ...(icons?.notice ? [icons.notice] : []), ...vm.notices];
-  return { ...vm, notices, ...(logPath ? { logPath } : {}), needsLog: !logPath, watching: !!settings.pobFile, hasCharacter: !!snapshot(), guideImported: !!guide && importedKeys.has(guide.key), appVersion: app.getVersion(), checkUpdates: settings.checkUpdates !== false, ...(updates.state ? { update: updates.state } : {}) };
+  return { ...vm, notices, ...(logPath ? { logPath } : {}), needsLog: !logPath, watching: !!settings.pobFile, hasCharacter: !!snapshot() || !!settings.notMine?.length, ...(logPath && logState.active !== undefined ? { logCharacter: logState.active } : {}), guideImported: !!guide && importedKeys.has(guide.key), appVersion: app.getVersion(), checkUpdates: settings.checkUpdates !== false, ...(updates.state ? { update: updates.state } : {}) };
 }
 
 // The installed app downloads and installs updates itself (electron-updater, this repo's GitHub releases).
@@ -154,7 +158,7 @@ function saveLog(force = false) {
   if (!tailer || !logPath) return;
   if (!force && Date.now() - saveAt < 10_000) return;
   saveAt = Date.now();
-  store.save('log', { path: logPath, offset: tailer.offset, state: logState } satisfies SavedLog);
+  store.save('log', { version: LOG_VERSION, path: logPath, offset: tailer.offset, state: logState } satisfies SavedLog);
 }
 
 let polling: Promise<void> | undefined;
@@ -177,20 +181,24 @@ function poll(): Promise<void> {
   return polling;
 }
 
-async function followLog(path: string | undefined) {
+/** `rescan`: read the whole log again instead of going on from the saved state. */
+async function followLog(path: string | undefined, rescan = false) {
   watcher?.close();
   watcher = undefined;
   clearInterval(timer);
+  // A read under way would put its old state back.
+  await polling;
+  const fresh = () => createLogState(settings.notMine);
   logPath = path;
-  logState = createLogState();
+  logState = fresh();
   tailer = undefined;
   if (!path) return;
-  const saved = store.load<SavedLog | undefined>('log', undefined);
-  if (saved?.path === path && Number.isSafeInteger(saved.offset) && saved.offset >= 0 && saved.state?.chars) {
+  const saved = rescan ? undefined : store.load<SavedLog | undefined>('log', undefined);
+  if (saved?.version === LOG_VERSION && saved.path === path && Number.isSafeInteger(saved.offset) && saved.offset >= 0 && saved.state?.chars) {
     logState = restoreLogState(saved.state);
-    tailer = new LogTailer(path, readFromFile, saved.offset);
+    tailer = new LogTailer(path, readFromFile, saved.offset, fresh);
   } else {
-    tailer = new LogTailer(path, readFromFile);
+    tailer = new LogTailer(path, readFromFile, 0, fresh);
   }
   await poll();
   saveLog(true);
@@ -356,13 +364,28 @@ function registerIpc() {
     return skipped.length ? { loaded: true, error: `Loaded, but skipped (not valid .build files): ${skipped.join(', ')}` } : { loaded: true };
   });
   handle('character:clear', async () => {
-    if (!snapshot() && !settings.pobFile) return;
-    if (!(await confirm('Clear the character?', 'The saved character is forgotten and the PoB file is no longer watched. Settings and guides stay.', 'Clear'))) return;
+    const ignored = !!settings.notMine?.length;
+    if (!snapshot() && !settings.pobFile && !ignored) return;
+    const detail = `The saved character is forgotten and the PoB file is no longer watched.${ignored ? ' Characters you marked "Not me" can show up again.' : ''} Settings and guides stay.`;
+    if (!(await confirm('Clear the character?', detail, 'Clear'))) return;
     forgetShownSnapshot(snapshots, logState.active);
     store.save('snapshots', snapshots);
     delete settings.pobFile;
+    delete settings.notMine;
     store.save('settings', settings);
     await watchPob(undefined);
+    if (ignored) await followLog(logPath, true);
+    push();
+  });
+  handle('character:notMe', async () => {
+    const name = logState.active;
+    if (name === undefined) return;
+    if (!(await confirm(`Is ${name} another player?`, 'The app ignores this character from now on and goes back to yours. Clear (next to Not me) undoes it.', 'Not me'))) return;
+    settings.notMine = [...new Set([...(settings.notMine ?? []), name])];
+    store.save('settings', settings);
+    await followLog(logPath, true);
+    moveSnapshot(snapshots, name, logState.active ?? '');
+    store.save('snapshots', snapshots);
     push();
   });
   handle('guide:clear', async () => {
@@ -432,6 +455,7 @@ async function start() {
   settings = obj(store.load('settings', {}), {} as Settings);
   settings.guideLoadedAt = Object.assign(Object.create(null), obj(settings.guideLoadedAt, {}));
   if (typeof settings.pobFile !== 'string') delete settings.pobFile;
+  if (!Array.isArray(settings.notMine)) delete settings.notMine;
   snapshots = obj(store.load('snapshots', {}), { byChar: {} } as Snapshots);
   snapshots.byChar = Object.assign(Object.create(null), obj(snapshots.byChar, {}));
   registerIpc();

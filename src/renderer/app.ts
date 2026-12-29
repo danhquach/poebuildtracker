@@ -2,7 +2,7 @@ import type { UpdateState } from '../main/autoUpdate';
 import { guideTitle, updateBanner } from './format';
 import type { ViewModel } from './view';
 
-type VM = ViewModel & { logPath?: string; needsLog: boolean; watching: boolean; appVersion: string; checkUpdates: boolean; update?: UpdateState; hasCharacter: boolean; guideImported: boolean };
+type VM = ViewModel & { logPath?: string; needsLog: boolean; watching: boolean; appVersion: string; checkUpdates: boolean; update?: UpdateState; hasCharacter: boolean; guideImported: boolean; logCharacter?: string };
 interface Api {
   get(): Promise<VM>;
   paste(code: string): Promise<VM | { error: string }>;
@@ -14,6 +14,7 @@ interface Api {
   watchPob(): Promise<void>;
   unwatchPob(): Promise<void>;
   clearCharacter(): Promise<void>;
+  notMe(): Promise<void>;
   clearGuide(): Promise<void>;
   updateAction(): Promise<void>;
   checkUpdatesNow(): Promise<void>;
@@ -99,6 +100,7 @@ function render(vm: VM) {
   warning.textContent = vm.warningText ?? '';
   $('choose-log').hidden = !vm.needsLog;
   $('clear-char').hidden = !vm.hasCharacter && !vm.watching;
+  $('not-me').hidden = vm.logCharacter === undefined;
   $('clear-guide').hidden = !vm.guideImported;
 
   renderGems(vm);
@@ -256,6 +258,7 @@ $<HTMLSelectElement>('guide').onchange = (e) => void api.pickGuide((e.target as 
 $('choose-log').onclick = () => void api.chooseLog();
 $('update-dl').onclick = () => void api.updateAction();
 $('clear-char').onclick = () => void api.clearCharacter();
+$('not-me').onclick = () => void api.notMe();
 $('clear-guide').onclick = () => void api.clearGuide();
 $('check-now').onclick = () => void api.checkUpdatesNow();
 $<HTMLInputElement>('check-updates').onchange = (e) => void api.setUpdates((e.target as HTMLInputElement).checked);

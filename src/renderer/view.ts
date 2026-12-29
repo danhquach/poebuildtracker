@@ -88,7 +88,7 @@ export function buildViewModel(
 
   let warningText: string | undefined;
   if (warning === 'looks-like-guide') warningText = 'This looks like a guide, not your character: paste your own PoB code';
-  else if (warning === 'class-mismatch') warningText = `This code is a ${snap!.className}, but ${char!.name} in the game is a ${char!.className}: paste their code`;
+  else if (warning === 'class-mismatch') warningText = `This code is a ${snap!.className}, but ${char!.name} in the game is a ${char!.className}: paste their code, or click Not me if that's another player`;
   else if (warning === 'stale') warningText = `Character changed since last sync: ${opts.pobFile ? 're-import and save in PoB2' : 'paste a new code'}`;
 
   return {
