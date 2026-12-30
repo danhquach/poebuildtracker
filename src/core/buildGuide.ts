@@ -1,4 +1,5 @@
 import { normGemId } from './gems';
+import { MAX_MODS, MAX_MOD_LENGTH } from './pobCode';
 import type { GemRef, Guide, GuideSkill, GuideSlot, Stage } from './types';
 
 const SLOT_MAP: Record<string, string> = {
@@ -34,7 +35,7 @@ function slotName(s: RawSlot): string {
 
 function gearSlot(s: RawSlot): GuideSlot {
   const lines = (s.additional_text ?? '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-  const mods = lines.slice(1).filter((l) => /^\d+\.\s/.test(l)).map((l) => l.replace(/^\d+\.\s+/, ''));
+  const mods = lines.slice(1).filter((l) => /^\d+\.\s/.test(l)).map((l) => l.replace(/^\d+\.\s+/, '')).filter((l) => l.length <= MAX_MOD_LENGTH).slice(0, MAX_MODS);
   const slot: GuideSlot = { slot: slotName(s), mods };
   if (s.unique_name) slot.unique = s.unique_name;
   else if (lines[0]) slot.base = lines[0];

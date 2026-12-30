@@ -1,3 +1,4 @@
+import { lowMods } from '../core/compare';
 import type { UpdateState } from '../main/autoUpdate';
 import { guideTitle, skillNotes, supportText, updateBanner } from './format';
 import type { ViewModel } from './view';
@@ -119,6 +120,12 @@ function render(vm: VM) {
       ul.append(...s.have.map((m) => el('li', undefined, m)));
       body.append(ul);
     }
+    if (s.low) {
+      body.append(el('span', 'mods-label low', 'below the guide:'));
+      const ul = el('ul', 'mods low');
+      ul.append(...s.low.map((m) => el('li', undefined, m)));
+      body.append(ul);
+    }
     if (s.mods) {
       body.append(el('span', 'mods-label', `${s.mods.label}:`));
       const ul = el('ul', 'mods');
@@ -183,8 +190,9 @@ function renderGear(vm: VM) {
     const have = el('td', r.have ? (r.baseMatch ? 's-have' : undefined) : 'dim');
     have.append(withIcon(r.haveIcon, r.have ?? 'empty'));
     if (r.from) have.append(el('span', 'note', `in ${r.from}`));
+    const low = new Set(lowMods(r));
     // Hover any row for its mods: rows at 50% or more have no next step to list them.
-    tr.title = [...(r.baseMatch ? ['Right base'] : []), ...r.matched.map((m) => `✓ ${m}`), ...r.missing.map((m) => `✗ ${m}`)].join('\n');
+    tr.title = [...(r.baseMatch ? ['Right base'] : []), ...r.matched.map((m) => `${low.has(m) ? '↓' : '✓'} ${m}`), ...r.missing.map((m) => `✗ ${m}`)].join('\n');
     const pct = el('td', 'num');
     if (r.upcoming !== undefined) pct.append(el('span', 's-upcoming', `⏳ Lv ${r.upcoming}`));
     else {

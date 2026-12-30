@@ -64,6 +64,28 @@ function pick(list: Node[] | undefined, id: unknown): Node | undefined {
 
 const FLAG_LINES = new Set(['Corrupted', 'Mirrored', 'Split', 'Unidentified', 'Sanctified']);
 
+/** Far above any real item: a made-up one could otherwise make the comparison slow. */
+export const MAX_MODS = 60;
+export const MAX_MOD_LENGTH = 500;
+
+const RANGE = /([+-]?)\((-?\d+(?:\.\d+)?)-(-?\d+(?:\.\d+)?)\)/g;
+
+/** PoB writes a rolled mod as its range plus where in it the roll is: "{range:0.5}+(60-80) to maximum Life" → "+70 to maximum Life".
+ *  Without a `{range:}` tag PoB takes the middle, and so does this; the mod is then marked as estimated. */
+function rolledMod(line: string): { mod: string; estimated: boolean } {
+  const tag = /\{range:(-?\d+(?:\.\d+)?)\}/.exec(line)?.[1];
+  const at = tag === undefined ? 0.5 : Number(tag);
+  let ranged = false;
+  const mod = line.replace(/\{[^{}]*\}/g, '').trim().replace(RANGE, (_, sign: string, low: string, high: string) => {
+    ranged = true;
+    const decimals = Math.max(...[low, high].map((n) => n.split('.')[1]?.length ?? 0));
+    const roll = (Number(low) + at * (Number(high) - Number(low))) * (sign === '-' ? -1 : 1);
+    const text = String(Number(roll.toFixed(Math.min(decimals, 6))));
+    return sign === '+' && roll >= 0 ? `+${text}` : text;
+  });
+  return { mod, estimated: ranged && tag === undefined };
+}
+
 /** Explicit mods only: skip the name/base lines, the header and the N implicit lines. */
 export function parseItemText(text: string): CharItem | undefined {
   const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
@@ -81,9 +103,11 @@ export function parseItemText(text: string): CharItem | undefined {
       const v = /\{variant:([\d,]+)\}/.exec(l)?.[1];
       return !v || selected === undefined || v.split(',').includes(selected);
     })
-    .map((l) => l.replace(/\{[^{}]*\}/g, '').trim())
-    .filter((l) => l && !FLAG_LINES.has(l));
-  return { rarity, name, base, mods };
+    .map(rolledMod)
+    .filter(({ mod }) => mod && mod.length <= MAX_MOD_LENGTH && !FLAG_LINES.has(mod))
+    .slice(0, MAX_MODS);
+  const estimated = mods.filter((m) => m.estimated).map((m) => m.mod);
+  return { rarity, name, base, mods: mods.map((m) => m.mod), ...(estimated.length ? { estimated } : {}) };
 }
 
 function gemInfo(g: Node, granted: boolean): GemInfo {

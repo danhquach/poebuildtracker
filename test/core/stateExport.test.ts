@@ -89,6 +89,23 @@ describe('buildState', () => {
     expect(nextSteps.at(-1)).toMatchObject({ kind: 'gear', matchPercent: null, availableAtLevel: 54, later: true });
   });
 
+  it('low mods: in modsLow with both values, still in modsMatched, and the same score everywhere', () => {
+    const st = stage({ gear: [{ slot: 'Boots', base: 'Lattice Sandals', mods: ['+100 to maximum Life', '+5 to Strength'] }] });
+    const c = char({ items: { Boots: item('Boots A', 'Lattice Sandals', ['+5 to maximum Life', '+7 to Strength']) } });
+    const s = buildState({ appVersion: '1', guide, stage: st, snap: c });
+    const boots = s.gear.find((g) => g.slot === 'Boots')!;
+    expect(boots).toMatchObject({
+      matchPercent: 53,
+      modsMatched: ['+5 to maximum Life (guide: +100)', '+7 to Strength (guide: +5)'],
+      modsLow: [{ yours: '+5 to maximum Life', guide: '+100 to maximum Life', percent: 5 }],
+      modsMissing: [],
+    });
+    expect(buildViewModel(guide, st, c, undefined).gear[0]!.pct).toBe(53);
+    const weak = stage({ gear: [{ slot: 'Boots', base: 'Lattice Sandals', mods: ['+100 to maximum Life'] }] });
+    expect(buildState({ appVersion: '1', guide, stage: weak, snap: c }).nextSteps[0]).toMatchObject({ kind: 'gear', matchPercent: 5 });
+    expect(buildViewModel(guide, weak, c, undefined).nextSteps[0]).toMatchObject({ text: 'Boots: Lattice Sandals (5%)', low: ['+5 to maximum Life (guide: +100)'] });
+  });
+
   it('a ring matched from the other slot says so, and no item is lost or listed twice', () => {
     const s = stage({ gear: [{ slot: 'Ring 1', base: 'Topaz Ring', mods: [] }] });
     const c = char({ items: { 'Ring 1': item('Ring A', 'Iron Ring'), 'Ring 2': item('Ring B', 'Topaz Ring') } });
