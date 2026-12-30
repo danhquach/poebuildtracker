@@ -20,6 +20,8 @@ interface Api {
   checkUpdatesNow(): Promise<void>;
   setUpdates(on: boolean): Promise<void>;
   loadGuide(): Promise<{ error?: string; loaded?: boolean }>;
+  previewReport(description: string): Promise<{ title: string; data: string; paste: boolean } | { error: string }>;
+  sendReport(): Promise<{ error?: string }>;
   onChange(cb: (vm: VM) => void): void;
 }
 const api = (window as unknown as { api: Api }).api;
@@ -289,6 +291,51 @@ syncBtn.onclick = () =>
   });
 const loadBtn = $<HTMLButtonElement>('load-guide');
 loadBtn.onclick = () => void action(loadBtn, 'guide-error', 'guide-line', () => api.loadGuide());
+
+// ---- report a problem ----
+const reportBox = $<HTMLDialogElement>('report');
+const reportText = $<HTMLTextAreaElement>('report-text');
+function reportError(text?: string) {
+  $('report-error').textContent = text ?? '';
+  $('report-error').hidden = !text;
+}
+/** Back to the description: what was previewed no longer stands. */
+function resetReport() {
+  $('report-out').hidden = true;
+  $('report-send').hidden = true;
+  $('report-done').hidden = true;
+  reportError();
+}
+$('report-open').onclick = () => {
+  resetReport();
+  reportBox.showModal();
+  reportText.focus();
+};
+$('report-close').onclick = () => reportBox.close();
+reportText.oninput = resetReport;
+$('report-form').onsubmit = async (e) => {
+  e.preventDefault();
+  resetReport();
+  const asked = reportText.value;
+  const r = await api.previewReport(asked);
+  // Edited while the preview was made: it is out of date.
+  if (reportText.value !== asked) return;
+  if ('error' in r) return reportError(r.error);
+  $('report-title').textContent = r.title;
+  $('report-data').textContent = r.data;
+  $('report-paste').hidden = !r.paste;
+  $('report-send').textContent = r.paste ? 'Copy report and open GitHub' : 'Open GitHub';
+  $('report-out').hidden = false;
+  $('report-send').hidden = false;
+  $('report-send').focus();
+};
+$('report-send').onclick = async () => {
+  const pasted = !$('report-paste').hidden;
+  const r = await api.sendReport();
+  reportError(r.error);
+  $('report-done').hidden = !!r.error;
+  $('report-done').textContent = r.error ? '' : `GitHub is open in your browser. ${pasted ? 'Paste the report into the Report box, then submit.' : 'Check the report, then submit.'}`;
+};
 
 api.onChange(render);
 void api.get().then(render);
