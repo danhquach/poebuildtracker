@@ -167,6 +167,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 
 .gems > li { padding: 6px 0; border-bottom: 1px dashed rgba(110, 87, 51, .35); }
 .gems > li:last-child { border-bottom: 0; }
+.gems > li:focus { outline: none; }
 .skill { font-family: var(--serif); font-size: 15px; }
 /* The game's own art (from the local install); rows read the same without it. */
 .icon { width: 24px; height: 24px; object-fit: contain; vertical-align: middle; margin-right: 6px; }
@@ -178,6 +179,32 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .supports li { color: var(--text); }
 .supports li.have { color: var(--dim); }
 
+/* ---- to do / all, folds and open rows ---- */
+.panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 8px; border-bottom: 1px solid var(--trim-soft); }
+.panel-head h2 { margin: 0; border: 0; }
+.switch { display: flex; gap: 2px; }
+.switch[hidden] { display: none; }
+.switch button { padding: 1px 9px; background: transparent; color: var(--dim); border: 1px solid transparent; border-radius: var(--radius); font: 600 12px var(--sans); cursor: pointer; }
+.switch button:hover { color: var(--text); }
+.switch button[aria-pressed='true'] { color: var(--trim); border-color: var(--trim-soft); }
+button.fold, button.slot, button.step { padding: 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+button.fold { color: var(--dim); }
+button.fold:hover, button.slot:hover, button.step:hover { color: var(--trim); }
+button.fold::before, button.slot::before { content: '▸ '; color: var(--trim); }
+button.step::after { content: ' →'; color: var(--trim); }
+button.fold[aria-expanded='true']::before, button.slot[aria-expanded='true']::before { content: '▾ '; }
+.gear-row { cursor: pointer; }
+.gear-row:hover td { background: rgba(184, 146, 79, .05); }
+.gear .gear-detail > td { padding: 2px 0 10px 14px; border-top: 0; color: var(--text); white-space: normal; }
+.gear-detail p { margin: 0 0 4px; font-size: 12px; }
+.mod-table { width: 100%; border-collapse: collapse; }
+.gear .mod-table td { color: var(--text); white-space: normal; padding: 3px 8px 3px 0; }
+.gear .mod-table .num { white-space: nowrap; padding-right: 0; }
+.gear .mod-table th { padding: 2px 8px 2px 0; }
+.gear .mod-table th:last-child { text-align: right; padding-right: 0; }
+.low .mark, .gear .mod-table .low td:not(:first-child) { color: var(--partial); }
+.gear .mod-table .missing td:nth-child(2) { color: var(--missing); }
+
 .gear { width: 100%; border-collapse: collapse; font-size: 13px; }
 .gear th { text-align: left; font: 11px var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); padding: 0 6px 6px 0; }
 .gear td { padding: 5px 6px 5px 0; border-top: 1px solid rgba(59, 48, 39, .6); vertical-align: top; }
@@ -185,7 +212,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .gear .num { text-align: right; white-space: nowrap; }
 .gear tr.next-item td { background: rgba(184, 146, 79, .08); }
 .gear tr.next-item td:first-child { box-shadow: inset 3px 0 0 var(--trim); padding-left: 6px; }
-.pct { display: inline-block; min-width: 3.5em; }
+.pct { display: inline-block; min-width: 3.5em; font-size: 14px; font-weight: 600; }
 .bar { display: block; height: 3px; margin-top: 3px; background: var(--panel-edge); border-radius: 2px; overflow: hidden; }
 .bar > i { display: block; height: 100%; background: var(--trim); }
 .tag { font-size: 11px; color: var(--trim); margin-left: 4px; }
@@ -193,16 +220,10 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .next-list { counter-reset: step; }
 .next-list > li { counter-increment: step; display: grid; grid-template-columns: 1.8em 1fr; padding: 5px 0; }
 .next-list > li::before { content: counter(step) '.'; color: var(--trim); font-family: var(--serif); font-weight: 600; }
+.next-list > li.fold-line { counter-increment: none; display: block; }
+.next-list > li.fold-line::before { content: none; }
 .next-list > li.later { color: var(--upcoming); }
 .next-list .detail { display: block; color: var(--dim); font-size: 0.95em; margin-top: 2px; }
-.next-list .mods-label { display: block; color: var(--missing); font-size: 0.95em; margin-top: 4px; text-transform: uppercase; letter-spacing: .06em; }
-.next-list .mods { margin: 2px 0 0; padding: 0; list-style: none; }
-.next-list .mods li { color: var(--missing); font-size: 1em; padding: 1px 0 1px 16px; position: relative; }
-.next-list .mods li::before { content: '✗'; position: absolute; left: 0; top: 1px; font-size: .85em; }
-.next-list .mods-label.have, .next-list .mods.have li { color: var(--have); }
-.next-list .mods.have li::before { content: '✓'; }
-.next-list .mods-label.low, .next-list .mods.low li { color: var(--partial); }
-.next-list .mods.low li::before { content: '↓'; }
 .next-list > li.done::before { content: '✓'; color: var(--have); }
 
 /* ---- footer ---- */

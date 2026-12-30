@@ -1,9 +1,9 @@
-import { lowMods } from '../core/compare';
 import type { UpdateState } from '../main/autoUpdate';
+import { elsewhereNote, gearDone, gearNotes, gemDone, keepPlace, modState, split, splitSteps, stepSummary } from './board';
 import { guideTitle, skillNotes, supportText, updateBanner } from './format';
-import type { ViewModel } from './view';
+import type { StepView, ViewModel } from './view';
 
-type VM = ViewModel & { logPath?: string; needsLog: boolean; watching: boolean; appVersion: string; checkUpdates: boolean; update?: UpdateState; hasCharacter: boolean; guideImported: boolean; logCharacter?: string };
+type VM = ViewModel & { logPath?: string; needsLog: boolean; watching: boolean; appVersion: string; checkUpdates: boolean; update?: UpdateState; hasCharacter: boolean; guideImported: boolean; logCharacter?: string; showAll: { gems: boolean; gear: boolean } };
 interface Api {
   get(): Promise<VM>;
   paste(code: string): Promise<VM | { error: string }>;
@@ -20,6 +20,7 @@ interface Api {
   updateAction(): Promise<void>;
   checkUpdatesNow(): Promise<void>;
   setUpdates(on: boolean): Promise<void>;
+  setShowAll(panel: 'gems' | 'gear', all: boolean): Promise<void>;
   loadGuide(): Promise<{ error?: string; loaded?: boolean }>;
   previewReport(description: string): Promise<{ title: string; data: string; paste: boolean } | { error: string }>;
   sendReport(): Promise<{ error?: string }>;
@@ -61,6 +62,7 @@ const MARK: Record<string, string> = { have: '✓', missing: '✗', elsewhere: '
 let lastHeader = '';
 
 function render(vm: VM) {
+  shown = vm;
   const header = $('header');
   header.textContent = vm.header || 'Waiting for the game log…';
   if (lastHeader && lastHeader !== vm.header) flash(header);
@@ -105,107 +107,237 @@ function render(vm: VM) {
   $('not-me').hidden = vm.logCharacter === undefined;
   $('clear-guide').hidden = !vm.guideImported;
 
-  renderGems(vm);
-  renderGear(vm);
-
-  $('next-stage').textContent = vm.stage ? `(${vm.stage})` : '';
-  const next = $('next');
-  next.replaceChildren(...vm.nextSteps.map((s) => {
-    const li = el('li', s.later ? 'later' : undefined);
-    const body = el('div', undefined, s.text);
-    if (s.detail) body.append(el('span', 'detail', s.detail));
-    if (s.have) {
-      body.append(el('span', 'mods-label have', 'have:'));
-      const ul = el('ul', 'mods have');
-      ul.append(...s.have.map((m) => el('li', undefined, m)));
-      body.append(ul);
-    }
-    if (s.low) {
-      body.append(el('span', 'mods-label low', 'below the guide:'));
-      const ul = el('ul', 'mods low');
-      ul.append(...s.low.map((m) => el('li', undefined, m)));
-      body.append(ul);
-    }
-    if (s.mods) {
-      body.append(el('span', 'mods-label', `${s.mods.label}:`));
-      const ul = el('ul', 'mods');
-      ul.append(...s.mods.list.map((m) => el('li', undefined, m)));
-      body.append(ul);
-    }
-    li.append(body);
-    return li;
-  }));
-  if (!vm.nextSteps.length) {
-    const done = vm.gems.length ? 'Nothing missing for this stage' : 'Paste a PoB code to see what to do next';
-    next.replaceChildren(el('li', vm.gems.length ? 'done' : 'empty', done));
-  }
+  keepPlace(document, () => {
+    renderGems(vm);
+    renderGear(vm);
+    renderSteps(vm);
+  });
 
   $('passives').textContent = vm.passivesLine;
   $('notices').replaceChildren(...vm.notices.map((n) => el('li', undefined, n)));
 }
 
+// ---- the board: what is open or folded lives here, so a live update doesn't change it ----
+/** Open folds and gear rows, by key. */
+const open = new Set<string>();
+let shown: VM | undefined;
+
+function redraw() {
+  if (shown) render(shown);
+}
+
+/** A button that opens and closes what follows it. `key` also brings the focus back after a redraw. */
+function toggleButton(key: string, cls: string, text: string): HTMLButtonElement {
+  const b = el('button', cls, text);
+  b.type = 'button';
+  b.dataset.key = key;
+  b.setAttribute('aria-expanded', String(open.has(key)));
+  return b;
+}
+function toggleOpen(key: string) {
+  if (!open.delete(key)) open.add(key);
+  redraw();
+}
+function foldButton(key: string, text: string): HTMLButtonElement {
+  const b = toggleButton(key, 'fold', text);
+  b.onclick = () => toggleOpen(key);
+  return b;
+}
+
+/** The panel's "3 to do" and its To do / All switch. The choice is kept in the app's settings. */
+function renderHead<T>(vm: VM, which: 'gems' | 'gear', rows: T[], done: (row: T) => boolean) {
+  const open = split(rows, done).todo.length;
+  $(`${which}-count`).textContent = rows.length ? `· ${open ? `${open} to do` : 'all done'}` : '';
+  const box = $(`${which}-show`);
+  box.hidden = !rows.length;
+  box.replaceChildren(...([['To do', false], ['All', true]] as const).map(([text, all]) => {
+    const b = el('button', undefined, text);
+    b.type = 'button';
+    b.dataset.key = `${which}-${text}`;
+    b.setAttribute('aria-pressed', String(vm.showAll[which] === all));
+    b.onclick = () => void api.setShowAll(which, all);
+    return b;
+  }));
+}
+
+/** To do: the open rows, then the complete ones behind one line. All: every row, in the guide's order. */
+function foldedRows<T>(vm: VM, which: 'gems' | 'gear', rows: T[], done: (row: T) => boolean, draw: (row: T) => HTMLElement[], line: (fold: HTMLElement) => HTMLElement): HTMLElement[] {
+  if (vm.showAll[which]) return rows.flatMap(draw);
+  const { todo, complete } = split(rows, done);
+  const key = `${which}-complete`;
+  return [
+    ...todo.flatMap(draw),
+    ...(complete.length ? [line(foldButton(key, `${complete.length} complete`))] : []),
+    ...(open.has(key) ? complete.flatMap(draw) : []),
+  ];
+}
+
 function renderGems(vm: VM) {
   const list = $('gems');
+  renderHead(vm, 'gems', vm.gems, gemDone);
   if (!vm.gems.length) {
     list.replaceChildren(el('li', 'empty', vm.warning === 'class-mismatch' ? 'Not compared: the code is for another character' : 'No character yet'));
     return;
   }
-  list.replaceChildren(...vm.gems.map((g) => {
-    const li = el('li', g.status);
-    const row = el('div', 'skill');
-    row.append(el('span', 'mark', MARK[g.status]), ...icon(g.icon), g.name);
-    row.append(...skillNotes(g).map((n) => el('span', 'note', `· ${n}`)));
-    li.append(row);
-    if (g.supports.length) {
-      const sup = el('ul', 'supports');
-      sup.append(...g.supports.map((s) => {
-        const si = el('li', s.status);
-        const { name, title } = supportText(s);
-        si.append(el('span', 'mark', MARK[s.status]), ...icon(s.icon, 'icon small'), name);
-        si.title = title;
-        return si;
-      }));
-      li.append(sup);
-    }
+  list.replaceChildren(...foldedRows(vm, 'gems', vm.gems, gemDone, (g) => [gemRow(g)], (fold) => {
+    const li = el('li', 'fold-line');
+    li.append(fold);
     return li;
   }));
 }
 
+function gemRow(g: VM['gems'][number]): HTMLElement {
+  const li = el('li', g.status);
+  const row = el('div', 'skill');
+  row.append(el('span', 'mark', MARK[g.status]), ...icon(g.icon), g.name);
+  li.dataset.row = `gem:${g.skill}`;
+  li.tabIndex = -1;
+  const note = elsewhereNote(g);
+  row.append(...[...skillNotes(g), ...(note ? [note] : [])].map((n) => el('span', 'note', `· ${n}`)));
+  li.append(row);
+  if (g.supports.length) {
+    const sup = el('ul', 'supports');
+    sup.append(...g.supports.map((s) => {
+      const si = el('li', s.status);
+      const { name, title } = supportText(s);
+      si.append(el('span', 'mark', MARK[s.status]), ...icon(s.icon, 'icon small'), name);
+      si.title = title;
+      return si;
+    }));
+    li.append(sup);
+  }
+  return li;
+}
+
+/** A table row with one cell across the whole gear table. */
+function wideRow(cls: string | undefined, ...content: (Node | string)[]): HTMLTableRowElement {
+  const tr = el('tr', cls);
+  const td = el('td');
+  td.colSpan = 4;
+  td.append(...content);
+  tr.append(td);
+  return tr;
+}
+
 function renderGear(vm: VM) {
   const body = $('gear');
+  renderHead(vm, 'gear', vm.gear, gearDone);
   if (!vm.gear.length) {
-    const td = el('td', 'empty', vm.gems.length ? 'The guide lists no gear for this stage' : 'No character yet');
-    td.colSpan = 4;
-    const tr = el('tr');
-    tr.append(td);
-    body.replaceChildren(tr);
+    body.replaceChildren(wideRow('empty', vm.gems.length ? 'The guide lists no gear for this stage' : 'No character yet'));
     return;
   }
-  body.replaceChildren(...vm.gear.map((r) => {
-    const tr = el('tr', r.next ? 'next-item' : undefined);
-    const slot = el('td', undefined, r.slot);
-    if (r.next) slot.append(el('span', 'tag', '← next'));
-    const want = el('td');
-    want.append(withIcon(r.wantIcon, r.want || 'any'));
-    const have = el('td', r.have ? (r.baseMatch ? 's-have' : undefined) : 'dim');
-    have.append(withIcon(r.haveIcon, r.have ?? 'empty'));
-    if (r.from) have.append(el('span', 'note', `in ${r.from}`));
-    const low = new Set(lowMods(r));
-    // Hover any row for its mods: rows at 50% or more have no next step to list them.
-    tr.title = [...(r.baseMatch ? ['Right base'] : []), ...r.matched.map((m) => `${low.has(m) ? '↓' : '✓'} ${m}`), ...r.missing.map((m) => `✗ ${m}`)].join('\n');
-    const pct = el('td', 'num');
-    if (r.upcoming !== undefined) pct.append(el('span', 's-upcoming', `⏳ Lv ${r.upcoming}`));
-    else {
-      pct.append(el('span', 'pct', r.baseMatch && r.pct === 0 ? 'base ✓' : `${r.pct}%`));
-      const bar = el('span', 'bar');
-      const fill = el('i');
-      fill.style.width = `${Math.max(0, Math.min(100, r.pct))}%`;
-      bar.append(fill);
-      pct.append(bar);
-    }
-    tr.append(slot, want, have, pct);
-    return tr;
+  body.replaceChildren(...foldedRows(vm, 'gear', vm.gear, gearDone, gearRow, (fold) => wideRow('fold-line', fold)));
+}
+
+/** The row, and its mods under it when open. */
+function gearRow(r: VM['gear'][number]): HTMLElement[] {
+  const key = `gear:${r.slot}`;
+  const tr = el('tr', r.next ? 'gear-row next-item' : 'gear-row');
+  // The whole row takes the click; the button is there for the keyboard and screen readers (its click bubbles up).
+  tr.onclick = () => toggleOpen(key);
+  const slot = el('td');
+  const button = toggleButton(key, 'slot', r.slot);
+  button.dataset.row = key;
+  slot.append(button);
+  if (r.next) slot.append(el('span', 'tag', '← next'));
+  const want = el('td');
+  want.append(withIcon(r.wantIcon, r.want || 'any'));
+  const have = el('td', r.have ? (r.baseMatch ? 's-have' : undefined) : 'dim');
+  have.append(withIcon(r.haveIcon, r.have ?? 'empty'));
+  if (r.from) have.append(el('span', 'note', `in ${r.from}`));
+  const pct = el('td', 'num');
+  if (r.upcoming !== undefined) pct.append(el('span', 's-upcoming', `⏳ Lv ${r.upcoming}`));
+  else {
+    pct.append(el('span', 'pct', r.baseMatch && r.pct === 0 ? 'base ✓' : `${r.pct}%`));
+    const bar = el('span', 'bar');
+    const fill = el('i');
+    fill.style.width = `${Math.max(0, Math.min(100, r.pct))}%`;
+    bar.append(fill);
+    pct.append(bar);
+  }
+  tr.append(slot, want, have, pct);
+  return open.has(key) ? [tr, wideRow('gear-detail', ...gearDetail(r))] : [tr];
+}
+
+/** Each guide mod with the item's own line next to it. */
+function gearDetail(r: VM['gear'][number]): HTMLElement[] {
+  const notes = gearNotes(r);
+  const out: HTMLElement[] = notes.length ? [el('p', 'dim', notes.join(' · '))] : [];
+  if (!r.mods.length) return out;
+  const table = el('table', 'mod-table');
+  const head = el('tr');
+  for (const h of ['Guide mod', 'Yours', 'Match']) {
+    const th = el('th', undefined, h);
+    th.scope = 'col';
+    head.append(th);
+  }
+  table.append(head, ...r.mods.map((m) => {
+    const { cls, mark, label } = modState(m);
+    const row = el('tr', cls);
+    const glyph = el('span', 'mark', mark);
+    glyph.setAttribute('role', 'img');
+    glyph.setAttribute('aria-label', label);
+    const guide = el('td');
+    guide.append(glyph, m.guide);
+    row.append(guide, el('td', undefined, m.yours === undefined ? 'missing' : `${m.yours}${m.estimated ? ' (estimated)' : ''}`), el('td', 'num', `${m.pct}%`));
+    return row;
   }));
+  return [...out, table];
+}
+
+function renderSteps(vm: VM) {
+  $('next-stage').textContent = vm.stage ? `(${vm.stage})` : '';
+  const { top, more, later } = splitSteps(vm.nextSteps);
+  const fold = (key: string, text: string, steps: StepView[]) => {
+    if (!steps.length) return [];
+    const li = el('li', 'fold-line');
+    li.append(foldButton(key, text));
+    return [li, ...(open.has(key) ? steps.map(stepRow) : [])];
+  };
+  const none = vm.gems.length ? (later.length ? 'Nothing to do right now' : 'Nothing missing for this stage') : 'Paste a PoB code to see what to do next';
+  $('next').replaceChildren(
+    ...(top.length ? top.map(stepRow) : [el('li', vm.gems.length ? 'done' : 'empty', none)]),
+    ...fold('steps-more', `${more.length} more`, more),
+    ...fold('steps-later', `Later (${later.length})`, later),
+  );
+}
+
+/** One step. A click leads to its row in the Gems or Gear panel, which lists the mods or supports. */
+function stepRow(s: StepView): HTMLElement {
+  const li = el('li', s.later ? 'later' : undefined);
+  const body = el('div');
+  const { goto } = s;
+  if (goto) {
+    const b = el('button', 'step', s.text);
+    b.type = 'button';
+    // Without the "(33%)", which changes with the item.
+    b.dataset.key = `step:${goto}:${s.text.split(' (')[0]}`;
+    b.onclick = () => showRow(goto);
+    body.append(b);
+  } else body.append(s.text);
+  const summary = stepSummary(s);
+  if (summary) body.append(el('span', 'detail', summary));
+  li.append(body);
+  return li;
+}
+
+/** Opens, scrolls to and focuses the row a step is about. */
+function showRow(row: string) {
+  const find = () => [...document.querySelectorAll<HTMLElement>('[data-row]')].find((e) => e.dataset.row === row);
+  if (row.startsWith('gear:')) open.add(row);
+  else if (find()) return point(find()!);
+  redraw();
+  if (!find()) {
+    open.add(row.startsWith('gear:') ? 'gear-complete' : 'gems-complete');
+    redraw();
+  }
+  const target = find();
+  if (target) point(target);
+}
+function point(target: HTMLElement) {
+  target.focus({ preventScroll: true });
+  target.scrollIntoView({ block: 'center' });
+  flash(target.closest('tr') ?? target);
 }
 
 function flash(e: HTMLElement) {

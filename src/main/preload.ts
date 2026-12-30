@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld('api', {
   updateAction: () => ipcRenderer.invoke('update:act'),
   checkUpdatesNow: () => ipcRenderer.invoke('update:check'),
   setUpdates: (on: boolean) => ipcRenderer.invoke('update:toggle', on === true),
+  setShowAll: (panel: string, all: boolean) => ipcRenderer.invoke('board:show', { panel: String(panel), all: all === true }),
   loadGuide: () => ipcRenderer.invoke('guide:load'),
   previewReport: (description: string) => ipcRenderer.invoke('report:preview', String(description)),
   sendReport: () => ipcRenderer.invoke('report:send'),

@@ -63,11 +63,17 @@
         <ol id="next" class="next-list"></ol>
       </section>
       <section class="panel" aria-labelledby="gems-h">
-        <h2 id="gems-h">Gems</h2>
+        <div class="panel-head">
+          <h2 id="gems-h">Gems <span id="gems-count" class="dim"></span></h2>
+          <div id="gems-show" class="switch" role="group" aria-label="Show gems"></div>
+        </div>
         <ul id="gems" class="gems"></ul>
       </section>
       <section class="panel" aria-labelledby="gear-h">
-        <h2 id="gear-h">Gear</h2>
+        <div class="panel-head">
+          <h2 id="gear-h">Gear <span id="gear-count" class="dim"></span></h2>
+          <div id="gear-show" class="switch" role="group" aria-label="Show gear"></div>
+        </div>
         <table class="gear">
           <thead><tr><th scope="col">Slot</th><th scope="col">Guide</th><th scope="col">Yours</th><th scope="col" class="num">Match</th></tr></thead>
           <tbody id="gear"></tbody>
