@@ -19,6 +19,12 @@ Status: v0.1 — core parsers, guide comparison and the desktop window. See [doc
 
 Everything stays on your PC unless you send a problem report yourself (below). The app makes two kinds of network request: the optional maxroll link, and an update check against this repo's GitHub releases at start and once a day. When a newer release is out, the app downloads it in the background and shows **Restart to update** (if you don't click it, the update installs when you close the app). Untick **Check for updates automatically** at the bottom of the window to stop all update requests; **Check now** still checks when you click it. Settings and snapshots are JSON files in `%APPDATA%\poebuildtracker`.
 
+## Reading the board
+
+- **Gems** and **Gear** show what is still to do. Complete rows are folded into one line ("7 complete"): click it to open them, or switch to **All** for every row in the guide's order. The app remembers the choice. A gem counts as complete when a support sits under another skill, and the row says so.
+- **Gear:** click a row to see each guide mod next to yours. `✓` is at or above the guide's value, `↓` is below it, `✗` is missing.
+- **Next steps:** the first five. **N more** opens the rest, and **Later** what your level still gates. Click a step to go to its row in Gems or Gear, which lists the mods or supports.
+
 ## Report a problem
 
 **Report a problem** at the bottom of the window helps when the tracker shows something wrong:

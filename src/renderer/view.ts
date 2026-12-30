@@ -12,6 +12,8 @@ export interface IconLookup {
   item(base: string | undefined, unique?: string): string | undefined;
 }
 export type GemView = Omit<GemResult, 'supports'> & { icon?: string; supports: (SupportResult & { icon?: string })[] };
+/** `goto`: the board row the step is about, "gem:<skill id>" or "gear:<slot>". */
+export type StepView = Step & { goto?: string };
 export type GearView = GearResult & { wantIcon?: string; haveIcon?: string };
 
 /** Everything the window draws; built in the main process and sent over IPC. */
@@ -28,7 +30,7 @@ export interface ViewModel {
   gems: GemView[];
   gear: GearView[];
   passivesLine: string;
-  nextSteps: Step[];
+  nextSteps: StepView[];
   notices: string[];
 }
 
@@ -105,7 +107,7 @@ export function buildViewModel(
     gems: withGemIcons(gems, opts.icons),
     gear: compared ? withGearIcons(gear, stage!, snap!, opts.icons) : gear,
     passivesLine: passivesLine(passives),
-    nextSteps: steps.map((s) => s.step),
+    nextSteps: steps.map(({ step, gear: row, gem }) => (row ? { ...step, goto: `gear:${row.slot}` } : gem ? { ...step, goto: `gem:${gem}` } : step)),
     notices: (guide?.skipped ?? []).map((p) => `Skipped ${p.split(/[\\/]/).pop()}: not a valid .build file`),
   };
 }

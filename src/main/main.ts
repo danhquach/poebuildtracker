@@ -36,6 +36,8 @@ interface Settings {
   notMine?: string[];
   /** When each imported guide was loaded, by guide key. */
   guideLoadedAt?: Record<string, string>;
+  /** The panels set to All instead of To do. */
+  showAll?: { gems?: boolean; gear?: boolean };
   /** Ask GitHub for a newer release (default on). Off → no request at all. */
   checkUpdates?: boolean;
 }
@@ -96,7 +98,7 @@ function snapshot(): CharacterSnapshot | undefined {
   return last !== undefined && Object.hasOwn(byChar, last) ? byChar[last] : undefined;
 }
 
-type WindowView = ViewModel & { logPath?: string; needsLog: boolean; watching: boolean; appVersion: string; checkUpdates: boolean; update?: UpdateState; hasCharacter: boolean; guideImported: boolean; logCharacter?: string };
+type WindowView = ViewModel & { logPath?: string; needsLog: boolean; watching: boolean; appVersion: string; checkUpdates: boolean; update?: UpdateState; hasCharacter: boolean; guideImported: boolean; logCharacter?: string; showAll: { gems: boolean; gear: boolean } };
 /** The guide and stage on show, and when that guide was loaded. */
 function shown() {
   const guide = pickGuide(guides, logState.loadedGuideFile, settings.guidePick);
@@ -116,7 +118,7 @@ function view(): WindowView {
     ...(icons ? { icons } : {}),
   });
   const notices = [...(logError ? [logError] : []), ...(pobError ? [pobError] : []), ...(icons?.notice ? [icons.notice] : []), ...vm.notices];
-  return { ...vm, notices, ...(logPath ? { logPath } : {}), needsLog: !logPath, watching: !!settings.pobFile, hasCharacter: !!snapshot() || !!settings.notMine?.length, ...(logPath && logState.active !== undefined ? { logCharacter: logState.active } : {}), guideImported: !!guide && importedKeys.has(guide.key), appVersion: app.getVersion(), checkUpdates: settings.checkUpdates !== false, ...(updates.state ? { update: updates.state } : {}) };
+  return { ...vm, notices, ...(logPath ? { logPath } : {}), needsLog: !logPath, watching: !!settings.pobFile, hasCharacter: !!snapshot() || !!settings.notMine?.length, ...(logPath && logState.active !== undefined ? { logCharacter: logState.active } : {}), guideImported: !!guide && importedKeys.has(guide.key), appVersion: app.getVersion(), showAll: { gems: settings.showAll?.gems === true, gear: settings.showAll?.gear === true }, checkUpdates: settings.checkUpdates !== false, ...(updates.state ? { update: updates.state } : {}) };
 }
 
 // The installed app downloads and installs updates itself (electron-updater, this repo's GitHub releases).
@@ -439,6 +441,13 @@ function registerIpc() {
     store.save('settings', settings);
     if (settings.checkUpdates) await updates.check(false);
     else updates.disable();
+    push();
+  });
+  handle('board:show', (arg) => {
+    const { panel, all } = (arg ?? {}) as { panel?: unknown; all?: unknown };
+    if (panel !== 'gems' && panel !== 'gear') return;
+    settings.showAll = { ...settings.showAll, [panel]: all === true };
+    store.save('settings', settings);
     push();
   });
   handle('stage:pick', (name) => {

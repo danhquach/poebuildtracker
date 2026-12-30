@@ -76,6 +76,18 @@ describe('buildViewModel', () => {
     expect(vm.passivesLine).toBe('PASSIVES 18 allocated (from PoB) · 18 guide nodes');
   });
 
+  it('every gem and gear step leads to a row on the board', () => {
+    const weak = { ...snap, skillGroups: [] };
+    for (const stage of guide!.stages) {
+      const vm = buildViewModel(guide, stage, weak, undefined, { now });
+      const rows = new Set([...vm.gems.map((g) => `gem:${g.skill}`), ...vm.gear.map((r) => `gear:${r.slot}`)]);
+      const linked = vm.nextSteps.filter((s) => s.goto !== undefined);
+      expect(linked.length).toBeGreaterThan(0);
+      expect(linked.every((s) => rows.has(s.goto!))).toBe(true);
+      expect(vm.nextSteps.filter((s) => s.goto === undefined).every((s) => /passive/.test(s.text))).toBe(true);
+    }
+  });
+
   it('lists skipped guide files by name', () => {
     const vm = buildViewModel({ ...guide!, skipped: ['sub\\Bad - x.build'] }, act1, snap, log, { now });
     expect(vm.notices).toEqual(['Skipped Bad - x.build: not a valid .build file']);
