@@ -61,6 +61,15 @@ describe('buildState', () => {
     expect(names).toContain('Geyser');
   });
 
+  it("a guide skill's supports that the guide doesn't list are in extraSupports, once", () => {
+    const s = stage({ skills: [{ id: 'SkillGemContagion', supports: [{ id: 'SupportGemZenith' }, { id: 'SupportGemUnleash' }] }] });
+    const c = char({ skillGroups: [['SkillGemContagion', 'SupportGemZenithTwo', 'SupportGemMagnifiedEffect'], ['SkillGemContagion', 'SupportGemMagnifiedEffect'], ['SkillGemChaosbolt', 'SupportGemUnleash', 'SupportGemArcaneTempo']] });
+    const [g] = buildState({ appVersion: '1', guide, stage: s, snap: c }).gems;
+    expect(g).toMatchObject({ skill: 'Contagion', extraSupports: [{ name: gemName('SupportGemMagnifiedEffect'), have: true }] });
+    expect((g as { supports: { status: string }[] }).supports.map((x) => x.status)).toEqual(['have', 'elsewhere']);
+    expect(buildState({ appVersion: '1', guide, stage: s, snap: char({}) }).gems[0]).toMatchObject({ have: false, extraSupports: [] });
+  });
+
   it('spectres are named after the monster; unknown → no placeholder', () => {
     const c = char({ skillGroups: [[SPECTRE, 'SupportGemUnleash']], gemInfo: [[{ level: 11, minion: VAAL_GUARD }, { level: 1 }]] });
     const s = stage({ skills: [{ id: SPECTRE, supports: [{ id: 'SupportGemZenith' }] }] });

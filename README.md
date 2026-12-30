@@ -50,6 +50,7 @@ The app keeps `%APPDATA%\poebuildtracker\state.json` up to date with what the wi
 - For a penalty ("-10% to Fire Resistance"), the smaller one is better. Only explicit mods are compared, as guides list them: an item's implicit never fills a guide mod, because the base is matched on its own.
 - `maxLevelNow` is the highest level of that skill gem your character level allows. It doesn't check attributes, and it isn't the guide's target. It is `null` for a skill with `granted: true` (from an item, the tree or your weapon type), which no uncut gem raises, and for the few gems with their own rules.
 - A support's `yours` is the tier your character has, when it isn't the guide's (`name`).
+- `extraSupports` lists the supports you have in a guide skill that the guide doesn't list for it. A guide support with `status: "elsewhere"` sits under another of your skills, which can be on purpose.
 - `guideLevel` is always `null`: `.build` guides hold no gem levels.
 - `warning` is `class-mismatch` (PoB data is for another character, so gems and gear are empty), `stale`, `looks-like-guide` or `null`.
 - New fields can appear at any time; a renamed or removed one raises `schemaVersion`.
