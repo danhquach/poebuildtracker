@@ -3,7 +3,7 @@ import type { GearResult, GemResult } from '../../src/core/compare';
 import { nextSteps } from '../../src/core/nextSteps';
 
 const gear = (slot: string, want: string, pct: number, o: Partial<GearResult> = {}): GearResult => ({
-  slot, want, baseMatch: false, pct, missing: [], matched: [], modsTotal: 0, unique: false, next: false, ...o,
+  slot, want, baseMatch: false, pct, missing: [], matched: [], mods: [], modsTotal: 0, unique: false, next: false, ...o,
 });
 
 describe('nextSteps', () => {
@@ -72,6 +72,14 @@ describe('nextSteps', () => {
     const rows = [gear('Ring 2', 'Topaz Ring', 33, { have: 'r', from: 'Ring 1', matched: ['+9 to Strength (guide: +13)'], missing: ['a', 'b'], modsTotal: 3 })];
     expect(nextSteps([], rows, { total: 0 })).toEqual([
       { text: 'Ring 2: Topaz Ring (33%)', detail: 'yours is in Ring 1', have: ['+9 to Strength (guide: +13)'], mods: { label: 'missing', list: ['a', 'b'] } },
+    ]);
+  });
+
+  it('a low mod is listed apart from the ones at the guide value', () => {
+    const mods = [{ guide: '+100 to maximum Life', yours: '+5 to maximum Life', pct: 5 }, { guide: '+6% to Fire Resistance', yours: '+6% to Fire Resistance', pct: 100 }, { guide: 'a', pct: 0 }];
+    const low = '+5 to maximum Life (guide: +100)';
+    expect(nextSteps([], [gear('Boots', 'Lattice Sandals', 35, { have: 'b', mods, matched: [low, '+6% to Fire Resistance'], missing: ['a'], modsTotal: 3 })], { total: 0 })).toEqual([
+      { text: 'Boots: Lattice Sandals (35%)', have: ['+6% to Fire Resistance'], low: [low], mods: { label: 'missing', list: ['a'] } },
     ]);
   });
 

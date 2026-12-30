@@ -1,7 +1,7 @@
-import { byNeed, type GearResult, type GemResult, type PassiveResult } from './compare';
+import { byNeed, lowMods, type GearResult, type GemResult, type PassiveResult } from './compare';
 
-/** `detail`: a note under the step. `have`: the guide mods the item already has. `mods`: the guide mods to chase, one per line. `later`: an upcoming step. */
-export interface Step { text: string; detail?: string; have?: string[]; mods?: { label: 'missing' | 'needs'; list: string[] }; later?: boolean }
+/** `detail`: a note under the step. `have`: the guide mods the item already has. `low`: those below the guide's value. `mods`: the guide mods to chase, one per line. `later`: an upcoming step. */
+export interface Step { text: string; detail?: string; have?: string[]; low?: string[]; mods?: { label: 'missing' | 'needs'; list: string[] }; later?: boolean }
 
 /** A step with what it is about, for the state export. `gear`: the row behind a gear step. */
 export interface StepInfo { step: Step; kind: 'gem' | 'gear' | 'passive'; gear?: GearResult }
@@ -25,7 +25,10 @@ function gearStep(r: GearResult): Step {
   if (r.upcoming !== undefined) detail = detail ? `${detail} (guide item at level ${r.upcoming})` : `guide item at level ${r.upcoming}`;
   // Only for an item that fits: "yours is in Charm 1" on a wrong charm would read as owning the right one.
   if (r.from && (r.baseMatch || r.pct > 0)) detail = detail ? `${detail} · yours is in ${r.from}` : `yours is in ${r.from}`;
-  return { text, ...(detail ? { detail } : {}), ...(r.matched.length ? { have: r.matched } : {}), ...(mods ? { mods } : {}) };
+  const low = lowMods(r);
+  const isLow = new Set(low);
+  const have = r.matched.filter((m) => !isLow.has(m));
+  return { text, ...(detail ? { detail } : {}), ...(have.length ? { have } : {}), ...(low.length ? { low } : {}), ...(mods ? { mods } : {}) };
 }
 
 /** Order: missing skills (with their supports), missing supports of owned skills, gear below 50% usable now (lowest first), passives not taken, then

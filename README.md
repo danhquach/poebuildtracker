@@ -39,6 +39,9 @@ The app keeps `%APPDATA%\poebuildtracker\state.json` up to date with what the wi
 
 - Unknown values are `null`. `matchPercent: 0` means "checked, no match"; `null` means level-gated (see `availableAtLevel`) or not in the guide.
 - `exportedAt` is the last write (UTC), so it stays put while nothing changes. `syncedAt` is when the character data was saved in PoB2 or pasted.
+- `matchPercent` counts how high each guide mod rolled: at or above the guide's value is full credit, below it a share (+45 of +100 is 45% of that mod), and a missing mod is 0. Lines with two numbers ("Adds 6 to 12") compare their averages, and each item line counts once. A unique matches by name only. The window uses the same score.
+- `modsMatched` lists every guide mod the item has, low rolls included. `modsLow` lists the ones below the guide's value: `yours`, `guide` and `percent`, plus `estimated: true` when PoB didn't save the roll. The app then takes the middle of the mod's range, as PoB does.
+- For a penalty ("-10% to Fire Resistance"), the smaller one is better. Only explicit mods are compared, as guides list them: an item's implicit never fills a guide mod, because the base is matched on its own.
 - `maxLevelNow` is the highest level of that skill gem your character level allows. It doesn't check attributes, and it isn't the guide's target. It is `null` for a skill with `granted: true` (from an item, the tree or your weapon type), which no uncut gem raises, and for the few gems with their own rules.
 - A support's `yours` is the tier your character has, when it isn't the guide's (`name`).
 - `guideLevel` is always `null`: `.build` guides hold no gem levels.

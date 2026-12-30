@@ -8,8 +8,11 @@ export interface SupportResult { id: string; name: string; status: GemStatus; le
 export interface GemResult { skill: string; name: string; status: GemStatus; level?: number; granted?: boolean; levelMin?: number; supports: SupportResult[] }
 /** `missing`: guide mod lines the current item lacks, as the guide writes them (`{…}` tags removed); none for a unique slot.
  *  `matched`: the item's own lines for the guide mods it has, with the guide's numbers when they differ.
+ *  `mods`: every guide mod in the guide's order, with the item's line and how much of the guide's value it reaches; none for a unique slot.
  *  `from`: the slot the item sits in, when that isn't `slot` (rings and charms fit any slot of their kind). */
-export interface GearResult { slot: string; want: string; have?: string; from?: string; baseMatch: boolean; pct: number; missing: string[]; matched: string[]; modsTotal: number; unique: boolean; upcoming?: number; next: boolean }
+/** `estimated`: PoB didn't save the roll, so `yours` is the middle of its range. */
+export interface ModMatch { guide: string; yours?: string; pct: number; estimated?: true }
+export interface GearResult { slot: string; want: string; have?: string; from?: string; baseMatch: boolean; pct: number; missing: string[]; matched: string[]; mods: ModMatch[]; modsTotal: number; unique: boolean; upcoming?: number; next: boolean }
 /** `allocated`: with no log data, the PoB tree count − 1 (the class start node), shown as "allocated (from PoB)". */
 export interface PassiveResult { taken?: number; total: number; notTaken?: number; since?: string; allocated?: number }
 
@@ -90,22 +93,98 @@ const stripTags = (s: string) => s.replace(/\{[^{}]*\}/g, '').trim();
 
 const numbers = (s: string) => s.match(/[+-]?\d+(\.\d+)?%?/g) ?? [];
 
+/** A mod line's size: the average of its numbers ("Adds 6 to 12" → 9), without the sign; 0 with no number. */
+function modValue(s: string): number {
+  const n = numbers(s).map((x) => Math.abs(parseFloat(x)));
+  const avg = n.reduce((a, b) => a + b, 0) / n.length;
+  return Number.isFinite(avg) ? avg : 0;
+}
+
+/** A penalty ("-10% to Fire Resistance"): the smaller, the better. Not so when less is the gain ("-5 Physical Damage
+ *  taken"), nor for "20% reduced Attribute Requirements": a guide lists that because more of it helps. */
+const isPenalty = (s: string) => /^-\d/.test(s) && !/\b(taken|cost|costs|requirements?)\b/i.test(s);
+
+/** 0 to 1: how much of the guide's value the item's reaches, for lines of the same mod. A better roll earns nothing extra. */
+function credit(own: number, guide: number, penalty: boolean): number {
+  if (penalty) return own <= guide ? 1 : guide / own;
+  return guide ? Math.min(1, own / guide) : 1;
+}
+
+/** 100 only when nothing falls short, 0 only when nothing counts. */
+const percent = (share: number) => (share >= 1 ? 100 : share <= 0 ? 0 : Math.min(99, Math.max(1, Math.round(100 * share))));
+
+/** Past this many copies of one mod (no real item has them), pairs go by size instead of trying every way. */
+const MAX_TRIED = 4;
+
+/** Pairs guide lines and item lines of the same mod for the most credit in total, each item line at most once.
+ *  A guide line with no line left for it has no entry. */
+function pairLines(guide: string[], own: string[]): { yours: string; share: number }[] {
+  const penalty = guide.length > 0 && isPenalty(guide[0]!);
+  // Read once: the search below looks at every pair many times.
+  const [want, have] = [guide.map(modValue), own.map(modValue)];
+  const out: { yours: string; share: number }[] = [];
+  const pair = (i: number, j: number) => (out[i] = { yours: own[j]!, share: credit(have[j]!, want[i]!, penalty) });
+  if (guide.length > MAX_TRIED || own.length > MAX_TRIED) {
+    const best = (values: number[]) => values.map((v, i) => ({ i, v })).sort((a, b) => (penalty ? a.v - b.v : b.v - a.v));
+    const lines = best(have);
+    best(want).slice(0, lines.length).forEach(({ i }, rank) => pair(i, lines[rank]!.i));
+    return out;
+  }
+  let best = { score: -1, picks: [] as (number | undefined)[] };
+  const walk = (i: number, score: number, picks: (number | undefined)[]) => {
+    if (i === guide.length) {
+      if (score > best.score) best = { score, picks };
+      return;
+    }
+    have.forEach((v, j) => {
+      if (!picks.includes(j)) walk(i + 1, score + credit(v, want[i]!, penalty), [...picks, j]);
+    });
+    walk(i + 1, score, [...picks, undefined]);
+  };
+  walk(0, 0, []);
+  best.picks.forEach((j, i) => j !== undefined && pair(i, j));
+  return out;
+}
+
+function groupLines(lines: string[]): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  for (const l of lines) {
+    const key = normMod(l);
+    const same = out.get(key);
+    if (same) same.push(l);
+    else out.set(key, [l]);
+  }
+  return out;
+}
+
+/** The item's line for a guide mod, with the guide's numbers when they differ. */
+const matchText = ({ guide, yours }: ModMatch) => (yours === guide ? guide : `${yours} (guide: ${numbers(guide).join(', ')})`);
+
+/** The mods the item has below the guide's value, as `matched` writes them. */
+export const lowMods = (r: Pick<GearResult, 'mods'>): string[] => r.mods.filter((m) => m.yours !== undefined && m.pct < 100).map(matchText);
+
 /** How well one item fills one guide slot. */
 function rate(want: GuideSlot, item: CharItem | undefined) {
-  if (want.unique) return { baseMatch: false, pct: item?.name === want.unique ? 100 : 0, missing: [], matched: [] };
-  if (!item) return { baseMatch: false, pct: 0, missing: want.mods.map(stripTags), matched: [] };
+  if (want.unique) return { baseMatch: false, pct: item?.name === want.unique ? 100 : 0, missing: [], matched: [], mods: [] };
+  const guide = want.mods.map(stripTags);
+  if (!item) return { baseMatch: false, pct: 0, missing: guide, matched: [], mods: guide.map((g): ModMatch => ({ guide: g, pct: 0 })) };
   const baseMatch = !!want.base && (item.base === want.base || item.name.includes(want.base) || sameFlask(want.base, item));
-  const have = new Map(item.mods.map((m) => [normMod(m), m]));
-  const missing: string[] = [];
-  const matched: string[] = [];
-  for (const m of want.mods) {
-    const own = have.get(normMod(m));
-    const guide = stripTags(m);
-    if (own === undefined) missing.push(guide);
-    else matched.push(own === guide ? own : `${own} (guide: ${numbers(guide).join(', ')})`);
-  }
-  const pct = want.mods.length ? Math.round((100 * matched.length) / want.mods.length) : baseMatch ? 100 : 0;
-  return { baseMatch, pct, missing, matched };
+  const own = groupLines(item.mods);
+  const pairs = new Map([...groupLines(guide)].map(([key, lines]) => [key, pairLines(lines, own.get(key) ?? [])]));
+  const estimated = new Set(item.estimated);
+  const seen = new Map<string, number>();
+  let total = 0;
+  const mods = guide.map((g): ModMatch => {
+    const key = normMod(g);
+    const n = seen.get(key) ?? 0;
+    seen.set(key, n + 1);
+    const match = pairs.get(key)?.[n];
+    if (!match) return { guide: g, pct: 0 };
+    total += match.share;
+    return { guide: g, yours: match.yours, pct: percent(match.share), ...(estimated.has(match.yours) ? { estimated: true as const } : {}) };
+  });
+  const pct = mods.length ? percent(total / mods.length) : baseMatch ? 100 : 0;
+  return { baseMatch, pct, missing: mods.filter((m) => m.yours === undefined).map((m) => m.guide), matched: mods.filter((m) => m.yours !== undefined).map(matchText), mods };
 }
 
 /** A charm is its base (Thawing, Amethyst…), so the base outweighs any mods; on a ring it's worth half the mods. */

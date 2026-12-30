@@ -98,12 +98,75 @@ describe('gear', () => {
     expect(row('Weapon 2')).toMatchObject({ want: 'Rattling Sceptre', have: 'Agitative Rattling Sceptre of the Wrestler', baseMatch: true });
   });
 
-  it('Helmet % = guide mod lines matched, numbers ignored', () => {
-    const want = act1.gear.find((g) => g.slot === 'Helmet')!.mods;
-    const have = new Set(snap.items['Helmet']!.mods.map((m) => m.replace(/\d+(\.\d+)?/g, '#')));
-    const matched = want.filter((m) => have.has(m.replace(/\d+(\.\d+)?/g, '#'))).length;
-    expect(matched).toBeGreaterThan(0);
-    expect(row('Helmet').pct).toBe(Math.round((100 * matched) / want.length));
+  const belt = (want: string[], own: string[]) =>
+    compareGear(stage({ gear: [{ slot: 'Belt', base: 'Linen Belt', mods: want }] }), char({ items: { Belt: { rarity: 'RARE', name: 'Belt A', base: 'Linen Belt', mods: own } } }))[0]!;
+  const life = (n: number) => `+${n} to maximum Life`;
+
+  it('% follows how high each guide mod rolled', () => {
+    expect(belt([life(100)], [life(45)])).toMatchObject({ pct: 45, mods: [{ guide: life(100), yours: life(45), pct: 45 }] });
+    expect(belt([life(100)], [life(100)]).pct).toBe(100);
+    expect(belt([life(100)], [life(300)])).toMatchObject({ pct: 100, mods: [{ pct: 100 }] });
+    expect(belt([life(100)], [])).toMatchObject({ pct: 0, mods: [{ guide: life(100), pct: 0 }] });
+    // A high roll doesn't make up for a missing mod.
+    expect(belt([life(100), '+5 to Strength'], [life(300)]).pct).toBe(50);
+    expect(belt([life(100), '+5 to Strength'], [life(45), '+5 to Strength']).pct).toBe(73);
+  });
+
+  it('100% only when no mod is low, 0% only when none counts', () => {
+    expect(belt([life(1000)], [life(999)])).toMatchObject({ pct: 99, mods: [{ pct: 99 }] });
+    expect(belt([life(1000)], [life(1)]).pct).toBe(1);
+  });
+
+  it('two numbers compare their averages; a mod without numbers counts in full', () => {
+    expect(belt(['Adds 6 to 12 Physical Damage'], ['Adds 1 to 5 Physical Damage']).pct).toBe(33);
+    expect(belt(['Adds 6 to 12 Physical Damage'], ['Adds 4 to 14 Physical Damage']).pct).toBe(100);
+    expect(belt(['Cannot be Frozen'], ['Cannot be Frozen']).pct).toBe(100);
+  });
+
+  it('a repeated mod: each item line counts once, paired for the best total', () => {
+    expect(belt([life(100), life(100)], [life(100)])).toMatchObject({ pct: 50, missing: [life(100)] });
+    expect(belt([life(100), life(10)], [life(20)])).toMatchObject({ pct: 50, mods: [{ guide: life(100), pct: 0 }, { yours: life(20), pct: 100 }] });
+    expect(belt([life(50), life(100)], [life(100), life(49)]).mods.map((m) => m.yours)).toEqual([life(49), life(100)]);
+    expect(belt([life(10), life(100)], [life(100), life(10)]).pct).toBe(100);
+  });
+
+  it('a higher roll never lowers the match, and many copies stay fast', () => {
+    for (const other of [5, 40, 60, 95]) {
+      let last = 0;
+      for (let n = 1; n <= 130; n++) {
+        const { pct } = belt([life(50), life(100), life(90)], [life(other), life(n)]);
+        expect(pct).toBeGreaterThanOrEqual(last);
+        last = pct;
+      }
+    }
+    const many = Array.from({ length: 3000 }, (_, i) => life(i + 1));
+    const t = performance.now();
+    expect(belt(many, [...many].reverse()).pct).toBe(100);
+    expect(performance.now() - t).toBeLessThan(500);
+  });
+
+  it('a penalty counts the other way round; reduced and "taken" mods do not', () => {
+    const fire = (n: number) => `-${n}% to Fire Resistance`;
+    expect(belt([fire(10)], [fire(5)]).pct).toBe(100);
+    expect(belt([fire(10)], [fire(10)]).pct).toBe(100);
+    expect(belt([fire(10)], [fire(20)]).pct).toBe(50);
+    expect(belt([fire(10)], ['+20% to Fire Resistance'])).toMatchObject({ pct: 0, missing: [fire(10)] });
+    const req = (n: number) => `${n}% reduced Attribute Requirements`;
+    expect([10, 20, 30].map((n) => belt([req(20)], [req(n)]).pct)).toEqual([50, 100, 100]);
+    const taken = (n: number) => `-${n} Physical Damage taken from Attack Hits`;
+    expect([5, 10, 15].map((n) => belt([taken(10)], [taken(n)]).pct)).toEqual([50, 100, 100]);
+  });
+
+  it('an estimated roll is marked', () => {
+    const g = stage({ gear: [{ slot: 'Belt', base: 'Linen Belt', mods: [life(100)] }] });
+    const c = char({ items: { Belt: { rarity: 'RARE', name: 'Belt A', base: 'Linen Belt', mods: [life(70)], estimated: [life(70)] } } });
+    expect(compareGear(g, c)[0]!.mods).toEqual([{ guide: life(100), yours: life(70), pct: 70, estimated: true }]);
+  });
+
+  it('a ring goes where its rolls fit best', () => {
+    const ringOf = (n: number) => ({ rarity: 'RARE' as const, name: `Ring ${n}`, base: 'Iron Ring', mods: [life(n)] });
+    const g = stage({ gear: [{ slot: 'Ring 1', base: 'Iron Ring', mods: [life(100)] }, { slot: 'Ring 2', base: 'Iron Ring', mods: [life(10)] }] });
+    expect(compareGear(g, char({ items: { 'Ring 1': ringOf(10), 'Ring 2': ringOf(100) } })).map((r) => [r.have, r.pct])).toEqual([['Ring 100', 100], ['Ring 10', 100]]);
   });
 
   it('has exactly one next item: the lowest % that is not gated', () => {
@@ -212,7 +275,8 @@ describe('gear', () => {
     expect(compareGear(g, c)[0]).toMatchObject({
       matched: ['+22 to maximum Life (guide: +60)', '+6% to Fire Resistance', 'Adds 1 to 3 Physical Damage (guide: 6, 12)'],
       missing: ['+5 to Strength'],
-      pct: 75,
+      // (22/60 + 1 + 2/9 + 0) / 4
+      pct: 40,
     });
   });
 
@@ -227,7 +291,7 @@ describe('gear', () => {
   it('lists the guide mods the item lacks, as the guide writes them', () => {
     const h = row('Helmet');
     expect(h.modsTotal).toBe(act1.gear.find((g) => g.slot === 'Helmet')!.mods.length);
-    expect(h.modsTotal).toBe(h.missing.length + Math.round((h.pct / 100) * h.modsTotal));
+    expect(h.modsTotal).toBe(h.missing.length + h.matched.length);
     expect(h.missing.every((m) => !m.includes('{'))).toBe(true);
   });
 
@@ -252,7 +316,7 @@ describe('gear', () => {
     expect(belt!.missing).toEqual(['+30 to maximum Life', '+6% to Fire Resistance']);
     expect(belt!.modsTotal).toBe(2);
     expect(boots!.upcoming).toBe(30);
-    expect(boots!.pct).toBe(50);
+    expect(boots!.pct).toBe(38);
     expect(boots!.missing).toEqual(['+11% to Lightning Resistance']);
   });
 });

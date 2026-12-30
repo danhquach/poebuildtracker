@@ -76,6 +76,7 @@ function gearRow(slot: string, r: GearResult | undefined, from: string, snap: Ch
     unique: r ? r.unique : null,
     modsHave: item?.mods ?? [],
     modsMatched: r?.matched ?? [],
+    modsLow: (r?.mods ?? []).filter((m) => m.yours !== undefined && m.pct < 100).map((m) => ({ yours: m.yours, guide: m.guide, percent: m.pct, ...(m.estimated ? { estimated: true } : {}) })),
     modsMissing: r?.missing ?? [],
   };
 }

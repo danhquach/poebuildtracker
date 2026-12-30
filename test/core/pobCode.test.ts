@@ -61,6 +61,28 @@ describe('item text', () => {
   });
 });
 
+describe('rolled mods', () => {
+  const item = (...lines: string[]) => parseItemText(['Rarity: RARE', 'Doom Grip', 'Rope Cuffs', 'Implicits: 0', ...lines].join('\n'))!;
+
+  it('a range and its {range:} tag give the real roll', () => {
+    expect(item('{range:0.053}+(60-79) to maximum Life').mods).toEqual(['+61 to maximum Life']);
+    expect(item('{tags:life}{range:0}+(60-79) to maximum Life', '{range:1}(10-20)% increased Armour').mods).toEqual(['+60 to maximum Life', '20% increased Armour']);
+    expect(item('{range:0.5}Adds (1-3) to (6-10) Physical Damage').mods).toEqual(['Adds 2 to 8 Physical Damage']);
+    expect(item('{range:0.5}(1.2-1.8)% of Damage Leeched as Life').mods).toEqual(['1.5% of Damage Leeched as Life']);
+    expect(item('{range:0.5}-(10-20)% to Fire Resistance', '{range:0}(-20--10)% to Cold Resistance').mods).toEqual(['-15% to Fire Resistance', '-20% to Cold Resistance']);
+    expect(item('{range:0.5}+(60-80) to maximum Life')).not.toHaveProperty('estimated');
+  });
+
+  it('without the tag: the middle of the range, marked as estimated', () => {
+    expect(item('+(60-80) to maximum Life', '+5 to Strength')).toMatchObject({ mods: ['+70 to maximum Life', '+5 to Strength'], estimated: ['+70 to maximum Life'] });
+  });
+
+  it('keeps an absurd item small', () => {
+    expect(item(...Array(1000).fill('+5 to Strength')).mods).toHaveLength(60);
+    expect(item('+' + '5'.repeat(600) + ' to Strength').mods).toEqual([]);
+  });
+});
+
 describe('item variants and flags', () => {
   it('keeps only the selected variant and drops flag lines', () => {
     const item = parseItemText(

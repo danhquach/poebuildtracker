@@ -201,6 +201,8 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .next-list .mods li::before { content: '✗'; position: absolute; left: 0; top: 1px; font-size: .85em; }
 .next-list .mods-label.have, .next-list .mods.have li { color: var(--have); }
 .next-list .mods.have li::before { content: '✓'; }
+.next-list .mods-label.low, .next-list .mods.low li { color: var(--partial); }
+.next-list .mods.low li::before { content: '↓'; }
 .next-list > li.done::before { content: '✓'; color: var(--have); }
 
 /* ---- footer ---- */

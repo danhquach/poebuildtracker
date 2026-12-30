@@ -7,7 +7,8 @@ export interface Stage { name: string; file: string; skills: GuideSkill[]; gear:
 export interface Guide { key: string; title: string; ascendancy: string; stages: Stage[]; skipped: string[] }
 
 export type Rarity = 'NORMAL' | 'MAGIC' | 'RARE' | 'UNIQUE';
-export interface CharItem { rarity: Rarity; name: string; base: string; mods: string[] }
+/** `estimated`: the `mods` whose roll PoB didn't save, taken at the middle of their range. */
+export interface CharItem { rarity: Rarity; name: string; base: string; mods: string[]; estimated?: string[] }
 /** From PoB: the gem's own level, the monster id of a spectre or companion, and whether an item, the tree or the
  *  weapon type grants the skill (its level then follows the item or character, not an uncut gem). */
 export interface GemInfo { level?: number; minion?: string; granted?: boolean }
