@@ -26,7 +26,16 @@ export interface StateInput {
 /** Null for a granted skill: no uncut gem raises it. */
 const maxLevelNow = (id: string, granted: boolean | undefined, level: number | null) => (granted || level === null ? null : (maxGemLevel(id, level) ?? null));
 
-function guideGem(g: GemResult, level: number | null) {
+/** The supports the character has in this skill that the guide doesn't list for it. */
+function extraSupports(g: GemResult, snap: CharacterSnapshot) {
+  const { family } = gemFamily(g.skill);
+  const listed = new Set(g.supports.map((s) => gemFamily(s.id).family));
+  const own = snap.skillGroups.filter((group) => group.some((id) => gemFamily(id).family === family)).flat();
+  const names = own.filter((id) => id.startsWith('Support') && !listed.has(gemFamily(id).family)).map((id) => gemName(id));
+  return [...new Set(names)].map((name) => ({ name, have: true as const }));
+}
+
+function guideGem(g: GemResult, level: number | null, snap: CharacterSnapshot) {
   return {
     skill: g.name,
     have: g.status === 'have',
@@ -38,6 +47,7 @@ function guideGem(g: GemResult, level: number | null) {
     guideLevel: null,
     availableAtLevel: g.status === 'upcoming' ? (g.levelMin ?? null) : null,
     supports: g.supports.map((s) => ({ name: s.name, have: s.status === 'have', status: s.status, ...(s.own ? { yours: s.own.name } : {}) })),
+    extraSupports: extraSupports(g, snap),
   };
 }
 
@@ -137,7 +147,7 @@ export function buildState(o: StateInput) {
       ...(gear ? { matchPercent: gear.upcoming === undefined ? gear.pct : null, availableAtLevel: gear.upcoming ?? null, baseMatch: gear.baseMatch, unique: gear.unique } : {}),
       ...(step.later ? { later: true } : {}),
     })),
-    gems: own ? [...e.gems.map((g) => guideGem(g, level)), ...extraGems(stage, own, level)] : [],
+    gems: own ? [...e.gems.map((g) => guideGem(g, level, own)), ...extraGems(stage, own, level)] : [],
     gear: own ? gearRows(e.gear, own) : [],
   };
 }
