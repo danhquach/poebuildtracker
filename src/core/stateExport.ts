@@ -37,7 +37,7 @@ function guideGem(g: GemResult, level: number | null) {
     // .build guides give character levels for gems, never gem levels.
     guideLevel: null,
     availableAtLevel: g.status === 'upcoming' ? (g.levelMin ?? null) : null,
-    supports: g.supports.map((s) => ({ name: s.name, have: s.status === 'have', status: s.status })),
+    supports: g.supports.map((s) => ({ name: s.name, have: s.status === 'have', status: s.status, ...(s.own ? { yours: s.own.name } : {}) })),
   };
 }
 

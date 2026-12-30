@@ -14,7 +14,8 @@ Status: v0.1 — core parsers, guide comparison and the desktop window. See [doc
    - **Sync**: copy a PoB code (PoB2 **Import/Export Build → Generate**, or the Path of Building export on your poe.ninja character page), then click **Sync**.
    - **Paste code**: paste a code or a `https://maxroll.gg/poe2/pob/…` link.
 5. Play. The header follows your character, act and zone live, and so do passives. The game log also has other players' level-ups: the app leaves them out, and if one still shows up in the header, click **Not me**. Gems and gear come from PoB: when the app says your character changed, save in PoB2 again (or Sync). The game log doesn't record gems or gear, and Mobalytics/poe.ninja links can't be read by the app.
-6. Gems and gear show the game's own icons, read from your PoE2 install (the folder that holds `logs\Client.txt`). The first time takes a moment; after that they come from a cache in `%APPDATA%\poebuildtracker\icons`, rebuilt after a game patch. Nothing is downloaded, and no game art ships with the app. If the game files can't be read, names show as text with one notice.
+6. The Gems panel shows each skill's own level as PoB has it (`Lv 12`, without "+levels" from gear), and `granted` when an item, the tree or your weapon type gives the skill. It is as fresh as your last PoB save or sync.
+7. Gems and gear show the game's own icons, read from your PoE2 install (the folder that holds `logs\Client.txt`). The first time takes a moment; after that they come from a cache in `%APPDATA%\poebuildtracker\icons`, rebuilt after a game patch. Nothing is downloaded, and no game art ships with the app. If the game files can't be read, names show as text with one notice.
 
 Everything stays on your PC. The app makes two kinds of network request: the optional maxroll link, and an update check against this repo's GitHub releases at start and once a day. When a newer release is out, the app downloads it in the background and shows **Restart to update** (if you don't click it, the update installs when you close the app). Untick **Check for updates automatically** at the bottom of the window to stop all update requests; **Check now** still checks when you click it. Settings and snapshots are JSON files in `%APPDATA%\poebuildtracker`.
 
@@ -25,6 +26,7 @@ The app keeps `%APPDATA%\poebuildtracker\state.json` up to date with what the wi
 - Unknown values are `null`. `matchPercent: 0` means "checked, no match"; `null` means level-gated (see `availableAtLevel`) or not in the guide.
 - `exportedAt` is the last write (UTC), so it stays put while nothing changes. `syncedAt` is when the character data was saved in PoB2 or pasted.
 - `maxLevelNow` is the highest level of that skill gem your character level allows. It doesn't check attributes, and it isn't the guide's target. It is `null` for a skill with `granted: true` (from an item, the tree or your weapon type), which no uncut gem raises, and for the few gems with their own rules.
+- A support's `yours` is the tier your character has, when it isn't the guide's (`name`).
 - `guideLevel` is always `null`: `.build` guides hold no gem levels.
 - `warning` is `class-mismatch` (PoB data is for another character, so gems and gear are empty), `stale`, `looks-like-guide` or `null`.
 - New fields can appear at any time; a renamed or removed one raises `schemaVersion`.

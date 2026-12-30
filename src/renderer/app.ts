@@ -1,5 +1,5 @@
 import type { UpdateState } from '../main/autoUpdate';
-import { guideTitle, updateBanner } from './format';
+import { guideTitle, skillNotes, supportText, updateBanner } from './format';
 import type { ViewModel } from './view';
 
 type VM = ViewModel & { logPath?: string; needsLog: boolean; watching: boolean; appVersion: string; checkUpdates: boolean; update?: UpdateState; hasCharacter: boolean; guideImported: boolean; logCharacter?: string };
@@ -54,7 +54,6 @@ function withIcon(url: string | undefined, text: string): HTMLElement | string {
 }
 
 const MARK: Record<string, string> = { have: '✓', missing: '✗', elsewhere: '◐', upgrade: '↑', upcoming: '⏳' };
-const NOTE: Record<string, string> = { elsewhere: 'under another skill', upgrade: 'upgrade the tier' };
 
 let lastHeader = '';
 
@@ -146,15 +145,15 @@ function renderGems(vm: VM) {
     const li = el('li', g.status);
     const row = el('div', 'skill');
     row.append(el('span', 'mark', MARK[g.status]), ...icon(g.icon), g.name);
-    if (g.status === 'upcoming') row.append(el('span', 'note', `at level ${g.levelMin}`));
-    else if (NOTE[g.status]) row.append(el('span', 'note', NOTE[g.status]));
+    row.append(...skillNotes(g).map((n) => el('span', 'note', `· ${n}`)));
     li.append(row);
     if (g.supports.length) {
       const sup = el('ul', 'supports');
       sup.append(...g.supports.map((s) => {
         const si = el('li', s.status);
-        si.append(el('span', 'mark', MARK[s.status]), ...icon(s.icon, 'icon small'), s.name);
-        si.title = s.status === 'upcoming' ? `at level ${s.levelMin}` : (NOTE[s.status] ?? s.status);
+        const { name, title } = supportText(s);
+        si.append(el('span', 'mark', MARK[s.status]), ...icon(s.icon, 'icon small'), name);
+        si.title = title;
         return si;
       }));
       li.append(sup);

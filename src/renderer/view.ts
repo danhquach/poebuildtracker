@@ -58,7 +58,7 @@ const withIcon = <T>(row: T, key: string, url: string | undefined): T => (url ? 
 
 function withGemIcons(gems: GemResult[], icons: IconLookup | undefined): GemView[] {
   if (!icons) return gems;
-  return gems.map((g) => withIcon({ ...g, supports: g.supports.map((s) => withIcon(s, 'icon', icons.gem(s.id))) }, 'icon', icons.gem(g.skill)));
+  return gems.map((g) => withIcon({ ...g, supports: g.supports.map((s) => withIcon(s, 'icon', icons.gem((s.status === 'have' && s.own?.id) || s.id))) }, 'icon', icons.gem(g.skill)));
 }
 
 /** Rows follow the stage's gear in order: the guide's item art, and the character's own (a unique's, else its base's). */
