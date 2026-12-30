@@ -2,7 +2,8 @@ import { gemFamily, gemName, minionName, normGemId } from './gems';
 import type { CharItem, CharLogState, CharacterSnapshot, GemInfo, GemRef, GuideSlot, Stage } from './types';
 
 export type GemStatus = 'have' | 'missing' | 'elsewhere' | 'upgrade' | 'upcoming';
-export interface SupportResult { id: string; name: string; status: GemStatus; levelMin?: number }
+/** `own`: the tier the character has in this skill, when it isn't the guide's. */
+export interface SupportResult { id: string; name: string; status: GemStatus; levelMin?: number; own?: { id: string; name: string } }
 /** `level`: the character's own gem level, when known. `granted`: they have it only from an item, the tree or the weapon type. */
 export interface GemResult { skill: string; name: string; status: GemStatus; level?: number; granted?: boolean; levelMin?: number; supports: SupportResult[] }
 /** `missing`: guide mod lines the current item lacks, as the guide writes them (`{…}` tags removed); none for a unique slot.
@@ -23,6 +24,13 @@ function inGroup(id: string, group: string[]): 'have' | 'upgrade' | undefined {
     best = 'upgrade';
   }
   return best;
+}
+
+/** The highest tier of `id`'s family in these groups, when it isn't `id`'s own tier. */
+function ownTier(id: string, groups: string[][]): Pick<SupportResult, 'own'> {
+  const want = gemFamily(id);
+  const [best] = groups.flat().filter((g) => gemFamily(g).family === want.family).sort((a, b) => gemFamily(b).tier - gemFamily(a).tier);
+  return best && gemFamily(best).tier !== want.tier ? { own: { id: normGemId(best), name: gemName(best) } } : {};
 }
 
 /** What PoB says about the gems of `id`'s family in one group. */
@@ -47,8 +55,8 @@ export function compareGems(stage: Stage, snap: CharacterSnapshot, level = snap.
     const supports = skill.supports.map((sup): SupportResult => {
       if (ownGroups.length) {
         const here = ownGroups.map((g) => inGroup(sup.id, g));
-        if (here.includes('have')) return gemResult(sup, 'have');
-        if (here.includes('upgrade')) return gemResult(sup, 'upgrade');
+        if (here.includes('have')) return { ...gemResult(sup, 'have'), ...ownTier(sup.id, ownGroups) };
+        if (here.includes('upgrade')) return { ...gemResult(sup, 'upgrade'), ...ownTier(sup.id, ownGroups) };
         if (snap.skillGroups.some((g) => inGroup(sup.id, g))) return gemResult(sup, 'elsewhere');
       }
       // A support can't go in before its skill: it waits for the later of the two gates.

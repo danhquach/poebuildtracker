@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { parseBuildFile } from '../../src/core/buildGuide';
 import { applyLogLines, createLogState } from '../../src/core/clientLog';
 import { checkBinding, compareGear, compareGems, comparePassives, normMod } from '../../src/core/compare';
+import { gemName } from '../../src/core/gems';
 import { decodePobCode, parseCharacter } from '../../src/core/pobCode';
 import type { CharLogState, CharacterSnapshot, Stage } from '../../src/core/types';
 
@@ -43,6 +44,14 @@ describe('gem rules', () => {
     const rev = stage({ skills: [{ id: 'SkillGemContagion', supports: [{ id: 'SupportGemZenith' }] }] });
     const high = char({ skillGroups: [['SkillGemContagion', 'SupportGemZenithTwo']] });
     expect(compareGems(rev, high)[0]!.supports[0]!.status).toBe('have');
+  });
+
+  it("says which tier the character has when it isn't the guide's", () => {
+    const own = (want: string, ...have: string[]) => compareGems(stage({ skills: [{ id: 'SkillGemContagion', supports: [{ id: want }] }] }), char({ skillGroups: [['SkillGemContagion', ...have]] }))[0]!.supports[0]!.own;
+    expect(own('SupportGemZenith', 'SupportGemZenithTwo')).toEqual({ id: 'SupportGemZenithTwo', name: gemName('SupportGemZenithTwo') });
+    expect(own('SupportGemZenithTwo', 'SupportGemZenith')).toEqual({ id: 'SupportGemZenith', name: gemName('SupportGemZenith') });
+    expect(own('SupportGemZenith', 'SupportGemZenith')).toBeUndefined();
+    expect(own('SupportGemZenith')).toBeUndefined();
   });
 
   it('a lower-tier skill → upgrade', () => {
