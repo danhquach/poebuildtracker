@@ -2,12 +2,13 @@ import { app, BrowserWindow, clipboard, dialog, ipcMain, net, protocol, session,
 import { execFile } from 'node:child_process';
 import { unwatchFile, watch, watchFile, type FSWatcher } from 'node:fs';
 import { access, readFile, stat } from 'node:fs/promises';
-import { join } from 'node:path';
+import { basename, join, parse } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { PobCodeError, parseCharacterInput } from '../core/pobCode';
 import { groupGuides } from '../core/buildGuide';
 import { createLogState } from '../core/clientLog';
 import { pickGuide, pickStage } from '../core/stage';
+import { MAX_DESCRIPTION, buildReport, reportLink, tooLong, type Report } from '../core/report';
 import { buildState } from '../core/stateExport';
 import type { CharacterSnapshot, Guide, LogState } from '../core/types';
 import { buildViewModel, guideTitle, type ViewModel } from '../renderer/view';
@@ -129,24 +130,40 @@ const updates = new UpdateController({
   openPage: (url) => void shell.openExternal(url),
 });
 
+function currentState() {
+  const { guide, stage, loadedAt } = shown();
+  return buildState({
+    appVersion: app.getVersion(),
+    guide,
+    guideName: guide && guideTitle(guide.title),
+    guideLoadedAt: loadedAt,
+    stage,
+    snap: snapshot(),
+    log: logPath ? logState : undefined,
+    sourceFile: settings.pobFile,
+    sourceFileModifiedAt: pobSavedAt,
+  });
+}
+
 /** `<userData>/state.json`: the state on show, for other programs to read. */
-const stateFile = new StateExporter(
-  () => {
-    const { guide, stage, loadedAt } = shown();
-    return buildState({
-      appVersion: app.getVersion(),
-      guide,
-      guideName: guide && guideTitle(guide.title),
-      guideLoadedAt: loadedAt,
-      stage,
-      snap: snapshot(),
-      log: logPath ? logState : undefined,
-      sourceFile: settings.pobFile,
-      sourceFileModifiedAt: pobSavedAt,
-    });
-  },
-  (state) => store.save('state', state, 2),
-);
+const stateFile = new StateExporter(currentState, (state) => store.save('state', state, 2));
+
+/** The report last shown in the preview: the only one that can be sent. */
+let previewed: Report | undefined;
+function previewReport(description: string): (Report & { paste: boolean }) | { error: string } {
+  previewed = undefined;
+  const pob = settings.pobFile;
+  const report = buildReport({
+    description,
+    state: currentState(),
+    notices: view().notices,
+    mine: [...(logState.active ? [logState.active] : []), ...Object.keys(snapshots.byChar), ...(pob ? [basename(pob), parse(pob).name] : []), basename(app.getPath('home'))],
+    others: [...Object.keys(logState.chars), ...logState.others, ...(settings.notMine ?? [])],
+  });
+  if (tooLong(report)) return { error: "This report is too long for GitHub, so it can't be sent" };
+  previewed = report;
+  return { ...report, paste: reportLink(report).paste };
+}
 
 function push() {
   stateFile.schedule();
@@ -399,6 +416,21 @@ function registerIpc() {
     store.save('settings', settings);
     await reloadGuides();
     push();
+  });
+  handle('report:preview', (description) => {
+    const d = str(description, MAX_DESCRIPTION)?.trim();
+    return d ? previewReport(d) : { error: 'Describe the problem first' };
+  });
+  handle('report:send', async () => {
+    if (!previewed) return { error: 'Preview the report first' };
+    const { url, paste } = reportLink(previewed);
+    try {
+      if (paste) clipboard.writeText(previewed.data);
+      await shell.openExternal(url);
+      return {};
+    } catch {
+      return { error: "Couldn't open the browser. Nothing was sent." };
+    }
   });
   handle('update:act', () => updates.act());
   handle('update:check', () => updates.check(true));

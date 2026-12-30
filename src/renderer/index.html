@@ -78,10 +78,31 @@
     <footer class="foot">
       <p id="passives" class="passives"></p>
       <ul id="notices" class="notices"></ul>
-      <span class="check-updates"><label><input type="checkbox" id="check-updates" /> Check for updates automatically</label> <button id="check-now" class="btn small" type="button">Check now</button> <span id="app-version" class="dim"></span>
+      <span class="check-updates"><label><input type="checkbox" id="check-updates" /> Check for updates automatically</label> <button id="check-now" class="btn small" type="button">Check now</button> <button id="report-open" class="btn small" type="button">Report a problem</button> <span id="app-version" class="dim"></span>
         <span id="update" class="update" role="status" hidden><span id="update-text"></span> <button id="update-dl" class="btn primary small" type="button" hidden>Download</button></span>
       </span>
     </footer>
+    <dialog id="report" class="report" aria-labelledby="report-h">
+      <h2 id="report-h">Report a problem</h2>
+      <form id="report-form">
+        <label for="report-text">What is wrong, and what did you expect?</label>
+        <textarea id="report-text" rows="4" maxlength="1000" required></textarea>
+        <p class="dim">Your character's name, file paths and the player names the app knows are taken out; read the preview for any other. The report is <strong>public</strong> on GitHub, under your GitHub account. Nothing is sent until you submit it there.</p>
+        <button type="submit" id="report-preview" class="btn">Preview</button>
+      </form>
+      <section id="report-out" hidden>
+        <p>This is everything in the report:</p>
+        <p id="report-title" class="report-title"></p>
+        <pre id="report-data" tabindex="0" aria-label="Report"></pre>
+        <p id="report-paste" class="dim">The report is too long for a link. The button copies it: paste it (Ctrl+V) into the <strong>Report</strong> box on GitHub.</p>
+      </section>
+      <p id="report-error" class="error" role="alert" hidden></p>
+      <p id="report-done" role="status" hidden></p>
+      <div class="report-actions">
+        <button id="report-send" class="btn primary" type="button" hidden></button>
+        <button id="report-close" class="btn ghost" type="button">Close</button>
+      </div>
+    </dialog>
     <script src="app.js"></script>
   </body>
 </html>

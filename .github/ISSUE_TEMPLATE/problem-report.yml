@@ -1,0 +1,21 @@
+name: Problem report
+description: Something the tracker shows is wrong. Easiest from the app, with Report a problem.
+title: 'Report: '
+labels: [app-report]
+body:
+  - type: markdown
+    attributes:
+      value: This repo is public, and so is this report. If the app copied the report for you, paste it below (Ctrl+V).
+  - type: textarea
+    id: report
+    attributes:
+      label: Report
+      description: The text from **Report a problem** in the app. It holds your description too.
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything to add?
+      description: Optional, for example a screenshot. Crop out character names first.

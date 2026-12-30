@@ -18,6 +18,8 @@ contextBridge.exposeInMainWorld('api', {
   checkUpdatesNow: () => ipcRenderer.invoke('update:check'),
   setUpdates: (on: boolean) => ipcRenderer.invoke('update:toggle', on === true),
   loadGuide: () => ipcRenderer.invoke('guide:load'),
+  previewReport: (description: string) => ipcRenderer.invoke('report:preview', String(description)),
+  sendReport: () => ipcRenderer.invoke('report:send'),
   onChange: (cb: (vm: unknown) => void) => {
     ipcRenderer.on('state:changed', (_e, vm) => cb(vm));
   },
