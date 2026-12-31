@@ -1,7 +1,7 @@
 import { inflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import type { Rgba } from '../../src/main/dds';
-import { crc32, encodePng, fitWithin, flaskIcon } from '../../src/main/png';
+import { crc32, crop, disc, encodePng, fitWithin, flaskIcon } from '../../src/main/png';
 
 function img(width: number, height: number, px: number[][]): Rgba {
   return { width, height, data: Uint8Array.from(px.flat()) };
@@ -78,5 +78,25 @@ describe('flaskIcon', () => {
   it('leaves art that is not three 1×2 frames alone', () => {
     const square = img(2, 2, new Array(4).fill([1, 2, 3, 4]));
     expect(flaskIcon(square)).toBe(square);
+  });
+});
+
+describe('crop', () => {
+  const grid = img(3, 2, [1, 2, 3, 4, 5, 6].map((n) => [n, n, n, 255]));
+
+  it('takes the part between two pixels, both included, and stops at the edge', () => {
+    expect(crop(grid, [1, 0, 2, 1])).toEqual(img(2, 2, [2, 3, 5, 6].map((n) => [n, n, n, 255])));
+    expect(crop(grid, [2, 1, 9, 9])).toEqual(img(1, 1, [[6, 6, 6, 255]]));
+    expect(() => crop(grid, [5, 0, 9, 1])).toThrow(/outside/);
+  });
+});
+
+describe('disc', () => {
+  it('cuts the corners off and leaves the source alone', () => {
+    const square = img(8, 8, new Array(64).fill([9, 9, 9, 200]));
+    const { data } = disc(square);
+    const alpha = (x: number, y: number) => data[(y * 8 + x) * 4 + 3];
+    expect([alpha(0, 0), alpha(7, 7), alpha(4, 4), alpha(1, 4)]).toEqual([0, 0, 200, 200]);
+    expect(square.data[3]).toBe(200);
   });
 });

@@ -6,6 +6,16 @@ export interface MapNode { id: string; name: string; x: number; y: number; kind?
 export type MapEdge = [a: number, b: number, cx?: number, cy?: number];
 export interface TreeMap { nodes: MapNode[]; edges: MapEdge[] }
 
+/** The game's pictures for the tree, each as a number the window can ask for. */
+export interface TreeArt {
+  /** A frame's picture for a node that isn't taken, can be taken next, and is taken. */
+  frames: [normal: number, next: number, taken: number][];
+  /** By node id: an index into `frames`, and the node's icon. */
+  nodes: Record<string, [frame: number, icon?: number]>;
+  /** The faint symbol in the middle of a group of nodes. */
+  emblems: [x: number, y: number, picture: number][];
+}
+
 interface MapIndex { at: Map<string, MapNode>; near: Map<string, string[]> }
 const indexes = new WeakMap<TreeMap, MapIndex>();
 export function indexMap(map: TreeMap): MapIndex {

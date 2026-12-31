@@ -1,4 +1,5 @@
-import type { MapEdge, MapNode, TreeMap } from '../core/treeMap';
+import type { MapEdge, MapNode, TreeArt, TreeMap } from '../core/treeMap';
+import { Pictures, fetchPicture } from './treeArt';
 import type { PassivesView } from './view';
 
 /** How a node is drawn. `todo`: in the stage and not taken, or not known to be. */
@@ -23,7 +24,9 @@ export function nodeStatuses(p: PassivesView): Map<string, NodeStatus> {
 /** What the screen shows: the tree point at its centre, and pixels per tree unit. */
 export interface Camera { x: number; y: number; scale: number }
 export const MIN_SCALE = 0.012;
-export const MAX_SCALE = 0.6;
+export const MAX_SCALE = 0.8;
+/** From this zoom on the game's art is drawn; further out it would be too small to read. */
+export const ART_SCALE = 0.13;
 const clamp = (n: number, low: number, high: number) => Math.min(high, Math.max(low, n));
 
 /** Zooms with the tree point under (px, py) staying put; the pixel is relative to the screen's centre. */
@@ -38,8 +41,8 @@ export function frame(points: { x: number; y: number }[], width: number, height:
   const [xs, ys] = [points.map((p) => p.x), points.map((p) => p.y)];
   const [x1, x2, y1, y2] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
   const scale = Math.min(width / (x2 - x1 + 1600), height / (y2 - y1 + 1600));
-  if (scale < 0.09) return { x: points[0]!.x, y: points[0]!.y, scale: 0.16 };
-  return { x: (x1 + x2) / 2, y: (y1 + y2) / 2, scale: Math.min(scale, 0.22) };
+  if (scale < 0.12) return { x: points[0]!.x, y: points[0]!.y, scale: 0.26 };
+  return { x: (x1 + x2) / 2, y: (y1 + y2) / 2, scale: Math.min(scale, 0.32) };
 }
 
 /** What the map opens on: the next nodes (the class tree's before the ascendancy's), else the path. */
@@ -53,7 +56,17 @@ export function homePoints(map: TreeMap, status: Map<string, NodeStatus>): MapNo
 }
 
 const RADIUS = { small: 26, jewel: 38, notable: 42, keystone: 56 };
-const radius = (n: MapNode) => RADIUS[n.kind ?? 'small'];
+/** With the game's art: half the size of the frame and of the icon in it, as Path of Building draws them. */
+const ART_SIZE = { small: [54, 37], jewel: [76, 76], notable: [80, 54], keystone: [120, 82] } as const;
+const ASCENDANCY_SIZE = { small: [80, 37], jewel: [80, 80], notable: [100, 54], keystone: [120, 82] } as const;
+const START_SIZE = [50, 37] as const;
+const EMBLEM_SIZE = 190;
+const artSize = (n: MapNode) => (n.asc ? (n.start ? START_SIZE : ASCENDANCY_SIZE[n.kind ?? 'small']) : ART_SIZE[n.kind ?? 'small']);
+
+/** The frame a node gets: the game's own for taken, free to take next, and the rest. */
+export function frameState(s: NodeStatus | undefined): 0 | 1 | 2 {
+  return isTaken(s) ? 2 : s === 'next' ? 1 : 0;
+}
 
 const COLOR = { bg: '#0b0a08', line: '#3a322a', node: '#4d4338', taken: '#86b86f', todo: '#f4ead2', next: '#ffd257', gap: '#f4ead2', offGuide: '#ff6a52', refund: '#e0aa48', ahead: '#8fb4ff', link: '#86b86f' };
 /** Drawn in this order, so what to do lies on top. */
@@ -71,6 +84,8 @@ export class TreeMapView {
   private readonly byId = new Map<string, MapNode>();
   private shown: MapNode[] = [];
   private lines: MapEdge[] = [];
+  private art: TreeArt | undefined;
+  private readonly pictures = new Pictures(fetchPicture, () => this.redraw());
 
   /** `onSelect`: the node under the pointer or picked by key; undefined for none. */
   constructor(private readonly canvas: HTMLCanvasElement, private readonly onSelect: (text: string | undefined) => void) {
@@ -83,6 +98,12 @@ export class TreeMapView {
     this.byId.clear();
     for (const n of map.nodes) this.byId.set(n.id, n);
     this.update(this.status);
+  }
+
+  /** The game's pictures: drawn as they arrive, on the same view. */
+  setArt(art: TreeArt) {
+    this.art = art;
+    this.redraw();
   }
 
   /** New statuses, with the zoom and position left alone. */
@@ -118,7 +139,7 @@ export class TreeMapView {
   show(id: string) {
     const n = this.byId.get(id);
     if (!n) return;
-    this.camera = { x: n.x, y: n.y, scale: Math.max(this.camera?.scale ?? 0, 0.12) };
+    this.camera = { x: n.x, y: n.y, scale: Math.max(this.camera?.scale ?? 0, 0.2) };
     this.select(id);
   }
 
@@ -191,7 +212,7 @@ export class TreeMapView {
     let best: string | undefined;
     let reach = 1;
     for (const n of this.shown) {
-      const d = Math.hypot((n.x - c.x) * c.scale - p.x, (n.y - c.y) * c.scale - p.y) / Math.max(9, radius(n) * c.scale + 3);
+      const d = Math.hypot((n.x - c.x) * c.scale - p.x, (n.y - c.y) * c.scale - p.y) / Math.max(9, this.radius(n) * c.scale + 3);
       if (d < reach) [best, reach] = [n.id, d];
     }
     return best;
@@ -254,12 +275,23 @@ export class TreeMapView {
     };
 
     // The rest of the tree, dimmed.
-    stroke(this.lines, COLOR.line, 1);
+    g.imageSmoothingQuality = 'medium';
+    if (this.artOn()) {
+      g.globalAlpha = 0.2;
+      for (const [ex, ey, picture] of this.art!.emblems) {
+        if (Math.abs(ex - x) > halfW || Math.abs(ey - y) > halfH) continue;
+        const image = this.pictures.get(picture);
+        if (image) g.drawImage(image, ex - EMBLEM_SIZE, ey - EMBLEM_SIZE, 2 * EMBLEM_SIZE, 2 * EMBLEM_SIZE);
+      }
+      g.globalAlpha = 1;
+    }
+    stroke(this.lines, COLOR.line, this.artOn() ? 2 : 1);
+    const plain: MapNode[] = [];
+    for (const n of this.shown) if (!this.status.has(n.id) && near(n) && !this.drawArt(g, n, 0.45)) plain.push(n);
     g.fillStyle = COLOR.node;
     g.beginPath();
-    for (const n of this.shown) {
-      if (this.status.has(n.id) || !near(n)) continue;
-      const r = Math.max(radius(n) * 0.6, 1.3 * px);
+    for (const n of plain) {
+      const r = Math.max(this.radius(n) * 0.6, 1.3 * px);
       g.moveTo(n.x + r, n.y);
       g.arc(n.x, n.y, r, 0, 2 * Math.PI);
     }
@@ -294,6 +326,44 @@ export class TreeMapView {
       g.stroke();
       this.label(g, sel, sel.name, px, '#fff');
     }
+    this.pictures.load();
+  }
+
+  private artOn(): boolean {
+    return !!this.art && !!this.camera && this.camera.scale >= ART_SCALE;
+  }
+
+  /** A node's pictures once all of them are there; undefined leaves it plain. */
+  private artOf(n: MapNode): { frame: ImageBitmap; icon?: ImageBitmap } | undefined {
+    const own = this.artOn() && Object.hasOwn(this.art!.nodes, n.id) ? this.art!.nodes[n.id] : undefined;
+    if (!own) return undefined;
+    const frame = this.pictures.get(this.art!.frames[own[0]]![frameState(this.status.get(n.id))]);
+    const icon = own[1] === undefined ? undefined : this.pictures.get(own[1]);
+    if (!frame || (own[1] !== undefined && !icon)) return undefined;
+    return { frame, ...(icon ? { icon } : {}) };
+  }
+
+  /** `r`: half the size of the frame, when it isn't the game's. */
+  private drawArt(g: CanvasRenderingContext2D, n: MapNode, alpha = 1, r?: number): boolean {
+    const art = this.artOf(n);
+    if (!art) return false;
+    const size = artSize(n);
+    const frame = r ?? size[0];
+    const icon = (frame * size[1]) / size[0];
+    // On a dark disc, so the lines don't show through the picture.
+    g.fillStyle = COLOR.bg;
+    g.beginPath();
+    g.arc(n.x, n.y, frame * 0.85, 0, 2 * Math.PI);
+    g.fill();
+    g.globalAlpha = alpha;
+    if (art.icon) g.drawImage(art.icon, n.x - icon, n.y - icon, 2 * icon, 2 * icon);
+    g.drawImage(art.frame, n.x - frame, n.y - frame, 2 * frame, 2 * frame);
+    g.globalAlpha = 1;
+    return true;
+  }
+
+  private radius(n: MapNode): number {
+    return this.artOf(n) ? artSize(n)[0] : RADIUS[n.kind ?? 'small'];
   }
 
   private touches(start: MapNode): boolean {
@@ -303,8 +373,8 @@ export class TreeMapView {
 
   /** Never too small to tell the shapes apart; smaller when zoomed far out, or they'd cover each other. */
   private size(n: MapNode, px: number) {
-    const least = px > 25 && this.status.get(n.id) !== 'next' ? 3.5 : n.kind ? 9 : 7;
-    return Math.max(radius(n), least * px);
+    const least = px > 25 && this.status.get(n.id) !== 'next' ? 3.5 : (n.kind ? 9 : 7) + (this.artOn() ? 5 : 0);
+    return Math.max(this.radius(n), least * px);
   }
 
   /** Each status has its own shape and glyph, so it reads without colour. */
@@ -327,6 +397,21 @@ export class TreeMapView {
       g.fill();
     }
     const hollow = status === 'todo' || status === 'gap';
+    const glyph = { taken: '✓', todo: '', next: '★', gap: '+', offGuide: '✕', refund: '↺', ahead: '»', link: '•' }[status];
+    if (this.drawArt(g, n, 1, r)) {
+      // The status as an outline and a badge.
+      const line = status === 'next' ? 3.5 : 2.5;
+      for (const [style, w] of [['#000', line + 2.5], [color, line]] as const) {
+        shape(1);
+        g.strokeStyle = style;
+        g.lineWidth = w * px;
+        if (status === 'gap' && style === color) g.setLineDash([5 * px, 4 * px]);
+        g.stroke();
+        g.setLineDash([]);
+      }
+      if (glyph) this.badge(g, n.x + r * 0.8, n.y - r * 0.8, clamp(r * 0.36, 7 * px, 11 * px), color, glyph, px);
+      return;
+    }
     shape(1);
     g.fillStyle = hollow ? COLOR.bg : color;
     g.fill();
@@ -335,13 +420,26 @@ export class TreeMapView {
     if (status === 'gap') g.setLineDash([4 * px, 3 * px]);
     g.stroke();
     g.setLineDash([]);
-    const glyph = { taken: '✓', todo: '', next: '★', gap: '+', offGuide: '✕', refund: '↺', ahead: '»', link: '•' }[status];
-    if (!glyph) return;
-    g.fillStyle = hollow ? color : '#14100b';
+    if (glyph) this.glyph(g, n.x, n.y, r, hollow ? color : '#14100b', glyph);
+  }
+
+  private badge(g: CanvasRenderingContext2D, x: number, y: number, r: number, color: string, glyph: string, px: number) {
+    g.beginPath();
+    g.arc(x, y, r, 0, 2 * Math.PI);
+    g.fillStyle = color;
+    g.fill();
+    g.strokeStyle = '#000';
+    g.lineWidth = 1.5 * px;
+    g.stroke();
+    this.glyph(g, x, y, r, '#14100b', glyph);
+  }
+
+  private glyph(g: CanvasRenderingContext2D, x: number, y: number, r: number, color: string, glyph: string) {
+    g.fillStyle = color;
     g.font = `700 ${r * 1.5}px 'Segoe UI Symbol', 'Segoe UI', system-ui, sans-serif`;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.fillText(glyph, n.x, n.y + r * 0.08);
+    g.fillText(glyph, x, y + r * 0.08);
   }
 
   private label(g: CanvasRenderingContext2D, n: MapNode, text: string, px: number, color: string) {

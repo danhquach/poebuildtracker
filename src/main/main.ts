@@ -329,6 +329,7 @@ function registerIpc() {
   handle('state:get', () => view());
   // Large and the same until a game patch, so it isn't part of every state.
   handle('tree:map', () => icons?.treeMap ?? null);
+  handle('tree:art', async () => (await icons?.treeArt()) ?? null);
   handle('snapshot:paste', (code) => {
     const c = str(code, 4 * 1024 * 1024);
     return c ? bindSnapshot(c) : { error: 'not a valid PoB code' };
@@ -515,9 +516,11 @@ async function start() {
   await followLog(path);
   // A missing file is still watched: `watchFile` sees it come back, and the read error shows as a notice.
   await watchPob(settings.pobFile);
-  // Serves only PNGs the icon cache made (looked up by name), never a path from the URL.
-  protocol.handle(ICON_SCHEME, (req) => {
-    const file = icons?.file(decodeURIComponent(new URL(req.url).pathname.slice(1)));
+  // Serves only PNGs the icon cache made (looked up by name or number), never a path from the URL.
+  protocol.handle(ICON_SCHEME, async (req) => {
+    const { host, pathname } = new URL(req.url);
+    const name = decodeURIComponent(pathname.slice(1));
+    const file = host === 'tree' ? await icons?.treePicture(name) : icons?.file(name);
     return file ? net.fetch(pathToFileURL(file).href) : new Response(null, { status: 404 });
   });
   startIcons();

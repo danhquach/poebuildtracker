@@ -1,10 +1,10 @@
 import { basename } from 'node:path';
 import type { IconCache } from './iconCache';
 import type { PassiveTree } from '../core/passives';
-import type { TreeMap } from '../core/treeMap';
+import type { TreeArt, TreeMap } from '../core/treeMap';
 import { gemIconPath, itemIconPath, type IconIndex } from './iconPaths';
 
-/** The window loads icons as `poe-icon://icons/<file>.png`; only files this app made are served. */
+/** The window loads icons as `poe-icon://icons/<file>.png` and the tree's pictures as `poe-icon://tree/<number>`; only files this app made are served. */
 export const ICON_SCHEME = 'poe-icon';
 export const ICONS_LOADING = 'Reading item icons from the game files…';
 export const ICONS_OFF = "Item icons are off: couldn't read the game files. Names show as text.";
@@ -30,13 +30,12 @@ export class Icons {
   constructor(open: () => Promise<IconCache>, private changed: () => void) {
     this.ready = (async () => {
       try {
-        const cache = await open();
+        const cache = (this.cache = await open());
         // On its own: a patch can break one table and leave the other readable.
         this.passives = await cache.passives().catch(() => undefined);
         this.treeMap = await cache.treeMap().catch(() => undefined);
         this.mapState = this.treeMap ? 'ready' : 'failed';
         this.index = await cache.index();
-        this.cache = cache;
         this.state = 'ready';
       } catch {
         this.state = 'failed';
@@ -56,6 +55,18 @@ export class Icons {
 
   item(base: string | undefined, unique?: string): string | undefined {
     return this.url(this.index && itemIconPath(this.index, base, unique));
+  }
+
+  /** The pictures the tree is drawn with; undefined when the game's lists of them can't be read. */
+  async treeArt(): Promise<TreeArt | undefined> {
+    await this.ready;
+    const art = await this.cache?.treeArt().catch(() => undefined);
+    return art && { frames: art.frames, nodes: art.nodes, emblems: art.emblems };
+  }
+
+  /** The PNG of one of those pictures, made on the first ask. */
+  async treePicture(picture: string): Promise<string | undefined> {
+    return /^\d{1,5}$/.test(picture) ? this.cache?.treePng(Number(picture)).catch(() => undefined) : undefined;
   }
 
   /** The PNG behind a URL's file name; undefined for anything this didn't make. */

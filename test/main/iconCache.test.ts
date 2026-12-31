@@ -98,6 +98,36 @@ describe('openIconCache', () => {
     expect(await (await openIconCache(root, game, open)).png('Art/2DItems/Test/Pointer.dds')).toBeDefined();
   });
 
+  it("makes the tree's pictures from the art list: frames cut out, icons round", async () => {
+    const none = { Ascendancy: null, NodeFrameArt: null };
+    const graph = new Uint8Array(14 + 17 + 4 + 16);
+    const v = new DataView(graph.buffer);
+    graph.set([3, 0, 1, 1]); // version 3, one orbit; no class starts
+    v.setInt32(8, 1, true); // one group, at 0, 0
+    v.setInt32(29, 1, true); // one node
+    v.setInt32(33, 1, true);
+    const list = '"UI/F" "Art/F.dds" 0 0 99 49';
+    await makeInstall(game, install({
+      'Data/Balance/PassiveSkills.datc64': makeDat(schema.tables.PassiveSkills, [{ ...none, Id: 'spells1', PassiveSkillGraphId: 1, Name: 'Spell Damage', Icon_DDSFile: 'Art/I.dds' }]),
+      'Data/Balance/PassiveSkillTrees.datc64': makeDat(schema.tables.PassiveSkillTrees, [{ Id: 'Default', PassiveSkillGraph: 'G' }]),
+      'Data/Balance/PassiveSkillTreeUIArt.datc64': makeDat(schema.tables.PassiveSkillTreeUIArt, [{ Id: 'Character' }]),
+      'Data/Balance/PassiveSkillTreeNodeFrameArt.datc64': makeDat(schema.tables.PassiveSkillTreeNodeFrameArt, [{ Id: 'F', Normal: 'UI/F', CanAllocate: 'UI/F', Active: 'UI/F' }]),
+      'Data/Balance/Ascendancy.datc64': makeDat(schema.tables.Ascendancy, []),
+      'Art/UIImages1.txt': new Uint8Array(Uint16Array.from(list, (c) => c.charCodeAt(0)).buffer),
+      'G.psg': graph.subarray(0, 49),
+      'Art/F.dds': BIG,
+      'Art/I.dds': makeDds(4, 4, new Array(16).fill(0), { fourCC: 'DXT5' }),
+    }));
+    const cache = await openIconCache(root, game, open);
+    const { files, nodes } = await cache.treeArt();
+    expect([files.map((f) => f.dds), nodes]).toEqual([['Art/I.dds', 'Art/F.dds'], { spells1: [0, 0] }]);
+    const bytes = await readFile((await cache.treePng(1))!);
+    const png = new DataView(bytes.buffer, bytes.byteOffset);
+    expect([png.getUint32(16), png.getUint32(20)]).toEqual([100, 50]);
+    // Damaged or unknown: nothing, and the others still work.
+    expect([await cache.treePng(0), await cache.treePng(7)]).toEqual([undefined, undefined]);
+  });
+
   it('gives undefined for art it cannot read or decode, and writes nothing for it', async () => {
     const dxt = makeDds(4, 4, new Array(16).fill(0), { fourCC: 'DXT5' });
     await makeInstall(game, install({ 'Art/2DItems/Test/Compressed.dds': dxt }));

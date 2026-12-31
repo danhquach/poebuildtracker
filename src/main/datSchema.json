@@ -1072,6 +1072,176 @@
     "name": null,
     "type": "bool"
    }
+  ],
+  "PassiveSkillTreeUIArt": [
+   {
+    "name": "Id",
+    "type": "string"
+   },
+   {
+    "name": "GroupBackgroundSmall",
+    "type": "string"
+   },
+   {
+    "name": "GroupBackgroundMedium",
+    "type": "string"
+   },
+   {
+    "name": "GroupBackgroundLarge",
+    "type": "string"
+   },
+   {
+    "name": null,
+    "type": "bool"
+   },
+   {
+    "name": "GroupBackgroundSmallBlank",
+    "type": "string"
+   },
+   {
+    "name": "GroupBackgroundMediumBlank",
+    "type": "string"
+   },
+   {
+    "name": "GroupBackgroundLargeBlank",
+    "type": "string"
+   },
+   {
+    "name": "Connection",
+    "type": "foreignrow"
+   },
+   {
+    "name": "PassiveFrame",
+    "type": "foreignrow"
+   },
+   {
+    "name": "NotableFrame",
+    "type": "foreignrow"
+   },
+   {
+    "name": "KeystoneFrame",
+    "type": "foreignrow"
+   },
+   {
+    "name": "JewelFrame",
+    "type": "foreignrow"
+   },
+   {
+    "name": "Glow",
+    "type": "string"
+   },
+   {
+    "name": "AscendancyStart",
+    "type": "foreignrow"
+   },
+   {
+    "name": "MultipleChoiceFrame",
+    "type": "foreignrow"
+   }
+  ],
+  "PassiveSkillTreeNodeFrameArt": [
+   {
+    "name": "Id",
+    "type": "string"
+   },
+   {
+    "name": "Normal",
+    "type": "string"
+   },
+   {
+    "name": "CanAllocate",
+    "type": "string"
+   },
+   {
+    "name": "Active",
+    "type": "string"
+   },
+   {
+    "name": "Mask",
+    "type": "string"
+   },
+   {
+    "name": "Header",
+    "type": "string"
+   }
+  ],
+  "Ascendancy": [
+   {
+    "name": "Id",
+    "type": "string"
+   },
+   {
+    "name": "ClassNo",
+    "type": "i32"
+   },
+   {
+    "name": "Character",
+    "type": "foreignrow"
+   },
+   {
+    "name": "CoordinateRect",
+    "type": "string"
+   },
+   {
+    "name": "RGBFlavourTextColour",
+    "type": "string"
+   },
+   {
+    "name": "Name",
+    "type": "string"
+   },
+   {
+    "name": "FlavourText",
+    "type": "string"
+   },
+   {
+    "name": "OGGFile",
+    "type": "string"
+   },
+   {
+    "name": "PassiveTreeImage",
+    "type": "string"
+   },
+   {
+    "name": "TreeRegionVector",
+    "type": "i32"
+   },
+   {
+    "name": "TreeRegionAngle",
+    "type": "i32"
+   },
+   {
+    "name": "BackgroundImage",
+    "type": "i32"
+   },
+   {
+    "name": null,
+    "type": "i32"
+   },
+   {
+    "name": "Disabled",
+    "type": "bool"
+   },
+   {
+    "name": "BaseAscendancy",
+    "type": "row"
+   },
+   {
+    "name": "UIArt",
+    "type": "foreignrow"
+   },
+   {
+    "name": "SelectSound",
+    "type": "foreignrow"
+   },
+   {
+    "name": "ConfirmDownSound",
+    "type": "foreignrow"
+   },
+   {
+    "name": "ConfirmUpSound",
+    "type": "foreignrow"
+   }
   ]
  }
 }
