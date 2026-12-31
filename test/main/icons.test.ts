@@ -10,6 +10,7 @@ const INDEX: IconIndex = {
 };
 
 const MAP = { nodes: [], edges: [] };
+const ART = { frames: [[0, 0, 0]] as [number, number, number][], nodes: { spells1: [0, 1] as [number, number] }, emblems: [], files: [{ dds: 'Art/Frame.dds' }, { dds: 'Art/Icon.dds' }] };
 const TREE = { nodes: [{ id: 'spells1', num: 7, name: 'Spell Damage' }] };
 
 function fakeCache(opts: { fail?: Set<string> } = {}) {
@@ -18,6 +19,8 @@ function fakeCache(opts: { fail?: Set<string> } = {}) {
     index: async () => INDEX,
     passives: async () => TREE,
     treeMap: async () => MAP,
+    treeArt: async () => ART,
+    treePng: async (n) => (ART.files[n] ? `/cache/v1/tree${n}.png` : undefined),
     png: async (dds) => {
       made.push(dds);
       return opts.fail?.has(dds) ? undefined : `/cache/v1/${dds.split('/').pop()!.toLowerCase().replace('.dds', '.png')}`;
@@ -111,5 +114,22 @@ describe('Icons', () => {
     const noGame = new Icons(async () => { throw new Error('no game'); }, () => {});
     await noGame.ready;
     expect(noGame.mapState).toBe('failed');
+  });
+
+  it("gives the window the tree's pictures by number, without their files", async () => {
+    const icons = new Icons(async () => fakeCache().cache, () => {});
+    const { files: _, ...art } = ART;
+    expect(await icons.treeArt()).toEqual(art);
+    expect(await icons.treePicture('1')).toBe('/cache/v1/tree1.png');
+    for (const bad of ['2', '-1', '1.5', '', '../settings.json', '999999']) expect(await icons.treePicture(bad)).toBeUndefined();
+  });
+
+  it("keeps the tree's pictures when the item icons cannot be read, and the map when the pictures cannot", async () => {
+    const noItems = new Icons(async () => ({ ...fakeCache().cache, index: async () => { throw new Error('schema'); } }), () => {});
+    expect(await noItems.treeArt()).toBeDefined();
+    const noArt = new Icons(async () => ({ ...fakeCache().cache, treeArt: async () => { throw new Error('schema'); }, treePng: async () => { throw new Error('schema'); } }), () => {});
+    expect([await noArt.treeArt(), await noArt.treePicture('0'), noArt.mapState]).toEqual([undefined, undefined, 'ready']);
+    const noGame = new Icons(async () => { throw new Error('no game'); }, () => {});
+    expect(await noGame.treeArt()).toBeUndefined();
   });
 });

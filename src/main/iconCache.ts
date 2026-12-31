@@ -1,15 +1,17 @@
 import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { decodeDds } from './dds';
+import { decodeDds, type Rgba } from './dds';
 import { openGameFiles, type GameFiles } from './gameFiles';
 import type { PassiveTree } from '../core/passives';
 import type { TreeMap } from '../core/treeMap';
 import { readIconIndex, type IconIndex } from './iconPaths';
-import { readPassiveTree, readTreeMap } from './passiveTree';
-import { encodePng, fitWithin, flaskIcon } from './png';
+import { readPassiveTree, readTreeArt, readTreeMap, type TreeArtFiles } from './passiveTree';
+import { crop, disc, encodePng, fitWithin, flaskIcon } from './png';
 
 /** Longest side of a cached icon: twice the largest size the window shows, for high-DPI screens. */
 export const ICON_PX = 64;
+/** The same for the passive tree's pictures, which the map can zoom in on. */
+export const TREE_PX = 256;
 
 export interface IconCache {
   /** Icon paths for this game version (read from the cache, or built from the game tables once). */
@@ -18,6 +20,10 @@ export interface IconCache {
   passives(): Promise<PassiveTree>;
   /** Where each passive sits on the tree, cached the same way. */
   treeMap(): Promise<TreeMap>;
+  /** Which pictures the tree is drawn with, cached the same way. */
+  treeArt(): Promise<TreeArtFiles>;
+  /** A cached PNG of one of those pictures, by its number; undefined when it can't be made. */
+  treePng(picture: number): Promise<string | undefined>;
   /** A cached PNG for an in-game .dds path, made on first use; undefined when it can't be made. */
   png(ddsPath: string): Promise<string | undefined>;
 }
@@ -79,8 +85,8 @@ export async function openIconCache(root: string, gameDir: string, open: (dir: s
     return bytes;
   }
 
-  async function makePng(ddsPath: string): Promise<string | undefined> {
-    const out = join(dir, pngName(ddsPath));
+  async function makePng(ddsPath: string, name: string, prepare: (img: Rgba) => Rgba): Promise<string | undefined> {
+    const out = join(dir, name);
     try {
       await stat(out);
       return out;
@@ -88,23 +94,30 @@ export async function openIconCache(root: string, gameDir: string, open: (dir: s
       // not cached yet
     }
     try {
-      let img = decodeDds(await readDds(ddsPath));
-      if (/\/flasks\//i.test(ddsPath)) img = flaskIcon(img);
-      await writeAtomic(out, encodePng(fitWithin(img, ICON_PX)));
+      await writeAtomic(out, encodePng(prepare(decodeDds(await readDds(ddsPath)))));
       return out;
     } catch {
       return undefined;
     }
   }
 
+  /** Makes each PNG once, also when it is asked for twice at the same time. */
+  function png(ddsPath: string, name: string, prepare: (img: Rgba) => Rgba): Promise<string | undefined> {
+    let p = pending.get(name);
+    if (!p) pending.set(name, (p = makePng(ddsPath, name, prepare)));
+    return p;
+  }
+  const treeArt = cached('tree-art.json', readTreeArt);
+
   return {
     index: cached('index.json', readIconIndex),
     passives: cached('passives.json', readPassiveTree),
     treeMap: cached('tree-map.json', readTreeMap),
-    png(ddsPath) {
-      let p = pending.get(ddsPath);
-      if (!p) pending.set(ddsPath, (p = makePng(ddsPath)));
-      return p;
+    treeArt,
+    async treePng(picture) {
+      const art = (await treeArt()).files[picture];
+      return art && png(art.dds, `tree@${pngName(art.dds)}`, (img) => fitWithin(art.box ? crop(img, art.box) : disc(img), TREE_PX));
     },
+    png: (ddsPath) => png(ddsPath, pngName(ddsPath), (img) => fitWithin(/\/flasks\//i.test(ddsPath) ? flaskIcon(img) : img, ICON_PX)),
   };
 }

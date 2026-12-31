@@ -26,6 +26,32 @@ export function flaskIcon(img: Rgba): Rgba {
   return { width: w, height: img.height, data: out };
 }
 
+/** Cuts the corners off, with a soft edge: node icons are square, their frames round. */
+export function disc(img: Rgba): Rgba {
+  const data = img.data.slice();
+  const r = Math.min(img.width, img.height) / 2;
+  for (let y = 0; y < img.height; y++) {
+    for (let x = 0; x < img.width; x++) {
+      const inside = r - Math.hypot(x + 0.5 - img.width / 2, y + 0.5 - img.height / 2) + 0.5;
+      if (inside < 1) data[(y * img.width + x) * 4 + 3]! *= Math.max(0, inside);
+    }
+  }
+  return { ...img, data };
+}
+
+/** The part of an image from one pixel to another, both included. */
+export function crop(img: Rgba, [x1, y1, x2, y2]: [number, number, number, number]): Rgba {
+  const width = Math.min(x2 + 1, img.width) - x1;
+  const height = Math.min(y2 + 1, img.height) - y1;
+  if (width < 1 || height < 1) throw new Error('outside the image');
+  const data = new Uint8Array(width * height * 4);
+  for (let y = 0; y < height; y++) {
+    const from = ((y1 + y) * img.width + x1) * 4;
+    data.set(img.data.subarray(from, from + width * 4), y * width * 4);
+  }
+  return { width, height, data };
+}
+
 /** Shrinks to fit a max × max box (never enlarges), averaging each source area with alpha weighting. */
 export function fitWithin(img: Rgba, max: number): Rgba {
   const scale = Math.min(1, max / Math.max(img.width, img.height));

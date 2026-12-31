@@ -1,5 +1,5 @@
 import { plainName, type PassiveNode, type PassiveTree } from '../core/passives';
-import type { MapEdge, MapNode, TreeMap } from '../core/treeMap';
+import type { MapEdge, MapNode, TreeArt, TreeMap } from '../core/treeMap';
 import { readDat, type TableName } from './datTable';
 import type { GameFiles } from './gameFiles';
 
@@ -71,13 +71,22 @@ function lineCentre(a: GraphNode, b: GraphNode, orbit: number): [number, number]
 
 const round = (n: number) => Math.round(n * 10) / 10;
 
-/** The character's passive tree as the game lays it out: every node a point can go to, and the lines between them. */
-export async function readTreeMap(game: GameFiles): Promise<TreeMap> {
+/** The character's own tree: its row in PassiveSkillTrees, and its nodes by number. */
+async function characterGraph(game: GameFiles) {
   const trees = await table(game, 'PassiveSkillTrees');
-  const path = trees.strings('PassiveSkillGraph')[trees.strings('Id').indexOf('Default')];
+  const row = trees.strings('Id').indexOf('Default');
+  const path = trees.strings('PassiveSkillGraph')[row];
   const bytes = path ? await game.read(`${path}.psg`) : null;
   if (!bytes) throw new Error('passive graph not found in the game files');
-  const graph = new Map(readGraph(bytes).map((n) => [n.num, n]));
+  return { trees, row, graph: new Map(readGraph(bytes).map((n) => [n.num, n])) };
+}
+
+/** Unfinished nodes, by name. */
+const UNFINISHED = /\[(?:DNT|UNUSED)/i;
+
+/** The character's passive tree as the game lays it out: every node a point can go to, and the lines between them. */
+export async function readTreeMap(game: GameFiles): Promise<TreeMap> {
+  const { graph } = await characterGraph(game);
 
   const passives = await table(game, 'PassiveSkills');
   const [ids, names, nums] = [passives.strings('Id'), passives.strings('Name'), passives.ints('PassiveSkillGraphId')];
@@ -89,7 +98,7 @@ export async function readTreeMap(game: GameFiles): Promise<TreeMap> {
   ids.forEach((id, row) => {
     const g = graph.get(nums[row]!);
     // Decorations, unfinished nodes and quest rewards aren't points to spend.
-    if (!g || !names[row] || icon[row] || /\[(?:DNT|UNUSED)/i.test(names[row]) || id.startsWith('QuestFlagReward')) return;
+    if (!g || !names[row] || icon[row] || UNFINISHED.test(names[row]) || id.startsWith('QuestFlagReward')) return;
     const asc = /^Ascendancy([A-Za-z]+\d+)/.exec(id)?.[1];
     index.set(g.num, nodes.length);
     nodes.push({
@@ -111,4 +120,75 @@ export async function readTreeMap(game: GameFiles): Promise<TreeMap> {
     }
   }
   return { nodes, edges };
+}
+
+/** Where a UI image is: its file, and its place in it (first and last pixel). */
+export interface ArtFile { dds: string; box?: [x1: number, y1: number, x2: number, y2: number] }
+/** The tree's art, and which files it is in. The window gets the numbers only. */
+export interface TreeArtFiles extends TreeArt { files: ArtFile[] }
+
+/** The game's list of UI images: `"name" "file" x1 y1 x2 y2` per line, by lower-case name. */
+function readUiImages(bytes: Uint8Array): Map<string, ArtFile> {
+  const out = new Map<string, ArtFile>();
+  for (const m of new TextDecoder('utf-16le').decode(bytes).matchAll(/^"([^"]+)" "([^"]+)" (\d+) (\d+) (\d+) (\d+)/gm))
+    out.set(m[1]!.toLowerCase(), { dds: m[2]!, box: [Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6])] });
+  return out;
+}
+
+/** The pictures the game draws the tree with. Throws when a table it needs can't be read: the map then stays plain. */
+export async function readTreeArt(game: GameFiles): Promise<TreeArtFiles> {
+  const { trees, row: tree, graph } = await characterGraph(game);
+  const list = await game.read('Art/UIImages1.txt');
+  if (!list) throw new Error('UI image list not found in the game files');
+  const images = readUiImages(list);
+
+  const files: ArtFile[] = [];
+  const numbers = new Map<string, number>();
+  const add = (file: ArtFile | undefined): number | undefined => {
+    if (!file?.dds) return undefined;
+    const key = file.dds.toLowerCase();
+    if (!numbers.has(key)) numbers.set(key, files.push(file) - 1);
+    return numbers.get(key);
+  };
+
+  const frameTable = await table(game, 'PassiveSkillTreeNodeFrameArt');
+  const states = (['Normal', 'CanAllocate', 'Active'] as const).map((c) => frameTable.strings(c));
+  const frames: TreeArt['frames'] = [];
+  const frameNumbers = new Map<number, number>();
+  const frame = (row: number | null | undefined): number | undefined => {
+    if (row === null || row === undefined) return undefined;
+    if (!frameNumbers.has(row)) {
+      const [normal, next, taken] = states.map((s) => add(images.get((s[row] ?? '').toLowerCase())));
+      if (normal === undefined || next === undefined || taken === undefined) return undefined;
+      frameNumbers.set(row, frames.push([normal, next, taken]) - 1);
+    }
+    return frameNumbers.get(row);
+  };
+
+  const ui = await table(game, 'PassiveSkillTreeUIArt');
+  const [small, notableFrame, keystoneFrame, jewelFrame, startFrame] = [ui.keys('PassiveFrame'), ui.keys('NotableFrame'), ui.keys('KeystoneFrame'), ui.keys('JewelFrame'), ui.keys('AscendancyStart')];
+  const own = trees.keys('UIArt')[tree] ?? 0;
+  const ascendancyUi = (await table(game, 'Ascendancy')).keys('UIArt');
+
+  const passives = await table(game, 'PassiveSkills');
+  const [ids, names, nums, icons] = [passives.strings('Id'), passives.strings('Name'), passives.ints('PassiveSkillGraphId'), passives.strings('Icon_DDSFile')];
+  const [justIcon, notable, keystone, jewel] = [passives.bools('IsJustIcon'), passives.bools('IsNotable'), passives.bools('IsKeystone'), passives.bools('IsJewelSocket')];
+  const [ascendancy, ascendancyStart, special] = [passives.keys('Ascendancy'), passives.bools('IsAscendancyStartingNode'), passives.keys('NodeFrameArt')];
+
+  const art: TreeArtFiles = { files, frames, nodes: {}, emblems: [] };
+  ids.forEach((id, row) => {
+    const g = graph.get(nums[row]!);
+    if (!g || !names[row] || UNFINISHED.test(names[row])) return;
+    const icon = add({ dds: icons[row]! });
+    if (justIcon[row]) {
+      if (icon !== undefined) art.emblems.push([round(g.x), round(g.y), icon]);
+      return;
+    }
+    const asc = ascendancy[row];
+    const look = asc === null || asc === undefined ? own : (ascendancyUi[asc] ?? own);
+    const kind = ascendancyStart[row] ? startFrame : keystone[row] ? keystoneFrame : notable[row] ? notableFrame : jewel[row] ? jewelFrame : small;
+    const f = frame(special[row]) ?? frame(kind[look]);
+    if (f !== undefined) art.nodes[id] = icon === undefined ? [f] : [f, icon];
+  });
+  return art;
 }

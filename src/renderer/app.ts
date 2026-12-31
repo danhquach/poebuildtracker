@@ -3,13 +3,14 @@ import { elsewhereNote, gearDone, gearNotes, gemDone, keepPlace, modState, split
 import { groupText } from '../core/passives';
 import { guideTitle, skillNotes, supportText, updateBanner } from './format';
 import { TreeMapView, nodeStatuses } from './treeMap';
-import type { TreeMap } from '../core/treeMap';
+import type { TreeArt, TreeMap } from '../core/treeMap';
 import type { StepView, ViewModel } from './view';
 
 type VM = ViewModel & { logPath?: string; needsLog: boolean; watching: boolean; appVersion: string; checkUpdates: boolean; update?: UpdateState; hasCharacter: boolean; guideImported: boolean; logCharacter?: string; showAll: { gems: boolean; gear: boolean }; mapState: 'loading' | 'ready' | 'failed' };
 interface Api {
   get(): Promise<VM>;
   treeMap(): Promise<TreeMap | null>;
+  treeArt(): Promise<TreeArt | null>;
   paste(code: string): Promise<VM | { error: string }>;
   maxroll(url: string): Promise<VM | { error: string }>;
   pickStage(name: string): Promise<void>;
@@ -387,6 +388,9 @@ async function renderMap(vm: VM) {
   if (!map) return void (mapLoaded = false);
   treeMap.setMap(map);
   treeMap.home();
+  // The map is up without waiting for this; with no art it stays plain.
+  const art = await api.treeArt().catch(() => null);
+  if (art) treeMap.setArt(art);
 }
 
 function openPassives() {
