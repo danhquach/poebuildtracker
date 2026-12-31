@@ -34,17 +34,17 @@ describe('buildState', () => {
     });
     expect(s.guide).toEqual({ name: guide.title, stage: 'Act 1', stages: ['Act 1', 'Act 2', 'Act 3', 'Act 4'], loadedAt: '2026-12-01T00:00:00.000Z' });
     expect(s.passives.guideTotal).toBe(18);
-    expect(s.passives).toEqual({ matched: 18, guideTotal: 18, complete: true, missing: [], offGuide: [], ahead: [], toRefund: [] });
+    expect(s.passives).toEqual({ matched: 18, guideTotal: 18, complete: true, missing: [], offGuide: [], ahead: [], toRefund: [], linking: [] });
   });
 
   it('nothing known → nulls and empty lists, never 0', () => {
     expect(buildState({ appVersion: '1' })).toEqual({
       schemaVersion: 1, appVersion: '1', warning: null,
       character: { name: null, class: null, ascendancy: null, level: null, league: null, location: null, sourceFile: null, sourceFileModifiedAt: null, syncedAt: null },
-      guide: null, passives: { matched: null, guideTotal: null, complete: null, missing: null, offGuide: null, ahead: null, toRefund: null }, nextSteps: [], gems: [], gear: [],
+      guide: null, passives: { matched: null, guideTotal: null, complete: null, missing: null, offGuide: null, ahead: null, toRefund: null, linking: null }, nextSteps: [], gems: [], gear: [],
     });
     // No log: how many guide passives are taken is unknown.
-    expect(buildState({ ...input, log: undefined }).passives).toEqual({ matched: null, guideTotal: 18, complete: null, missing: null, offGuide: null, ahead: null, toRefund: null });
+    expect(buildState({ ...input, log: undefined }).passives).toEqual({ matched: null, guideTotal: 18, complete: null, missing: null, offGuide: null, ahead: null, toRefund: null, linking: null });
   });
 
   it('lists passives by id and name; an incomplete check has no missing list', () => {

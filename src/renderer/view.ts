@@ -2,6 +2,7 @@ import type { GearResult, GemResult, SupportResult } from '../core/compare';
 import { evaluate, type Warning } from '../core/evaluate';
 import type { Step } from '../core/nextSteps';
 import { groupPassives, type PassiveGroup, type PassiveLists, type PassiveResult, type PassiveTree } from '../core/passives';
+import type { TreeMap } from '../core/treeMap';
 import type { CharacterSnapshot, Guide, LogState, Stage } from '../core/types';
 import { guideTitle } from './format';
 
@@ -16,8 +17,10 @@ export type GemView = Omit<GemResult, 'supports'> & { icon?: string; supports: (
 /** `goto`: the board row the step is about, "gem:<skill id>" or "gear:<slot>", or "passives" for the passives window. */
 export type StepView = Step & { goto?: string };
 /** One list in the passives window. */
-export interface PassiveListView { status: keyof PassiveLists; title: string; hint: string; count: number; rows: PassiveGroup[] }
-export interface PassivesView { note?: string; lists: PassiveListView[] }
+export type PassiveListStatus = keyof PassiveLists | 'next' | 'gap';
+export interface PassiveListView { status: PassiveListStatus; title: string; hint: string; count: number; rows: PassiveGroup[] }
+/** `stage`: the guide's nodes for the stage, which the map draws as the path. `compared`: false when there is no character to compare. */
+export interface PassivesView { note?: string; compared: boolean; incomplete: boolean; lists: PassiveListView[]; stage: string[]; taken: string[] }
 export type GearView = GearResult & { wantIcon?: string; haveIcon?: string };
 
 /** Everything the window draws; built in the main process and sent over IPC. */
@@ -68,10 +71,13 @@ function passivesLine(p: PassiveResult | undefined): string {
   return `PASSIVES ${p.total} guide nodes`;
 }
 
-const LISTS: [keyof PassiveLists, string, string][] = [
+const LISTS: [PassiveListStatus, string, string][] = [
+  ['next', 'Next', 'Your tree reaches these now.'],
   ['offGuide', 'Off the guide', 'No stage from here on uses these: refund them.'],
   ['refund', 'To refund', 'An earlier stage used these, and the guide drops them by this stage.'],
   ['missing', 'To take', 'In this stage and not taken yet.'],
+  ['gap', 'To connect', "Not in the guide, but its path needs them: the game's tree has changed since the guide was made."],
+  ['link', 'Connecting', 'Taken and not in the guide, but guide nodes would be cut off without them.'],
   ['ahead', 'Ahead', 'Taken early: a later stage uses these.'],
 ];
 const INCOMPLETE = {
@@ -79,10 +85,22 @@ const INCOMPLETE = {
   'game-files': "This check is incomplete: some passives were taken before the game log starts, and your PoB nodes couldn't all be looked up in the game files. Nodes you haven't taken aren't listed.",
 };
 
-function passivesView(p: PassiveResult | undefined): PassivesView | undefined {
-  if (p?.taken === undefined) return undefined;
-  const lists = LISTS.map(([status, title, hint]) => ({ status, title, hint, count: p[status]?.length ?? 0, rows: groupPassives(p[status] ?? []) }));
-  return { ...(p.incomplete ? { note: INCOMPLETE[p.incomplete] } : {}), lists: lists.filter((l) => l.count) };
+function passivesView(p: PassiveResult | undefined, stage: Stage | undefined): PassivesView | undefined {
+  if (!p || !stage?.passives.length) return undefined;
+  const compared = p.taken !== undefined;
+  const nodes = { ...p, gap: p.path?.gap, next: p.path?.next };
+  const lists = LISTS.map(([status, title, hint]) => ({ status, title, hint, count: nodes[status]?.length ?? 0, rows: groupPassives(nodes[status] ?? []) }));
+  const note = p.incomplete ? INCOMPLETE[p.incomplete]
+    : p.otherClass ? `This guide is for a ${p.otherClass}, and your character is another class. The map shows the guide's path only.`
+    : compared ? undefined : "No character to compare yet. The map shows the guide's path only.";
+  return {
+    ...(note ? { note } : {}),
+    compared,
+    incomplete: !!p.incomplete,
+    lists: lists.filter((l) => l.count),
+    stage: stage.passives,
+    taken: p.path?.taken ?? [],
+  };
 }
 
 const withIcon = <T>(row: T, key: string, url: string | undefined): T => (url ? { ...row, [key]: url } : row);
@@ -108,11 +126,11 @@ export function buildViewModel(
   stage: Stage | undefined,
   snap: CharacterSnapshot | undefined,
   log: LogState | undefined,
-  opts: { guides?: Guide[]; now?: Date; pobFile?: string; guideLoadedAt?: string; icons?: IconLookup; tree?: PassiveTree } = {},
+  opts: { guides?: Guide[]; now?: Date; pobFile?: string; guideLoadedAt?: string; icons?: IconLookup; tree?: PassiveTree; map?: TreeMap } = {},
 ): ViewModel {
   const now = opts.now ?? new Date();
-  const { char, warning, compared, gems, gear, passives, steps } = evaluate(stage, snap, log, { ...(guide ? { guide } : {}), ...(opts.tree ? { tree: opts.tree } : {}) });
-  const passiveLists = passivesView(passives);
+  const { char, warning, compared, gems, gear, passives, steps } = evaluate(stage, snap, log, { ...(guide ? { guide } : {}), ...(opts.tree ? { tree: opts.tree } : {}), ...(opts.map ? { map: opts.map } : {}) });
+  const passiveLists = passivesView(passives, stage);
 
   const who = char ? [char.name, `${char.className} Lv ${char.level}`] : snap ? [`${snap.className} Lv ${snap.level}`] : [];
   const where = [log?.act !== undefined ? `Act ${log.act}` : undefined, log?.zone].filter((x): x is string => !!x);

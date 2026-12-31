@@ -1,6 +1,7 @@
 import { basename } from 'node:path';
 import type { IconCache } from './iconCache';
 import type { PassiveTree } from '../core/passives';
+import type { TreeMap } from '../core/treeMap';
 import { gemIconPath, itemIconPath, type IconIndex } from './iconPaths';
 
 /** The window loads icons as `poe-icon://icons/<file>.png`; only files this app made are served. */
@@ -15,6 +16,10 @@ export class Icons {
   private index: IconIndex | undefined;
   /** The game's passives; undefined until they are read, or when they can't be. */
   passives: PassiveTree | undefined;
+  /** Where they sit on the tree. */
+  treeMap: TreeMap | undefined;
+  /** 'failed': there will be no map. */
+  mapState: 'loading' | 'ready' | 'failed' = 'loading';
   /** .dds path → URL; null while it is being made, or when it can't be. */
   private urls = new Map<string, string | null>();
   /** PNG file name → full path, for the protocol handler. */
@@ -28,11 +33,14 @@ export class Icons {
         const cache = await open();
         // On its own: a patch can break one table and leave the other readable.
         this.passives = await cache.passives().catch(() => undefined);
+        this.treeMap = await cache.treeMap().catch(() => undefined);
+        this.mapState = this.treeMap ? 'ready' : 'failed';
         this.index = await cache.index();
         this.cache = cache;
         this.state = 'ready';
       } catch {
         this.state = 'failed';
+        if (!this.treeMap) this.mapState = 'failed';
       }
       this.changed();
     })();

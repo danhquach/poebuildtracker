@@ -2,11 +2,14 @@ import type { UpdateState } from '../main/autoUpdate';
 import { elsewhereNote, gearDone, gearNotes, gemDone, keepPlace, modState, split, splitSteps, stepSummary } from './board';
 import { groupText } from '../core/passives';
 import { guideTitle, skillNotes, supportText, updateBanner } from './format';
+import { TreeMapView, nodeStatuses } from './treeMap';
+import type { TreeMap } from '../core/treeMap';
 import type { StepView, ViewModel } from './view';
 
-type VM = ViewModel & { logPath?: string; needsLog: boolean; watching: boolean; appVersion: string; checkUpdates: boolean; update?: UpdateState; hasCharacter: boolean; guideImported: boolean; logCharacter?: string; showAll: { gems: boolean; gear: boolean } };
+type VM = ViewModel & { logPath?: string; needsLog: boolean; watching: boolean; appVersion: string; checkUpdates: boolean; update?: UpdateState; hasCharacter: boolean; guideImported: boolean; logCharacter?: string; showAll: { gems: boolean; gear: boolean }; mapState: 'loading' | 'ready' | 'failed' };
 interface Api {
   get(): Promise<VM>;
+  treeMap(): Promise<TreeMap | null>;
   paste(code: string): Promise<VM | { error: string }>;
   maxroll(url: string): Promise<VM | { error: string }>;
   pickStage(name: string): Promise<void>;
@@ -78,13 +81,7 @@ function render(vm: VM) {
   }));
   guide.disabled = vm.guides.length < 2;
 
-  $('stages').replaceChildren(...vm.stageTabs.map((name) => {
-    const b = el('button', undefined, name);
-    b.type = 'button';
-    b.setAttribute('aria-pressed', String(name === vm.stage));
-    b.onclick = () => void api.pickStage(name);
-    return b;
-  }));
+  $('stages').replaceChildren(...stageButtons(vm, 'stage'));
 
   $('sync').textContent = vm.syncLine;
   $('guide-line').textContent = vm.guideLine;
@@ -324,29 +321,89 @@ function stepRow(s: StepView): HTMLElement {
   return li;
 }
 
+// ---- passives: lists and the tree map ----
 const passivesBox = $<HTMLDialogElement>('passives-box');
+let treeMap: TreeMapView | undefined;
+let mapLoaded = false;
+/** The node each row showed last: another click goes to the next one of the same name. */
+const rowAt = new Map<string, number>();
+
+function stageButtons(vm: VM, key: string): HTMLElement[] {
+  return vm.stageTabs.map((name) => {
+    const b = el('button', undefined, name);
+    b.type = 'button';
+    b.dataset.key = `${key}:${name}`;
+    b.setAttribute('aria-pressed', String(name === vm.stage));
+    b.onclick = () => void api.pickStage(name);
+    return b;
+  });
+}
+
 function renderPassives(vm: VM) {
   $('passives').textContent = vm.passivesLine;
   $('passives-open').hidden = !vm.passives;
   if (!vm.passives) return passivesBox.close();
-  const { note, lists } = vm.passives;
-  $('passives-stage').textContent = vm.stage ? `(${vm.stage})` : '';
+  const { note, lists, compared } = vm.passives;
+  $('passives-stages').replaceChildren(...stageButtons(vm, 'passives'));
   $('passives-note').hidden = !note;
   $('passives-note').textContent = note ?? '';
-  $('passives-lists').replaceChildren(...lists.map((l) => {
-    const box = el('section', l.status);
+  const box = $('passives-lists');
+  const top = box.scrollTop;
+  box.replaceChildren(...lists.map((l) => {
+    const section = el('section', l.status);
     const rows = el('ul');
-    rows.append(...l.rows.map((r) => el('li', undefined, groupText(r))));
-    box.append(el('h3', undefined, `${l.title} (${l.count})`), el('p', 'dim', l.hint), rows);
-    return box;
-  }), ...(lists.length || note ? [] : [el('p', undefined, 'Every guide passive of this stage is taken, and none is off the guide.')]));
+    rows.append(...l.rows.map((r) => {
+      const li = el('li');
+      const b = el('button', undefined, groupText(r));
+      b.type = 'button';
+      const key = `passive:${l.status}:${r.name ?? ''}`;
+      b.dataset.key = key;
+      b.disabled = vm.mapState !== 'ready';
+      b.onclick = () => {
+        const next = ((rowAt.get(key) ?? -1) + 1) % r.ids.length;
+        rowAt.set(key, next);
+        treeMap?.show(r.ids[next]!);
+      };
+      b.onfocus = () => treeMap?.select(r.ids[Math.max(0, rowAt.get(key) ?? 0) % r.ids.length]);
+      li.append(b);
+      return li;
+    }));
+    section.append(el('h3', undefined, `${l.title} (${l.count})`), el('p', 'dim', l.hint), rows);
+    return section;
+  }), ...(lists.length || !compared || note ? [] : [el('p', undefined, 'Every guide passive of this stage is taken, and none is off the guide.')]));
+  box.scrollTop = top;
+  if (passivesBox.open) void renderMap(vm);
 }
-$('passives-open').onclick = () => passivesBox.showModal();
+
+async function renderMap(vm: VM) {
+  $('tree-off').hidden = vm.mapState === 'ready';
+  $('tree-off').textContent = vm.mapState === 'loading' ? 'Reading the passive tree from the game files…' : "The map is off: couldn't read the passive tree from the game files. The lists still work.";
+  if (vm.mapState !== 'ready' || !vm.passives) return;
+  treeMap ??= new TreeMapView($<HTMLCanvasElement>('tree-canvas'), (text) => ($('tree-status').textContent = text ?? ''));
+  treeMap.update(nodeStatuses(vm.passives));
+  if (mapLoaded) return;
+  mapLoaded = true;
+  const map = await api.treeMap();
+  if (!map) return void (mapLoaded = false);
+  treeMap.setMap(map);
+  treeMap.home();
+}
+
+function openPassives() {
+  if (!shown?.passives || passivesBox.open) return;
+  passivesBox.showModal();
+  void renderMap(shown);
+  treeMap?.home();
+}
+$('passives-open').onclick = openPassives;
 $('passives-close').onclick = () => passivesBox.close();
+$('tree-home').onclick = () => treeMap?.home();
+$('tree-in').onclick = () => treeMap?.zoom(1.3);
+$('tree-out').onclick = () => treeMap?.zoom(1 / 1.3);
 
 /** Opens, scrolls to and focuses the row a step is about. */
 function showRow(row: string) {
-  if (row === 'passives') return passivesBox.showModal();
+  if (row === 'passives') return openPassives();
   const find = () => [...document.querySelectorAll<HTMLElement>('[data-row]')].find((e) => e.dataset.row === row);
   if (row.startsWith('gear:')) open.add(row);
   else if (find()) return point(find()!);

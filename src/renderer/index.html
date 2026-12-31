@@ -82,17 +82,33 @@
     </main>
 
     <footer class="foot">
-      <p class="passives"><span id="passives"></span> <button id="passives-open" class="btn small" type="button" hidden>Check passives</button></p>
+      <p class="passives"><span id="passives"></span> <button id="passives-open" class="btn small" type="button" hidden>Passive tree</button></p>
       <ul id="notices" class="notices"></ul>
       <span class="check-updates"><label><input type="checkbox" id="check-updates" /> Check for updates automatically</label> <button id="check-now" class="btn small" type="button">Check now</button> <button id="report-open" class="btn small" type="button">Report a problem</button> <span id="app-version" class="dim"></span>
         <span id="update" class="update" role="status" hidden><span id="update-text"></span> <button id="update-dl" class="btn primary small" type="button" hidden>Download</button></span>
       </span>
     </footer>
-    <dialog id="passives-box" class="box" aria-labelledby="passives-h">
-      <h2 id="passives-h">Passives <span id="passives-stage" class="dim"></span></h2>
+    <dialog id="passives-box" class="box tree-box" aria-labelledby="passives-h">
+      <div class="tree-head">
+        <h2 id="passives-h">Passives</h2>
+        <nav id="passives-stages" class="stages" aria-label="Guide stage"></nav>
+        <button id="passives-close" class="btn small" type="button">Close</button>
+      </div>
       <p id="passives-note" class="warning" hidden></p>
-      <div id="passives-lists" class="passive-lists"></div>
-      <div class="report-actions"><button id="passives-close" class="btn ghost" type="button">Close</button></div>
+      <div class="tree-body">
+        <div id="passives-lists" class="passive-lists"></div>
+        <section id="tree" class="tree" aria-label="Passive tree map">
+          <canvas id="tree-canvas" tabindex="0" autofocus role="application" aria-label="Passive tree map. Arrow keys move, plus and minus zoom, N and P step through the nodes to do, Home goes back to your path." aria-describedby="tree-status"></canvas>
+          <p id="tree-off" class="tree-off" hidden></p>
+          <p id="tree-status" class="tree-status" role="status"></p>
+          <div class="tree-tools">
+            <button id="tree-home" class="btn small" type="button">Back to my path</button>
+            <button id="tree-in" class="btn small" type="button" aria-label="Zoom in">+</button>
+            <button id="tree-out" class="btn small" type="button" aria-label="Zoom out">−</button>
+          </div>
+        </section>
+      </div>
+      <p class="tree-keys dim">Solid with ✓ is taken, dashed is still to take. Drag or arrow keys to move, wheel or + and − to zoom, N and P to step through what is left to do.</p>
     </dialog>
     <dialog id="report" class="box report" aria-labelledby="report-h">
       <h2 id="report-h">Report a problem</h2>
