@@ -12,8 +12,8 @@ const UNALLOC = /^Successfully unallocated passive skill id: (\S+), name: (.+)$/
 const GUIDE = /^\[BuildPlanner\] Successfully loaded build 'file:(.+)'$/;
 
 export function createLogState(others: Iterable<string> = []): LogState {
-  // Character names come from the log: a null-prototype map keeps a name like `__proto__` a plain key.
-  return { chars: Object.create(null), others: new Set(others) };
+  // Character names and passive ids come from the log: a null-prototype map keeps a name like `__proto__` a plain key.
+  return { chars: Object.create(null), others: new Set(others), passiveNames: Object.create(null) };
 }
 
 /**
@@ -28,14 +28,43 @@ function isOtherPlayer(state: LogState, name: string): boolean {
   return cur.passives.size > 0 && cur.passives.size >= (state.chars[name]?.passives.size ?? 0);
 }
 
+function setPassive(c: CharLogState, id: string, on: boolean) {
+  c.passives[on ? 'add' : 'delete'](id);
+  c.refunded[on ? 'delete' : 'add'](id);
+}
+
+function passiveEvent(state: LogState, id: string, name: string, on: boolean) {
+  state.passiveNames[id] = name;
+  const c = state.active === undefined ? undefined : state.chars[state.active];
+  if (state.atSelect) (state.sinceSelect ??= []).push({ id, on, changed: !!c && c.passives.has(id) !== on });
+  if (c) setPassive(c, id, on);
+}
+
+/** The character screen led to `to`, not to the character still active: the passive events since then were theirs. */
+function moveEvents(events: NonNullable<LogState['sinceSelect']>, from: CharLogState | undefined, to: CharLogState) {
+  for (const { id, on, changed } of [...events].reverse()) {
+    if (!from || !changed) continue;
+    from.passives[on ? 'delete' : 'add'](id);
+    from.refunded.delete(id);
+  }
+  for (const { id, on } of events) setPassive(to, id, on);
+}
+
 /** Someone seen joining or leaving is never the player: drop them, and go back to the last own character. */
 function markOther(state: LogState, name: string) {
   state.others.add(name);
+  const other = state.chars[name];
   delete state.chars[name];
   if (state.active !== name) return;
   const last = Object.values(state.chars).sort((a, b) => (a.leveledAt < b.leveledAt ? 1 : -1))[0];
-  if (last) state.active = last.name;
-  else delete state.active;
+  if (!last) {
+    delete state.active;
+    return;
+  }
+  state.active = last.name;
+  // Only the player's own passives are logged, so what was credited to the other player is theirs.
+  for (const id of other?.passives ?? []) setPassive(last, id, true);
+  for (const id of other?.refunded ?? []) setPassive(last, id, false);
 }
 
 /**
@@ -61,8 +90,13 @@ export function applyLogLines(state: LogState, lines: string[]): LogState {
     } else if ((m = LEVEL.exec(rest))) {
       const [, name, className, level] = m as unknown as [string, string, string, string];
       if (isOtherPlayer(state, name)) continue;
+      const known = state.chars[name];
+      const c: CharLogState = (state.chars[name] ??= { name, className, level: 0, passives: new Set(), refunded: new Set(), whole: Number(level) === 2, leveledAt: pre[1]! });
+      if (state.sinceSelect && state.active !== name) moveEvents(state.sinceSelect, state.active === undefined ? undefined : state.chars[state.active], c);
       delete state.atSelect;
-      const c: CharLogState = (state.chars[name] ??= { name, className, level: 0, passives: new Set(), leveledAt: pre[1]! });
+      delete state.sinceSelect;
+      // Levels gained without this log (another PC): passives can be missing from it too.
+      if (known && Number(level) > known.level + 1) c.whole = false;
       c.className = className;
       c.level = Number(level);
       c.leveledAt = pre[1]!;
@@ -70,9 +104,9 @@ export function applyLogLines(state: LogState, lines: string[]): LogState {
     } else if ((m = OTHER.exec(rest))) {
       markOther(state, m[1]!);
     } else if ((m = ALLOC.exec(rest))) {
-      if (state.active) state.chars[state.active]?.passives.add(m[1]!);
+      passiveEvent(state, m[1]!, m[2]!, true);
     } else if ((m = UNALLOC.exec(rest))) {
-      if (state.active) state.chars[state.active]?.passives.delete(m[1]!);
+      passiveEvent(state, m[1]!, m[2]!, false);
     } else if ((m = GUIDE.exec(rest))) {
       const p = m[1]!;
       state.loadedGuideFile = p.slice(Math.max(p.lastIndexOf('/'), p.lastIndexOf('\\')) + 1);

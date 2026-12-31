@@ -13,7 +13,7 @@ Status: v0.1 — core parsers, guide comparison and the desktop window. See [doc
    - **Watch PoB file** (easiest): import your character in Path of Building 2, save the build, and pick that saved file once. Every time you re-import and save (Ctrl+S) in PoB2, the app updates by itself.
    - **Sync**: copy a PoB code (PoB2 **Import/Export Build → Generate**, or the Path of Building export on your poe.ninja character page), then click **Sync**.
    - **Paste code**: paste a code or a `https://maxroll.gg/poe2/pob/…` link.
-5. Play. The header follows your character, act and zone live, and so do passives. The game log also has other players' level-ups: the app leaves them out, and if one still shows up in the header, click **Not me**. Gems and gear come from PoB: when the app says your character changed, save in PoB2 again (or Sync). The game log doesn't record gems or gear, and Mobalytics/poe.ninja links can't be read by the app.
+5. Play. The header follows your character, act and zone live, and so does the passive check. The game log also has other players' level-ups: the app leaves them out, and if one still shows up in the header, click **Not me**. Gems and gear come from PoB: when the app says your character changed, save in PoB2 again (or Sync). The game log doesn't record gems or gear, and Mobalytics/poe.ninja links can't be read by the app.
 6. The Gems panel shows each skill's own level as PoB has it (`Lv 12`, without "+levels" from gear), and `granted` when an item, the tree or your weapon type gives the skill. It is as fresh as your last PoB save or sync.
 7. Gems and gear show the game's own icons, read from your PoE2 install (the folder that holds `logs\Client.txt`). The first time takes a moment; after that they come from a cache in `%APPDATA%\poebuildtracker\icons`, rebuilt after a game patch. Nothing is downloaded, and no game art ships with the app. If the game files can't be read, names show as text with one notice.
 
@@ -23,6 +23,7 @@ Everything stays on your PC unless you send a problem report yourself (below). T
 
 - **Gems** and **Gear** show what is still to do. Complete rows are folded into one line ("7 complete"): click it to open them, or switch to **All** for every row in the guide's order. The app remembers the choice. A gem counts as complete when a support sits under another skill, and the row says so.
 - **Gear:** click a row to see each guide mod next to yours. `✓` is at or above the guide's value, `↓` is below it, `✗` is missing.
+- **Passives:** the line at the bottom counts the guide nodes you have for this stage, and **Check passives** lists the rest by name: **Off the guide** (you took a node no stage from here on uses), **To refund** (an earlier stage used it, this one doesn't), **To take**, and **Ahead** (taken early for a later stage, which is fine). It follows the game log live. If the log starts after your first levels, sync your character from PoB to fill in the older nodes; until then the check says it is incomplete and calls no node missing.
 - **Next steps:** the first five. **N more** opens the rest, and **Later** what your level still gates. Click a step to go to its row in Gems or Gear, which lists the mods or supports.
 
 ## Report a problem
@@ -33,7 +34,7 @@ Everything stays on your PC unless you send a problem report yourself (below). T
 2. Click the button under it. GitHub opens in your browser with a new issue. A report is usually too long for a link, so the app copies it and you paste it into the **Report** box.
 3. Submit it there. Until you do, nothing is sent. You need a GitHub account, and the issue is **public**, under that account.
 
-- **In the report:** your description, the app version, warnings and notices, guide name and stage, class, ascendancy and level, passives count, next steps, gems and gear.
+- **In the report:** your description, the app version, warnings and notices, guide name and stage, class, ascendancy and level, passives count, next steps (with the names of passives to take or refund), gems and gear.
 - **Taken out:** your character's name, file paths, the PoB file's name, your Windows user name, and the other players the app keeps track of from the game log (written exactly as in the game). Any other name you type in the description stays, so read the preview.
 - **Never in it:** the game log, your PoB code, or any account name, session id or token.
 
@@ -48,6 +49,7 @@ The app keeps `%APPDATA%\poebuildtracker\state.json` up to date with what the wi
 - `matchPercent` counts how high each guide mod rolled: at or above the guide's value is full credit, below it a share (+45 of +100 is 45% of that mod), and a missing mod is 0. Lines with two numbers ("Adds 6 to 12") compare their averages, and each item line counts once. A unique matches by name only. The window uses the same score.
 - `modsMatched` lists every guide mod the item has, low rolls included. `modsLow` lists the ones below the guide's value: `yours`, `guide` and `percent`, plus `estimated: true` when PoB didn't save the roll. The app then takes the middle of the mod's range, as PoB does.
 - For a penalty ("-10% to Fire Resistance"), the smaller one is better. Only explicit mods are compared, as guides list them: an item's implicit never fills a guide mod, because the base is matched on its own.
+- `passives` compares your nodes with the guide's: `matched` of `guideTotal` are taken. `missing`, `offGuide` (in no stage from here on), `ahead` (only in a later stage) and `toRefund` (only in an earlier stage) list nodes as `id` and `name`; a name is `null` when neither the log nor the game files give it. `complete: false` means nodes taken before the game log starts can be unknown: `matched` is then a minimum and `missing` is `null`. All are `null` when nothing was compared.
 - `maxLevelNow` is the highest level of that skill gem your character level allows. It doesn't check attributes, and it isn't the guide's target. It is `null` for a skill with `granted: true` (from an item, the tree or your weapon type), which no uncut gem raises, and for the few gems with their own rules.
 - A support's `yours` is the tier your character has, when it isn't the guide's (`name`).
 - `extraSupports` lists the supports you have in a guide skill that the guide doesn't list for it. A guide support with `status: "elsewhere"` sits under another of your skills, which can be on purpose.
@@ -63,7 +65,7 @@ The app keeps `%APPDATA%\poebuildtracker\state.json` up to date with what the wi
 - Off Windows, point the app at fixtures: `POE_LOG=test/fixtures/client.txt POE_BUILDPLANNER=test/fixtures/ed-contagion npm start`.
 - `npm run fixtures`: rebuild `test/fixtures/` from the git-ignored `samples/` folder.
 - `npm run gem-names`: regenerate `src/core/gemNames.json` and `minionNames.json` after a game patch.
-- `npm run dat-schema`: regenerate `src/main/datSchema.json` (the game-table layouts the icon lookup reads) after a patch changes those tables.
+- `npm run dat-schema`: regenerate `src/main/datSchema.json` (the game-table layouts the icon lookup and the passive check read) after a patch changes those tables.
 
 ## Credits
 

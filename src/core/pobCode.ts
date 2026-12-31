@@ -163,6 +163,7 @@ export function parseCharacter(xml: string, takenAt: string): CharacterSnapshot 
     ...(league ? { league } : {}),
     items,
     treeNodeCount: nodes.length,
+    treeNodes: nodes.map(Number).filter(Number.isSafeInteger),
     looksLikeGuide,
     takenAt,
   };

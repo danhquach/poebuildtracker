@@ -34,17 +34,27 @@ describe('buildState', () => {
     });
     expect(s.guide).toEqual({ name: guide.title, stage: 'Act 1', stages: ['Act 1', 'Act 2', 'Act 3', 'Act 4'], loadedAt: '2026-12-01T00:00:00.000Z' });
     expect(s.passives.guideTotal).toBe(18);
-    expect(s.passives.matched).toBeTypeOf('number');
+    expect(s.passives).toEqual({ matched: 18, guideTotal: 18, complete: true, missing: [], offGuide: [], ahead: [], toRefund: [] });
   });
 
   it('nothing known → nulls and empty lists, never 0', () => {
     expect(buildState({ appVersion: '1' })).toEqual({
       schemaVersion: 1, appVersion: '1', warning: null,
       character: { name: null, class: null, ascendancy: null, level: null, league: null, location: null, sourceFile: null, sourceFileModifiedAt: null, syncedAt: null },
-      guide: null, passives: { matched: null, guideTotal: null }, nextSteps: [], gems: [], gear: [],
+      guide: null, passives: { matched: null, guideTotal: null, complete: null, missing: null, offGuide: null, ahead: null, toRefund: null }, nextSteps: [], gems: [], gear: [],
     });
     // No log: how many guide passives are taken is unknown.
-    expect(buildState({ ...input, log: undefined }).passives).toEqual({ matched: null, guideTotal: 18 });
+    expect(buildState({ ...input, log: undefined }).passives).toEqual({ matched: null, guideTotal: 18, complete: null, missing: null, offGuide: null, ahead: null, toRefund: null });
+  });
+
+  it('lists passives by id and name; an incomplete check has no missing list', () => {
+    const s = stage({ passives: ['spells18', 'nope1'] });
+    const p = buildState({ appVersion: '1', stage: s, log }).passives;
+    expect(p).toMatchObject({ matched: 1, complete: true, missing: [{ id: 'nope1', name: null }], ahead: [], toRefund: [] });
+    expect(p.offGuide).toHaveLength(17);
+    expect(p.offGuide![0]).toEqual({ id: 'spells15', name: 'Spell Damage' });
+    const cut = { ...log, chars: { CharA: { ...log.chars.CharA!, whole: false } } };
+    expect(buildState({ appVersion: '1', stage: s, log: cut }).passives).toMatchObject({ matched: 1, complete: false, missing: null });
   });
 
   it('gem levels come from PoB; a snapshot from an older version has none', () => {

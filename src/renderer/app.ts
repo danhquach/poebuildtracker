@@ -1,5 +1,6 @@
 import type { UpdateState } from '../main/autoUpdate';
 import { elsewhereNote, gearDone, gearNotes, gemDone, keepPlace, modState, split, splitSteps, stepSummary } from './board';
+import { groupText } from '../core/passives';
 import { guideTitle, skillNotes, supportText, updateBanner } from './format';
 import type { StepView, ViewModel } from './view';
 
@@ -111,9 +112,9 @@ function render(vm: VM) {
     renderGems(vm);
     renderGear(vm);
     renderSteps(vm);
+    renderPassives(vm);
   });
 
-  $('passives').textContent = vm.passivesLine;
   $('notices').replaceChildren(...vm.notices.map((n) => el('li', undefined, n)));
 }
 
@@ -296,7 +297,9 @@ function renderSteps(vm: VM) {
   };
   const none = vm.gems.length ? (later.length ? 'Nothing to do right now' : 'Nothing missing for this stage') : 'Paste a PoB code to see what to do next';
   $('next').replaceChildren(
-    ...(top.length ? top.map(stepRow) : [el('li', vm.gems.length ? 'done' : 'empty', none)]),
+    ...top.map(stepRow),
+    // Passive steps come from the log alone: without a character, the rest is still unknown.
+    ...(top.length && (vm.gems.length || vm.warning) ? [] : [el('li', vm.gems.length ? 'done' : 'empty', none)]),
     ...fold('steps-more', `${more.length} more`, more),
     ...fold('steps-later', `Later (${later.length})`, later),
   );
@@ -321,8 +324,29 @@ function stepRow(s: StepView): HTMLElement {
   return li;
 }
 
+const passivesBox = $<HTMLDialogElement>('passives-box');
+function renderPassives(vm: VM) {
+  $('passives').textContent = vm.passivesLine;
+  $('passives-open').hidden = !vm.passives;
+  if (!vm.passives) return passivesBox.close();
+  const { note, lists } = vm.passives;
+  $('passives-stage').textContent = vm.stage ? `(${vm.stage})` : '';
+  $('passives-note').hidden = !note;
+  $('passives-note').textContent = note ?? '';
+  $('passives-lists').replaceChildren(...lists.map((l) => {
+    const box = el('section', l.status);
+    const rows = el('ul');
+    rows.append(...l.rows.map((r) => el('li', undefined, groupText(r))));
+    box.append(el('h3', undefined, `${l.title} (${l.count})`), el('p', 'dim', l.hint), rows);
+    return box;
+  }), ...(lists.length || note ? [] : [el('p', undefined, 'Every guide passive of this stage is taken, and none is off the guide.')]));
+}
+$('passives-open').onclick = () => passivesBox.showModal();
+$('passives-close').onclick = () => passivesBox.close();
+
 /** Opens, scrolls to and focuses the row a step is about. */
 function showRow(row: string) {
+  if (row === 'passives') return passivesBox.showModal();
   const find = () => [...document.querySelectorAll<HTMLElement>('[data-row]')].find((e) => e.dataset.row === row);
   if (row.startsWith('gear:')) open.add(row);
   else if (find()) return point(find()!);

@@ -1,5 +1,6 @@
 import { basename } from 'node:path';
 import type { IconCache } from './iconCache';
+import type { PassiveTree } from '../core/passives';
 import { gemIconPath, itemIconPath, type IconIndex } from './iconPaths';
 
 /** The window loads icons as `poe-icon://icons/<file>.png`; only files this app made are served. */
@@ -12,6 +13,8 @@ export class Icons {
   private state: 'loading' | 'ready' | 'failed' = 'loading';
   private cache: IconCache | undefined;
   private index: IconIndex | undefined;
+  /** The game's passives; undefined until they are read, or when they can't be. */
+  passives: PassiveTree | undefined;
   /** .dds path → URL; null while it is being made, or when it can't be. */
   private urls = new Map<string, string | null>();
   /** PNG file name → full path, for the protocol handler. */
@@ -22,11 +25,13 @@ export class Icons {
   constructor(open: () => Promise<IconCache>, private changed: () => void) {
     this.ready = (async () => {
       try {
-        this.cache = await open();
-        this.index = await this.cache.index();
+        const cache = await open();
+        // On its own: a patch can break one table and leave the other readable.
+        this.passives = await cache.passives().catch(() => undefined);
+        this.index = await cache.index();
+        this.cache = cache;
         this.state = 'ready';
       } catch {
-        this.cache = undefined;
         this.state = 'failed';
       }
       this.changed();

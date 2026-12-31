@@ -122,6 +122,27 @@ describe('log lines', () => {
       expect([...s.chars.Alt!.passives]).toEqual(['b']);
     });
 
+    it('passives taken after the character screen go to whoever levels up next', () => {
+      const s = run(level('Mine', 'Witch', 2), alloc('a'), alloc('b'), SELECT, alloc('c'), `${P}Successfully unallocated passive skill id: a, name: X`, level('Alt', 'Druid', 5));
+      expect([...s.chars.Mine!.passives].sort()).toEqual(['a', 'b']);
+      expect([...s.chars.Alt!.passives]).toEqual(['c']);
+      expect([...s.chars.Alt!.refunded]).toEqual(['a']);
+      const same = run(level('Mine', 'Witch', 2), SELECT, alloc('c'), level('Mine', 'Witch', 3));
+      expect([...same.chars.Mine!.passives]).toEqual(['c']);
+      expect(same.sinceSelect).toBeUndefined();
+    });
+
+    it("passives credited to another player go back to the player's own character", () => {
+      const s = run(level('Mine', 'Witch', 2), alloc('a'), SELECT, level('Friend', 'Ranger', 9), alloc('b'), `${P}: Friend has left the area.`);
+      expect([...s.chars.Mine!.passives]).toEqual(['a', 'b']);
+    });
+
+    it('knows whether the log has the whole character', () => {
+      expect(run(level('Mine', 'Witch', 2), level('Mine', 'Witch', 3)).chars.Mine!.whole).toBe(true);
+      expect(run(level('Mine', 'Witch', 3)).chars.Mine!.whole).toBe(false);
+      expect(run(level('Mine', 'Witch', 2), level('Mine', 'Witch', 4)).chars.Mine!.whole).toBe(false);
+    });
+
     it('a name marked "Not me" is never read', () => {
       const s = applyLogLines(createLogState(['Friend']), [level('Friend', 'Ranger', 9), alloc('a'), level('Mine', 'Witch', 2)]);
       expect(Object.keys(s.chars)).toEqual(['Mine']);

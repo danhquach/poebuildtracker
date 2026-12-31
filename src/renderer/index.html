@@ -82,13 +82,19 @@
     </main>
 
     <footer class="foot">
-      <p id="passives" class="passives"></p>
+      <p class="passives"><span id="passives"></span> <button id="passives-open" class="btn small" type="button" hidden>Check passives</button></p>
       <ul id="notices" class="notices"></ul>
       <span class="check-updates"><label><input type="checkbox" id="check-updates" /> Check for updates automatically</label> <button id="check-now" class="btn small" type="button">Check now</button> <button id="report-open" class="btn small" type="button">Report a problem</button> <span id="app-version" class="dim"></span>
         <span id="update" class="update" role="status" hidden><span id="update-text"></span> <button id="update-dl" class="btn primary small" type="button" hidden>Download</button></span>
       </span>
     </footer>
-    <dialog id="report" class="report" aria-labelledby="report-h">
+    <dialog id="passives-box" class="box" aria-labelledby="passives-h">
+      <h2 id="passives-h">Passives <span id="passives-stage" class="dim"></span></h2>
+      <p id="passives-note" class="warning" hidden></p>
+      <div id="passives-lists" class="passive-lists"></div>
+      <div class="report-actions"><button id="passives-close" class="btn ghost" type="button">Close</button></div>
+    </dialog>
+    <dialog id="report" class="box report" aria-labelledby="report-h">
       <h2 id="report-h">Report a problem</h2>
       <form id="report-form">
         <label for="report-text">What is wrong, and what did you expect?</label>

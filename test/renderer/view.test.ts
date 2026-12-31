@@ -26,7 +26,8 @@ describe('buildViewModel', () => {
     expect(vm.gems).toHaveLength(7);
     expect(vm.gems.every((g) => g.status === 'have' && g.supports.every((s) => s.status === 'have'))).toBe(true);
     expect(vm.gear.length).toBeGreaterThan(0);
-    expect(vm.passivesLine).toMatch(/^PASSIVES \d+ \/ 18 guide nodes \(follow in-game planner\) · counted from the log since 2026\/05\/30/);
+    expect(vm.passivesLine).toBe('PASSIVES 18 / 18 guide nodes');
+    expect(vm.passives).toEqual({ lists: [] });
     expect(vm.guides).toEqual([{ key: guide!.key, title: guide!.title }]);
   });
 
@@ -54,6 +55,8 @@ describe('buildViewModel', () => {
     expect(vm.warning).toBe('class-mismatch');
     expect(vm.gems).toEqual([]);
     expect(vm.gear).toEqual([]);
+    expect(vm.passivesLine).toBe('PASSIVES not compared: the guide is for a Witch');
+    expect(vm.nextSteps).toEqual([]);
   });
 
   it('the character leveled since the paste → stale', () => {
@@ -81,11 +84,28 @@ describe('buildViewModel', () => {
     for (const stage of guide!.stages) {
       const vm = buildViewModel(guide, stage, weak, undefined, { now });
       const rows = new Set([...vm.gems.map((g) => `gem:${g.skill}`), ...vm.gear.map((r) => `gear:${r.slot}`)]);
-      const linked = vm.nextSteps.filter((s) => s.goto !== undefined);
+      const linked = vm.nextSteps.filter((s) => s.goto !== undefined && s.goto !== 'passives');
       expect(linked.length).toBeGreaterThan(0);
       expect(linked.every((s) => rows.has(s.goto!))).toBe(true);
       expect(vm.nextSteps.filter((s) => s.goto === undefined).every((s) => /passive/.test(s.text))).toBe(true);
     }
+  });
+
+  it('an off-guide passive shows in the line, the passives window and Next steps, by name', () => {
+    const s = applyLogLines(applyLogLines(createLogState(), fx('client.txt').split('\n')), ['2026/12/14 11:00:00 1 ab [INFO Client 1] Successfully allocated passive skill id: wrong1, name: Wrong Turn']);
+    const vm = buildViewModel(guide, act1, undefined, s, { now });
+    expect(vm.passivesLine).toBe('PASSIVES 18 / 18 guide nodes · 1 off the guide');
+    expect(vm.passives!.lists).toMatchObject([{ status: 'offGuide', count: 1, rows: [{ name: 'Wrong Turn', ids: ['wrong1'] }] }]);
+    expect(vm.nextSteps).toEqual([{ text: 'Refund Wrong Turn', detail: 'passive not in the guide', goto: 'passives' }]);
+  });
+
+  it('an incomplete check says so instead of listing missing nodes', () => {
+    const cut = { ...log, chars: { CharA: { ...log.chars.CharA!, whole: false } } };
+    const vm = buildViewModel(guide, guide!.stages[1]!, undefined, cut, { now });
+    expect(vm.passivesLine).toMatch(/^PASSIVES at least \d+ \/ \d+ guide nodes · check incomplete \(log since 2026\/05\/30/);
+    expect(vm.passives!.note).toMatch(/^This check is incomplete/);
+    expect(vm.passives!.lists.map((l) => l.status)).not.toContain('missing');
+    expect(vm.nextSteps).toEqual([]);
   });
 
   it('lists skipped guide files by name', () => {

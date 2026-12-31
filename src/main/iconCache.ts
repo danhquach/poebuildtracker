@@ -2,7 +2,9 @@ import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/p
 import { join } from 'node:path';
 import { decodeDds } from './dds';
 import { openGameFiles, type GameFiles } from './gameFiles';
+import type { PassiveTree } from '../core/passives';
 import { readIconIndex, type IconIndex } from './iconPaths';
+import { readPassiveTree } from './passiveTree';
 import { encodePng, fitWithin, flaskIcon } from './png';
 
 /** Longest side of a cached icon: twice the largest size the window shows, for high-DPI screens. */
@@ -11,6 +13,8 @@ export const ICON_PX = 64;
 export interface IconCache {
   /** Icon paths for this game version (read from the cache, or built from the game tables once). */
   index(): Promise<IconIndex>;
+  /** The game's passives for this game version, cached the same way. */
+  passives(): Promise<PassiveTree>;
   /** A cached PNG for an in-game .dds path, made on first use; undefined when it can't be made. */
   png(ddsPath: string): Promise<string | undefined>;
 }
@@ -47,7 +51,20 @@ export async function openIconCache(root: string, gameDir: string, open: (dir: s
 
   let game: Promise<GameFiles> | undefined;
   const files = () => (game ??= open(gameDir));
-  let index: Promise<IconIndex> | undefined;
+  /** Reads `name` from the cache, or makes it from the game files and caches it. A failure is tried again on the next call. */
+  function cached<T>(name: string, make: (g: GameFiles) => Promise<T>): () => Promise<T> {
+    let value: Promise<T> | undefined;
+    return () => (value ??= (async () => {
+      const file = join(dir, name);
+      try {
+        return JSON.parse(await readFile(file, 'utf8')) as T;
+      } catch {
+        const built = await make(await files());
+        await writeAtomic(file, JSON.stringify(built));
+        return built;
+      }
+    })().catch((err: unknown) => { value = undefined; throw err; }));
+  }
   const pending = new Map<string, Promise<string | undefined>>();
 
   async function readDds(path: string): Promise<Uint8Array> {
@@ -78,16 +95,8 @@ export async function openIconCache(root: string, gameDir: string, open: (dir: s
   }
 
   return {
-    index: () => (index ??= (async () => {
-      const file = join(dir, 'index.json');
-      try {
-        return JSON.parse(await readFile(file, 'utf8')) as IconIndex;
-      } catch {
-        const built = await readIconIndex(await files());
-        await writeAtomic(file, JSON.stringify(built));
-        return built;
-      }
-    })().catch((err: unknown) => { index = undefined; throw err; })),
+    index: cached('index.json', readIconIndex),
+    passives: cached('passives.json', readPassiveTree),
     png(ddsPath) {
       let p = pending.get(ddsPath);
       if (!p) pending.set(ddsPath, (p = makePng(ddsPath)));

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseBuildFile } from '../../src/core/buildGuide';
 import { applyLogLines, createLogState } from '../../src/core/clientLog';
-import { checkBinding, compareGear, compareGems, comparePassives, normMod } from '../../src/core/compare';
+import { checkBinding, compareGear, compareGems, normMod } from '../../src/core/compare';
 import { gemName } from '../../src/core/gems';
 import { decodePobCode, parseCharacter } from '../../src/core/pobCode';
 import type { CharLogState, CharacterSnapshot, Stage } from '../../src/core/types';
@@ -17,7 +17,7 @@ const stage = (s: Partial<Stage>): Stage => ({ name: 'Act 1', file: 'x.build', s
 const char = (s: Partial<CharacterSnapshot>): CharacterSnapshot => ({
   className: 'Witch', level: 15, skillGroups: [], items: {}, treeNodeCount: 1, looksLikeGuide: false, takenAt: 'now', ...s,
 });
-const logChar = (s: Partial<CharLogState>): CharLogState => ({ name: 'CharA', className: 'Witch', level: 15, passives: new Set(), leveledAt: '', ...s });
+const logChar = (s: Partial<CharLogState>): CharLogState => ({ name: 'CharA', className: 'Witch', level: 15, passives: new Set(), refunded: new Set(), whole: true, leveledAt: '', ...s });
 
 describe('gems: ED Act 1 vs the Lv 15 Witch', () => {
   const gems = compareGems(act1, snap);
@@ -318,19 +318,6 @@ describe('gear', () => {
     expect(boots!.upcoming).toBe(30);
     expect(boots!.pct).toBe(38);
     expect(boots!.missing).toEqual(['+11% to Lightning Resistance']);
-  });
-});
-
-describe('passives', () => {
-  it('ED Act 1 vs CharA: total 18, taken = the intersection', () => {
-    const p = comparePassives(act1, log.chars.CharA, { since: log.firstSeen, treeNodeCount: snap.treeNodeCount });
-    const taken = act1.passives.filter((id) => log.chars.CharA!.passives.has(id)).length;
-    expect(p).toEqual({ total: 18, taken, notTaken: 18 - taken, since: log.firstSeen });
-  });
-
-  it('no log data → the PoB tree count − 1 as allocated', () => {
-    expect(comparePassives(act1, undefined, { treeNodeCount: snap.treeNodeCount })).toEqual({ total: 18, allocated: 18 });
-    expect(comparePassives(act1)).toEqual({ total: 18 });
   });
 });
 

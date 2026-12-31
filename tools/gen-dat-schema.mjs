@@ -3,7 +3,7 @@
 import { writeFileSync } from 'node:fs';
 
 const SRC = 'https://github.com/poe-tool-dev/dat-schema/releases/download/latest/schema.min.json';
-const TABLES = ['BaseItemTypes', 'ItemVisualIdentity', 'UniqueStashLayout', 'Words'];
+const TABLES = ['BaseItemTypes', 'ItemVisualIdentity', 'UniqueStashLayout', 'Words', 'PassiveSkills', 'PassiveSkillTrees'];
 const POE2 = 2;
 
 const res = await fetch(SRC);

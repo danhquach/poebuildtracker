@@ -1,6 +1,7 @@
 import type { GearResult, GemResult } from './compare';
 import { evaluate } from './evaluate';
 import { gemFamily, gemName, maxGemLevel, minionName } from './gems';
+import type { PassiveRef, PassiveTree } from './passives';
 import type { CharacterSnapshot, Guide, LogState, Stage } from './types';
 
 /** Fields may be added freely; renaming or removing one needs a new version. */
@@ -19,6 +20,7 @@ export interface StateInput {
   stage?: Stage;
   snap?: CharacterSnapshot;
   log?: LogState;
+  tree?: PassiveTree;
   sourceFile?: string;
   sourceFileModifiedAt?: string;
 }
@@ -91,6 +93,8 @@ function gearRow(slot: string, r: GearResult | undefined, from: string, snap: Ch
   };
 }
 
+const passiveRows = (nodes: PassiveRef[] | undefined) => nodes?.map(({ id, name }) => ({ id, name: name ?? null })) ?? null;
+
 const kindOf = (slot: string) => slot.replace(/ \d$/, '');
 
 /** The guide's rows, plus the slots it says nothing about. Each item is listed once: when a guide row took the item
@@ -115,7 +119,7 @@ function gearRows(gear: GearResult[], snap: CharacterSnapshot) {
 /** What `state.json` holds, without `exportedAt`. Unknown values are null, never 0 or a guess. */
 export function buildState(o: StateInput) {
   const { guide, stage, snap, log } = o;
-  const e = evaluate(stage, snap, log);
+  const e = evaluate(stage, snap, log, { ...(guide ? { guide } : {}), ...(o.tree ? { tree: o.tree } : {}) });
   // On a class mismatch the snapshot is another character's: only what the log says is about this one.
   const own = e.warning === 'class-mismatch' ? undefined : snap;
   const level = Math.max(own?.level || 0, e.char?.level ?? 0) || null;
@@ -137,7 +141,16 @@ export function buildState(o: StateInput) {
     guide: guide
       ? { name: o.guideName ?? guide.title, stage: stage?.name ?? null, stages: guide.stages.map((s) => s.name), loadedAt: o.guideLoadedAt ?? null }
       : null,
-    passives: { matched: e.passives?.taken ?? null, guideTotal: e.passives?.total ?? null },
+    passives: {
+      matched: e.passives?.taken ?? null,
+      guideTotal: e.passives?.total ?? null,
+      complete: e.passives?.taken === undefined ? null : !e.passives.incomplete,
+      // Not an empty list: which nodes are missing is unknown then.
+      missing: e.passives?.incomplete ? null : passiveRows(e.passives?.missing),
+      offGuide: passiveRows(e.passives?.offGuide),
+      ahead: passiveRows(e.passives?.ahead),
+      toRefund: passiveRows(e.passives?.refund),
+    },
     nextSteps: e.steps.map(({ step, kind, gear }, i) => ({
       rank: i + 1,
       kind,

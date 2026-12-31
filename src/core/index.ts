@@ -4,5 +4,6 @@ export * from './pobCode';
 export * from './buildGuide';
 export * from './clientLog';
 export * from './compare';
+export * from './passives';
 export * from './stage';
 export * from './nextSteps';

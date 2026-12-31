@@ -20,7 +20,7 @@ describe('nextSteps', () => {
       gear('Body Armour', 'Feathered Robe', 50, { modsTotal: 2, missing: ['x'] }),
       gear('Boots', 'Lattice Sandals', 100, { upcoming: 16, modsTotal: 1 }),
     ];
-    expect(nextSteps(gems, rows, { total: 47, taken: 30, notTaken: 17 })).toEqual([
+    expect(nextSteps(gems, rows, { total: 47, taken: 30, missing: Array.from({ length: 17 }, (_, i) => ({ id: `n${i}` })) })).toEqual([
       { text: 'Get Skeletal Sniper', detail: 'cut an Uncut Skill Gem (guide: from character level 3) · then add Fire Attunement (level 5)', brief: 'Uncut Skill Gem · 1 support' },
       { text: 'Add Magnified Area to Contagion' },
       { text: 'Weapon 1: Withered Wand (right base, 0/3 mods)', mods: { label: 'missing', list: ['a', 'b', 'c'] } },
@@ -58,7 +58,7 @@ describe('nextSteps', () => {
       gear('Belt', 'Linen Belt', 0, { have: 'b', modsTotal: 1 }),
       gear('Boots', 'Lattice Sandals', 100, { upcoming: 45, modsTotal: 1 }),
     ];
-    expect(nextSteps([], rows, { total: 5, taken: 3, notTaken: 2 }).map((s) => [s.text, !!s.later])).toEqual([
+    expect(nextSteps([], rows, { total: 5, taken: 3, missing: Array.from({ length: 2 }, (_, i) => ({ id: `n${i}` })) }).map((s) => [s.text, !!s.later])).toEqual([
       ['Belt: Linen Belt (0%)', false],
       ['Charm 1: Thawing Charm (right base, 0/1 mods)', false],
       ['Ring 2: Topaz Ring (17%)', false],
@@ -91,6 +91,17 @@ describe('nextSteps', () => {
     const rows = [gear('Boots', 'Lattice Sandals', 25, { have: 'Sample Road', upcoming: 16, missing: ['+11% to Lightning Resistance'], modsTotal: 4 })];
     expect(nextSteps([], rows, { total: 0 })).toEqual([
       { text: 'Boots: Lattice Sandals (25%)', detail: 'guide item at level 16', mods: { label: 'missing', list: ['+11% to Lightning Resistance'] }, later: true },
+    ]);
+  });
+
+  it('nodes to refund come by name before gear, missing ones after it', () => {
+    const [a, b, c] = [{ id: 'a', name: 'Raw Power' }, { id: 'b', name: 'Spell Damage' }, { id: 'c', name: 'Spell Damage' }];
+    const steps = nextSteps([], [gear('Helmet', 'Iron Hat', 0)], { total: 9, taken: 1, offGuide: [b, a, c], refund: [a], missing: [c] });
+    expect(steps).toEqual([
+      { text: 'Refund Spell Damage ×2, Raw Power', detail: '3 passives not in the guide' },
+      { text: 'Refund Raw Power', detail: 'the guide drops this passive by this stage' },
+      { text: 'Helmet: Iron Hat (empty)' },
+      { text: '1 guide passive node not taken', detail: 'Spell Damage' },
     ]);
   });
 

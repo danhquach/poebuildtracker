@@ -110,7 +110,7 @@ export function makeDds(width: number, height: number, pixels: number[], opts: {
 
 const FIELD: Record<string, number> = { bool: 1, i16: 2, u16: 2, i32: 4, u32: 4, f32: 4, enumrow: 4, string: 8, row: 8, foreignrow: 16 };
 
-/** A made-up .datc64 table. Each row sets some columns by name (string, foreign key or null, bool); the rest stay zero. */
+/** A made-up .datc64 table. Each row sets some columns by name (string, foreign key or null, an array's length, bool, i32/u16); the rest stay zero. */
 export function makeDat(columns: DatColumn[], rows: Record<string, string | number | boolean | null>[]): Uint8Array {
   const sizes = columns.map((c) => (c.array ? 16 : FIELD[c.type]! * (c.interval ? 2 : 1)));
   const rowLength = sizes.reduce((a, b) => a + b, 0);
@@ -133,6 +133,8 @@ export function makeDat(columns: DatColumn[], rows: Record<string, string | numb
           fv.setUint32(at, v === null ? 0xfefefefe : Number(v), true);
           if (v === null) fv.setUint32(at + 4, 0xfefefefe, true);
         } else if (c.type === 'bool') fixed[at] = v ? 1 : 0;
+        else if (c.type === 'i32') fv.setInt32(at, Number(v), true);
+        else if (c.type === 'u16') fv.setUint16(at, Number(v), true);
       }
       at += sizes[i]!;
     });

@@ -1,6 +1,7 @@
-import { checkBinding, compareGear, compareGems, comparePassives, type GearResult, type GemResult, type PassiveResult } from './compare';
+import { checkBinding, compareGear, compareGems, type GearResult, type GemResult } from './compare';
 import { stepInfos, type StepInfo } from './nextSteps';
-import type { CharLogState, CharacterSnapshot, LogState, Stage } from './types';
+import { comparePassives, type PassiveResult, type PassiveTree } from './passives';
+import type { CharLogState, CharacterSnapshot, Guide, LogState, Stage } from './types';
 
 export type Warning = 'looks-like-guide' | 'class-mismatch' | 'stale';
 
@@ -17,7 +18,7 @@ export interface Evaluation {
   steps: StepInfo[];
 }
 
-export function evaluate(stage: Stage | undefined, snap: CharacterSnapshot | undefined, log: LogState | undefined): Evaluation {
+export function evaluate(stage: Stage | undefined, snap: CharacterSnapshot | undefined, log: LogState | undefined, opts: { guide?: Guide; tree?: PassiveTree } = {}): Evaluation {
   const char = log?.active ? log.chars[log.active] : undefined;
   const warning: Warning | undefined = snap?.looksLikeGuide ? 'looks-like-guide' : snap ? checkBinding(snap, char).reason : undefined;
   // Review Focus 3: a code for another character would give wrong ✓/✗, so nothing is compared.
@@ -27,7 +28,14 @@ export function evaluate(stage: Stage | undefined, snap: CharacterSnapshot | und
   const gems = compare ? compareGems(stage, snap, level) : [];
   const gear = compare ? compareGear(stage, snap, level) : [];
   const passives = stage
-    ? comparePassives(stage, char, { since: log?.firstSeen, treeNodeCount: compare ? snap.treeNodeCount : undefined })
+    ? comparePassives(stage, {
+        ...opts,
+        ...(char ? { char } : {}),
+        // A guide's code has the guide's own tree, not the character's.
+        ...(compare && warning !== 'looks-like-guide' ? { snap } : {}),
+        ...(log?.firstSeen ? { since: log.firstSeen } : {}),
+        ...(log ? { names: log.passiveNames } : {}),
+      })
     : undefined;
   return {
     ...(char ? { char } : {}),
@@ -36,6 +44,6 @@ export function evaluate(stage: Stage | undefined, snap: CharacterSnapshot | und
     gems,
     gear,
     ...(passives ? { passives } : {}),
-    steps: passives ? stepInfos(gems, gear, compare ? passives : { total: passives.total }) : [],
+    steps: passives ? stepInfos(gems, gear, passives) : [],
   };
 }

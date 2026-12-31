@@ -40,9 +40,10 @@ export class LogTailer {
   }
 }
 
-/** A log state read back from JSON: character names go back into a null-prototype map (see createLogState). */
+/** A log state read back from JSON: character names and passive ids go back into null-prototype maps (see createLogState). */
 export function restoreLogState(saved: LogState): LogState {
-  return { ...saved, chars: Object.assign(createLogState().chars, saved.chars), others: new Set(saved.others) };
+  const { chars, passiveNames } = createLogState();
+  return { ...saved, chars: Object.assign(chars, saved.chars), others: new Set(saved.others), passiveNames: Object.assign(passiveNames, saved.passiveNames) };
 }
 
 const CHUNK = 8 * 1024 * 1024;
