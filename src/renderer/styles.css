@@ -263,14 +263,36 @@ button.fold[aria-expanded='true']::before, button.slot[aria-expanded='true']::be
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.passive-lists { display: grid; gap: 14px; }
+.tree-box[open] { display: flex; flex-direction: column; gap: 8px; width: 96vw; max-width: none; height: 94vh; max-height: none; }
+.tree-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.tree-head h2 { margin: 0; padding: 0; border: 0; }
+.tree-head .btn { margin-left: auto; }
+.tree-body { display: grid; grid-template-columns: minmax(220px, 290px) 1fr; gap: 12px; flex: 1 1 auto; min-height: 0; }
+.tree { position: relative; min-height: 0; border: 1px solid var(--panel-edge); border-radius: var(--radius); overflow: hidden; background: #0b0a08; }
+.tree canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+.tree canvas:active { cursor: grabbing; }
+.tree canvas:focus-visible { outline-offset: -3px; }
+.tree-off { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 20px; text-align: center; color: var(--dim); }
+.tree-off[hidden] { display: none; }
+.tree-status { position: absolute; left: 10px; top: 10px; margin: 0; padding: 4px 10px; background: rgba(0, 0, 0, .75); border-radius: var(--radius); pointer-events: none; }
+.tree-status:empty { display: none; }
+.tree-tools { position: absolute; right: 10px; top: 10px; display: flex; gap: 6px; }
+.tree-box .tree-keys { margin: 0; font-size: 12px; }
+.passive-lists { display: grid; gap: 14px; align-content: start; overflow: auto; padding-right: 6px; }
+.passive-lists button { padding: 1px 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.passive-lists button:hover { color: var(--trim); }
+.passive-lists button:disabled { color: inherit; cursor: default; }
+.passive-lists button:enabled::after { content: ' →'; color: var(--trim); }
 .passive-lists h3 { margin: 0; font: 600 15px var(--serif); }
 .passive-lists h3::before { display: inline-block; width: 1.3em; text-align: center; }
 .passive-lists p { margin: 0 0 4px; font-size: 12px; }
 .passive-lists ul { display: flex; flex-wrap: wrap; gap: 3px 14px; font-size: 13px; }
-.offGuide h3::before { content: '✗'; color: var(--missing); }
+.next h3::before { content: '★'; color: #ffd257; }
+.offGuide h3::before { content: '✕'; color: var(--missing); }
 .refund h3::before { content: '↺'; color: var(--partial); }
 .missing h3::before { content: '○'; color: var(--focus); }
+.gap h3::before { content: '+'; color: var(--focus); }
+.link h3::before { content: '•'; color: var(--have); }
 .ahead h3::before { content: '»'; color: var(--upcoming); }
 .report-actions { display: flex; gap: 8px; margin-top: 10px; }
 
@@ -285,6 +307,7 @@ button.fold[aria-expanded='true']::before, button.slot[aria-expanded='true']::be
 }
 @media (max-width: 700px) {
   body { padding: 10px; }
+  .tree-body { grid-template-columns: 1fr; grid-template-rows: minmax(0, 2fr) minmax(0, 3fr); }
   .board { grid-template-columns: 1fr; grid-template-areas: 'next' 'gems' 'gear'; }
   .paste-row { grid-template-columns: 1fr; }
   .paste-row label { padding-top: 0; }

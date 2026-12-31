@@ -3,8 +3,9 @@ import { join } from 'node:path';
 import { decodeDds } from './dds';
 import { openGameFiles, type GameFiles } from './gameFiles';
 import type { PassiveTree } from '../core/passives';
+import type { TreeMap } from '../core/treeMap';
 import { readIconIndex, type IconIndex } from './iconPaths';
-import { readPassiveTree } from './passiveTree';
+import { readPassiveTree, readTreeMap } from './passiveTree';
 import { encodePng, fitWithin, flaskIcon } from './png';
 
 /** Longest side of a cached icon: twice the largest size the window shows, for high-DPI screens. */
@@ -15,6 +16,8 @@ export interface IconCache {
   index(): Promise<IconIndex>;
   /** The game's passives for this game version, cached the same way. */
   passives(): Promise<PassiveTree>;
+  /** Where each passive sits on the tree, cached the same way. */
+  treeMap(): Promise<TreeMap>;
   /** A cached PNG for an in-game .dds path, made on first use; undefined when it can't be made. */
   png(ddsPath: string): Promise<string | undefined>;
 }
@@ -97,6 +100,7 @@ export async function openIconCache(root: string, gameDir: string, open: (dir: s
   return {
     index: cached('index.json', readIconIndex),
     passives: cached('passives.json', readPassiveTree),
+    treeMap: cached('tree-map.json', readTreeMap),
     png(ddsPath) {
       let p = pending.get(ddsPath);
       if (!p) pending.set(ddsPath, (p = makePng(ddsPath)));

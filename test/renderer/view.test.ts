@@ -27,7 +27,7 @@ describe('buildViewModel', () => {
     expect(vm.gems.every((g) => g.status === 'have' && g.supports.every((s) => s.status === 'have'))).toBe(true);
     expect(vm.gear.length).toBeGreaterThan(0);
     expect(vm.passivesLine).toBe('PASSIVES 18 / 18 guide nodes');
-    expect(vm.passives).toEqual({ lists: [] });
+    expect(vm.passives).toEqual({ compared: true, incomplete: false, lists: [], stage: act1.passives, taken: [] });
     expect(vm.guides).toEqual([{ key: guide!.key, title: guide!.title }]);
   });
 
@@ -106,6 +106,18 @@ describe('buildViewModel', () => {
     expect(vm.passives!.note).toMatch(/^This check is incomplete/);
     expect(vm.passives!.lists.map((l) => l.status)).not.toContain('missing');
     expect(vm.nextSteps).toEqual([]);
+  });
+
+  it('with the tree map: the next nodes come first; without a character the path still shows', () => {
+    const [first, second] = act1.passives as [string, string];
+    const map = { nodes: [{ id: 'witch1', name: 'WITCH', x: 0, y: 0, start: true as const }, { id: first, name: 'Spell Damage', x: 1, y: 0 }, { id: second, name: 'Spell Damage', x: 2, y: 0 }], edges: [[0, 1], [1, 2]] as [number, number][] };
+    const vm = buildViewModel(guide, act1, undefined, undefined, { now, map });
+    expect(vm.passives).toMatchObject({ compared: false, note: expect.stringMatching(/^No character/), taken: [], lists: [{ status: 'next', count: 1, rows: [{ ids: [first] }] }] });
+    const s = applyLogLines(createLogState(), ['2026/12/14 11:00:00 1 ab [INFO Client 1] : Hero (Witch) is now level 2', `2026/12/14 11:00:00 1 ab [INFO Client 1] Successfully allocated passive skill id: ${first}, name: X`]);
+    const live = buildViewModel(guide, act1, undefined, s, { now, map }).passives!;
+    expect(live.taken).toEqual([first]);
+    expect(live.lists.map((l) => l.status)).toEqual(['next', 'missing']);
+    expect(live.lists[0]!.rows).toEqual([{ name: undefined, ids: [second] }].map(({ ids }) => ({ ids })));
   });
 
   it('lists skipped guide files by name', () => {

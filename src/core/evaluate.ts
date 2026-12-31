@@ -1,5 +1,6 @@
 import { checkBinding, compareGear, compareGems, type GearResult, type GemResult } from './compare';
 import { stepInfos, type StepInfo } from './nextSteps';
+import type { TreeMap } from './treeMap';
 import { comparePassives, type PassiveResult, type PassiveTree } from './passives';
 import type { CharLogState, CharacterSnapshot, Guide, LogState, Stage } from './types';
 
@@ -18,7 +19,7 @@ export interface Evaluation {
   steps: StepInfo[];
 }
 
-export function evaluate(stage: Stage | undefined, snap: CharacterSnapshot | undefined, log: LogState | undefined, opts: { guide?: Guide; tree?: PassiveTree } = {}): Evaluation {
+export function evaluate(stage: Stage | undefined, snap: CharacterSnapshot | undefined, log: LogState | undefined, opts: { guide?: Guide; tree?: PassiveTree; map?: TreeMap } = {}): Evaluation {
   const char = log?.active ? log.chars[log.active] : undefined;
   const warning: Warning | undefined = snap?.looksLikeGuide ? 'looks-like-guide' : snap ? checkBinding(snap, char).reason : undefined;
   // Review Focus 3: a code for another character would give wrong ✓/✗, so nothing is compared.

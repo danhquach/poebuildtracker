@@ -98,7 +98,7 @@ function snapshot(): CharacterSnapshot | undefined {
   return last !== undefined && Object.hasOwn(byChar, last) ? byChar[last] : undefined;
 }
 
-type WindowView = ViewModel & { logPath?: string; needsLog: boolean; watching: boolean; appVersion: string; checkUpdates: boolean; update?: UpdateState; hasCharacter: boolean; guideImported: boolean; logCharacter?: string; showAll: { gems: boolean; gear: boolean } };
+type WindowView = ViewModel & { logPath?: string; needsLog: boolean; watching: boolean; appVersion: string; checkUpdates: boolean; update?: UpdateState; hasCharacter: boolean; guideImported: boolean; logCharacter?: string; showAll: { gems: boolean; gear: boolean }; mapState: 'loading' | 'ready' | 'failed' };
 /** The guide and stage on show, and when that guide was loaded. */
 function shown() {
   const guide = pickGuide(guides, logState.loadedGuideFile, settings.guidePick);
@@ -117,9 +117,10 @@ function view(): WindowView {
     ...(loadedAt ? { guideLoadedAt: loadedAt } : {}),
     ...(icons ? { icons } : {}),
     ...(icons?.passives ? { tree: icons.passives } : {}),
+    ...(icons?.treeMap ? { map: icons.treeMap } : {}),
   });
   const notices = [...(logError ? [logError] : []), ...(pobError ? [pobError] : []), ...(icons?.notice ? [icons.notice] : []), ...vm.notices];
-  return { ...vm, notices, ...(logPath ? { logPath } : {}), needsLog: !logPath, watching: !!settings.pobFile, hasCharacter: !!snapshot() || !!settings.notMine?.length, ...(logPath && logState.active !== undefined ? { logCharacter: logState.active } : {}), guideImported: !!guide && importedKeys.has(guide.key), appVersion: app.getVersion(), showAll: { gems: settings.showAll?.gems === true, gear: settings.showAll?.gear === true }, checkUpdates: settings.checkUpdates !== false, ...(updates.state ? { update: updates.state } : {}) };
+  return { ...vm, mapState: icons?.mapState ?? 'loading', notices, ...(logPath ? { logPath } : {}), needsLog: !logPath, watching: !!settings.pobFile, hasCharacter: !!snapshot() || !!settings.notMine?.length, ...(logPath && logState.active !== undefined ? { logCharacter: logState.active } : {}), guideImported: !!guide && importedKeys.has(guide.key), appVersion: app.getVersion(), showAll: { gems: settings.showAll?.gems === true, gear: settings.showAll?.gear === true }, checkUpdates: settings.checkUpdates !== false, ...(updates.state ? { update: updates.state } : {}) };
 }
 
 // The installed app downloads and installs updates itself (electron-updater, this repo's GitHub releases).
@@ -144,6 +145,7 @@ function currentState() {
     snap: snapshot(),
     log: logPath ? logState : undefined,
     tree: icons?.passives,
+    map: icons?.treeMap,
     sourceFile: settings.pobFile,
     sourceFileModifiedAt: pobSavedAt,
   });
@@ -325,6 +327,8 @@ function handle(channel: string, fn: (arg: unknown) => unknown) {
 
 function registerIpc() {
   handle('state:get', () => view());
+  // Large and the same until a game patch, so it isn't part of every state.
+  handle('tree:map', () => icons?.treeMap ?? null);
   handle('snapshot:paste', (code) => {
     const c = str(code, 4 * 1024 * 1024);
     return c ? bindSnapshot(c) : { error: 'not a valid PoB code' };

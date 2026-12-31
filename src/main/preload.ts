@@ -3,6 +3,7 @@ import { contextBridge, ipcRenderer } from 'electron';
 /** The only bridge from the window: fixed channels, string arguments. */
 contextBridge.exposeInMainWorld('api', {
   get: () => ipcRenderer.invoke('state:get'),
+  treeMap: () => ipcRenderer.invoke('tree:map'),
   paste: (code: string) => ipcRenderer.invoke('snapshot:paste', String(code)),
   maxroll: (url: string) => ipcRenderer.invoke('snapshot:maxroll', String(url)),
   pickStage: (name: string) => ipcRenderer.invoke('stage:pick', String(name)),

@@ -9,6 +9,7 @@ const INDEX: IconIndex = {
   uniques: { Testbrand: 'Art/Test/Testbrand.dds' },
 };
 
+const MAP = { nodes: [], edges: [] };
 const TREE = { nodes: [{ id: 'spells1', num: 7, name: 'Spell Damage' }] };
 
 function fakeCache(opts: { fail?: Set<string> } = {}) {
@@ -16,6 +17,7 @@ function fakeCache(opts: { fail?: Set<string> } = {}) {
   const cache: IconCache = {
     index: async () => INDEX,
     passives: async () => TREE,
+    treeMap: async () => MAP,
     png: async (dds) => {
       made.push(dds);
       return opts.fail?.has(dds) ? undefined : `/cache/v1/${dds.split('/').pop()!.toLowerCase().replace('.dds', '.png')}`;
@@ -91,6 +93,7 @@ describe('Icons', () => {
     await icons.ready;
     expect(icons.notice).toBe(ICONS_OFF);
     expect(icons.passives).toBe(TREE);
+    expect([icons.treeMap, icons.mapState]).toEqual([MAP, 'ready']);
   });
 
   it('keeps the icons when only the passives cannot be read', async () => {
@@ -98,5 +101,15 @@ describe('Icons', () => {
     await icons.ready;
     expect(icons.notice).toBeUndefined();
     expect(icons.passives).toBeUndefined();
+  });
+
+  it('says when there will be no tree map', async () => {
+    const noMap = new Icons(async () => ({ ...fakeCache().cache, treeMap: async () => { throw new Error('graph'); } }), () => {});
+    expect(noMap.mapState).toBe('loading');
+    await noMap.ready;
+    expect([noMap.mapState, noMap.passives, noMap.notice]).toEqual(['failed', TREE, undefined]);
+    const noGame = new Icons(async () => { throw new Error('no game'); }, () => {});
+    await noGame.ready;
+    expect(noGame.mapState).toBe('failed');
   });
 });

@@ -1,3 +1,4 @@
+import { guidePath, holdingNodes, type TreeMap } from './treeMap';
 import type { CharLogState, CharacterSnapshot, Guide, Stage } from './types';
 
 /** A passive from the game's own table. `num`: the id PoB uses. `start`: a class or ascendancy start, never a point spent. */
@@ -8,8 +9,11 @@ export interface PassiveRef { id: string; name?: string }
 
 /** What this stage says about each node:
  *  `missing`: in the stage, not taken. `offGuide`: taken, in no stage. `ahead`: taken, only in a later stage.
- *  `refund`: taken, in an earlier stage only. */
-export interface PassiveLists { missing: PassiveRef[]; offGuide: PassiveRef[]; ahead: PassiveRef[]; refund: PassiveRef[] }
+ *  `refund`: taken, in an earlier stage only.
+ *  `link`: taken and in no stage from here on, but guide nodes would be cut off without it. */
+export interface PassiveLists { missing: PassiveRef[]; offGuide: PassiveRef[]; ahead: PassiveRef[]; refund: PassiveRef[]; link: PassiveRef[] }
+/** For the map. `gap`: untaken nodes the guide leaves out but its path needs. `next`: what a point can go to now. */
+export interface PassivePath { taken: string[]; gap: PassiveRef[]; next: PassiveRef[] }
 
 /** `allocated`: how many PoB has, when which ones is unknown.
  *  `incomplete`: some taken nodes may be unknown, so no node is called missing. 'sync': a PoB character would fill them in;
@@ -22,6 +26,7 @@ export interface PassiveResult extends Partial<PassiveLists> {
   incomplete?: 'sync' | 'game-files';
   /** The guide's class, when the character is another one: nothing is compared then. */
   otherClass?: string;
+  path?: PassivePath;
 }
 
 export interface PassiveInput {
@@ -35,10 +40,11 @@ export interface PassiveInput {
   /** Names from the game log, by node id. */
   names?: Record<string, string>;
   tree?: PassiveTree;
+  map?: TreeMap;
 }
 
 /** Nodes nobody spends a point on: ascendancy starts, and campaign quest rewards shown on the tree. */
-const FREE = /^Ascendancy.*Start$|^QuestFlagReward/;
+const FREE = /^Ascendancy.*Start_*$|^QuestFlagReward/;
 const isAscendancy = (id: string) => id.startsWith('Ascendancy');
 
 const CLASSES = new Set(['Warrior', 'Marauder', 'Ranger', 'Huntress', 'Witch', 'Sorceress', 'Mercenary', 'Duelist', 'Monk', 'Shadow', 'Druid', 'Templar']);
@@ -76,22 +82,27 @@ export function takenPassives({ char, snap, since, tree }: PassiveInput): { ids:
 }
 
 /** The game's markup in names: "[Jewel] Socket" and "[Jewel|Jewel] Socket" → "Jewel Socket". */
-const plain = (name: string) => name.replace(/\[(?:[^\]|]*\|)?([^\]]*)\]/g, '$1');
+export const plainName = (name: string) => name.replace(/\[(?:[^\]|]*\|)?([^\]]*)\]/g, '$1');
 
 export function comparePassives(stage: Stage, input: PassiveInput = {}): PassiveResult {
-  const { guide, char, snap, since, names, tree } = input;
+  const { guide, char, snap, since, names, tree, map } = input;
   const total = stage.passives.length;
   const { ids, known, incomplete } = takenPassives(input);
-  // PoB's count includes the class start.
-  if (!known) return { total, ...(snap?.treeNodeCount ? { allocated: snap.treeNodeCount - 1 } : {}) };
-
-  const other = otherClass(guide, char?.className ?? snap?.className, ids);
-  if (other) return { total, otherClass: other };
-
   const ref = (id: string): PassiveRef => {
     const name = (tree && indexTree(tree).byId.get(id)?.name) || (names && Object.hasOwn(names, id) ? names[id] : undefined);
-    return name ? { id, name: plain(name) } : { id };
+    return name ? { id, name: plainName(name) } : { id };
   };
+  const path = (taken: Set<string>): { path?: PassivePath } => {
+    if (!map) return {};
+    const { gap, next } = guidePath(stage, taken, map, !!snap?.ascendClassName);
+    // With an incomplete check, a "next" node may be taken already.
+    return { path: { taken: [...taken], gap: gap.map(ref), next: incomplete && known ? [] : next.map(ref) } };
+  };
+  // PoB's count includes the class start.
+  if (!known) return { total, ...(snap?.treeNodeCount ? { allocated: snap.treeNodeCount - 1 } : {}), ...path(ids) };
+  const other = otherClass(guide, char?.className ?? snap?.className, ids);
+  if (other) return { total, otherClass: other, ...path(new Set()) };
+
   const stages = guide?.stages ?? [stage];
   const at = stages.findIndex((s) => s.file === stage.file);
   const inStages = (list: Stage[]) => new Set(list.flatMap((s) => s.passives));
@@ -101,18 +112,24 @@ export function comparePassives(stage: Stage, input: PassiveInput = {}): Passive
   // A guide that never mentions the ascendancy says nothing about the points spent there.
   const guideAscends = stages.some((s) => s.passives.some(isAscendancy));
 
-  const lists: PassiveLists = { missing: [], offGuide: [], ahead: [], refund: [] };
+  const lists: PassiveLists = { missing: [], offGuide: [], ahead: [], refund: [], link: [] };
   if (!incomplete) lists.missing = stage.passives.filter((id) => !ids.has(id)).map(ref);
+  const extra: string[] = [];
   for (const id of ids) {
     if (now.has(id) || (isAscendancy(id) && !guideAscends)) continue;
-    (later.has(id) ? lists.ahead : earlier.has(id) ? lists.refund : lists.offGuide).push(ref(id));
+    if (later.has(id)) lists.ahead.push(ref(id));
+    else extra.push(id);
   }
+  // Unknown nodes would make the tree look cut already: count the stage's as taken then.
+  const held = new Set(map ? holdingNodes(stage, incomplete ? new Set([...ids, ...now]) : ids, extra, new Set([...now, ...later]), map) : []);
+  for (const id of extra) (held.has(id) ? lists.link : earlier.has(id) ? lists.refund : lists.offGuide).push(ref(id));
   return {
     total,
     taken: stage.passives.filter((id) => ids.has(id)).length,
     ...lists,
     ...(char && since ? { since } : {}),
     ...(incomplete ? { incomplete } : {}),
+    ...path(ids),
   };
 }
 

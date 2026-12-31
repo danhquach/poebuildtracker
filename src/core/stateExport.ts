@@ -2,6 +2,7 @@ import type { GearResult, GemResult } from './compare';
 import { evaluate } from './evaluate';
 import { gemFamily, gemName, maxGemLevel, minionName } from './gems';
 import type { PassiveRef, PassiveTree } from './passives';
+import type { TreeMap } from './treeMap';
 import type { CharacterSnapshot, Guide, LogState, Stage } from './types';
 
 /** Fields may be added freely; renaming or removing one needs a new version. */
@@ -21,6 +22,7 @@ export interface StateInput {
   snap?: CharacterSnapshot;
   log?: LogState;
   tree?: PassiveTree;
+  map?: TreeMap;
   sourceFile?: string;
   sourceFileModifiedAt?: string;
 }
@@ -119,7 +121,7 @@ function gearRows(gear: GearResult[], snap: CharacterSnapshot) {
 /** What `state.json` holds, without `exportedAt`. Unknown values are null, never 0 or a guess. */
 export function buildState(o: StateInput) {
   const { guide, stage, snap, log } = o;
-  const e = evaluate(stage, snap, log, { ...(guide ? { guide } : {}), ...(o.tree ? { tree: o.tree } : {}) });
+  const e = evaluate(stage, snap, log, { ...(guide ? { guide } : {}), ...(o.tree ? { tree: o.tree } : {}), ...(o.map ? { map: o.map } : {}) });
   // On a class mismatch the snapshot is another character's: only what the log says is about this one.
   const own = e.warning === 'class-mismatch' ? undefined : snap;
   const level = Math.max(own?.level || 0, e.char?.level ?? 0) || null;
@@ -150,6 +152,7 @@ export function buildState(o: StateInput) {
       offGuide: passiveRows(e.passives?.offGuide),
       ahead: passiveRows(e.passives?.ahead),
       toRefund: passiveRows(e.passives?.refund),
+      linking: passiveRows(e.passives?.link),
     },
     nextSteps: e.steps.map(({ step, kind, gear }, i) => ({
       rank: i + 1,
