@@ -24,11 +24,14 @@ export interface CharacterSnapshot {
   league?: string;
   items: Record<string, CharItem>;
   treeNodeCount: number;
+  /** The allocated nodes, by PoB's numeric ids. Snapshots saved by older app versions have none. */
+  treeNodes?: number[];
   looksLikeGuide: boolean;
   takenAt: string;
 }
 
-export interface CharLogState { name: string; className: string; level: number; passives: Set<string>; leveledAt: string }
+/** `refunded`: passives last seen unallocated. `whole`: every level-up since level 2 is in the log, so `passives` is everything they have. */
+export interface CharLogState { name: string; className: string; level: number; passives: Set<string>; refunded: Set<string>; whole: boolean; leveledAt: string }
 export interface LogState {
   chars: Record<string, CharLogState>;
   /** Known other players: seen joining or leaving the area, or marked "Not me". Their level-ups are ignored. */
@@ -36,6 +39,10 @@ export interface LogState {
   active?: string;
   /** The game was at the login or character screen since the last level-up, so another character may be playing. */
   atSelect?: boolean;
+  /** Passive events since then: they go to whoever levels up next. `changed`: the event changed the active character's passives. */
+  sinceSelect?: { id: string; on: boolean; changed: boolean }[];
+  /** The names the log gives passives, by id. */
+  passiveNames: Record<string, string>;
   act?: number;
   zone?: string;
   loadedGuideFile?: string;

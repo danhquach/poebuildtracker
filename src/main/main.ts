@@ -45,7 +45,7 @@ interface Settings {
 interface Snapshots { byChar: Record<string, CharacterSnapshot>; last?: string }
 interface SavedLog { version?: number; path: string; offset: number; state: LogState }
 /** Raise it when the log is read differently: a state saved by an older version is then rebuilt from the whole log. */
-const LOG_VERSION = 2;
+const LOG_VERSION = 3;
 
 const MAX_POB_FILE = 4 * 1024 * 1024;
 const POLL_MS = 2000;
@@ -116,6 +116,7 @@ function view(): WindowView {
     ...(settings.pobFile ? { pobFile: settings.pobFile } : {}),
     ...(loadedAt ? { guideLoadedAt: loadedAt } : {}),
     ...(icons ? { icons } : {}),
+    ...(icons?.passives ? { tree: icons.passives } : {}),
   });
   const notices = [...(logError ? [logError] : []), ...(pobError ? [pobError] : []), ...(icons?.notice ? [icons.notice] : []), ...vm.notices];
   return { ...vm, notices, ...(logPath ? { logPath } : {}), needsLog: !logPath, watching: !!settings.pobFile, hasCharacter: !!snapshot() || !!settings.notMine?.length, ...(logPath && logState.active !== undefined ? { logCharacter: logState.active } : {}), guideImported: !!guide && importedKeys.has(guide.key), appVersion: app.getVersion(), showAll: { gems: settings.showAll?.gems === true, gear: settings.showAll?.gear === true }, checkUpdates: settings.checkUpdates !== false, ...(updates.state ? { update: updates.state } : {}) };
@@ -142,6 +143,7 @@ function currentState() {
     stage,
     snap: snapshot(),
     log: logPath ? logState : undefined,
+    tree: icons?.passives,
     sourceFile: settings.pobFile,
     sourceFileModifiedAt: pobSavedAt,
   });

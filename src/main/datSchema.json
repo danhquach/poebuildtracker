@@ -1,5 +1,5 @@
 {
- "createdAt": "2026-12-14T23:08:50.000Z",
+ "createdAt": "2026-12-23T12:00:14.000Z",
  "tables": {
   "BaseItemTypes": [
    {
@@ -657,6 +657,420 @@
    {
     "name": "Inflection",
     "type": "string"
+   }
+  ],
+  "PassiveSkills": [
+   {
+    "name": "Id",
+    "type": "string"
+   },
+   {
+    "name": "Icon_DDSFile",
+    "type": "string"
+   },
+   {
+    "name": "Stats",
+    "type": "foreignrow",
+    "array": true
+   },
+   {
+    "name": "Stat1Value",
+    "type": "i32"
+   },
+   {
+    "name": "Stat2Value",
+    "type": "i32"
+   },
+   {
+    "name": "Stat3Value",
+    "type": "i32"
+   },
+   {
+    "name": "Stat4Value",
+    "type": "i32"
+   },
+   {
+    "name": "PassiveSkillGraphId",
+    "type": "u16"
+   },
+   {
+    "name": "Name",
+    "type": "string"
+   },
+   {
+    "name": "Characters",
+    "type": "foreignrow",
+    "array": true
+   },
+   {
+    "name": "IsKeystone",
+    "type": "bool"
+   },
+   {
+    "name": "IsNotable",
+    "type": "bool"
+   },
+   {
+    "name": "FlavourText",
+    "type": "string"
+   },
+   {
+    "name": "IsJustIcon",
+    "type": "bool"
+   },
+   {
+    "name": "AchievementItem",
+    "type": "foreignrow"
+   },
+   {
+    "name": "IsJewelSocket",
+    "type": "bool"
+   },
+   {
+    "name": "Ascendancy",
+    "type": "foreignrow"
+   },
+   {
+    "name": "IsAscendancyStartingNode",
+    "type": "bool"
+   },
+   {
+    "name": "SkillPointsGranted",
+    "type": "i32"
+   },
+   {
+    "name": "IsMultipleChoice",
+    "type": "bool"
+   },
+   {
+    "name": "IsMultipleChoiceOption",
+    "type": "bool"
+   },
+   {
+    "name": "Stat5Value",
+    "type": "i32"
+   },
+   {
+    "name": "PassiveSkillBuffs",
+    "type": "foreignrow",
+    "array": true
+   },
+   {
+    "name": "IsAnointmentOnly",
+    "type": "bool"
+   },
+   {
+    "name": null,
+    "type": "i32"
+   },
+   {
+    "name": "IsExpansion",
+    "type": "bool"
+   },
+   {
+    "name": "IsProxyPassive",
+    "type": "bool"
+   },
+   {
+    "name": "SkillType",
+    "type": "enumrow"
+   },
+   {
+    "name": "MasteryGroup",
+    "type": "foreignrow"
+   },
+   {
+    "name": "Group",
+    "type": "foreignrow"
+   },
+   {
+    "name": "SoundEffect",
+    "type": "foreignrow"
+   },
+   {
+    "name": "AtlasNodeGroup",
+    "type": "string"
+   },
+   {
+    "name": null,
+    "type": "i32"
+   },
+   {
+    "name": null,
+    "type": "i32"
+   },
+   {
+    "name": null,
+    "type": "i32"
+   },
+   {
+    "name": null,
+    "type": "i32"
+   },
+   {
+    "name": null,
+    "type": "i32"
+   },
+   {
+    "name": null,
+    "type": "bool"
+   },
+   {
+    "name": null,
+    "type": "foreignrow",
+    "array": true
+   },
+   {
+    "name": null,
+    "type": "i32"
+   },
+   {
+    "name": null,
+    "type": "foreignrow",
+    "array": true
+   },
+   {
+    "name": null,
+    "type": "bool"
+   },
+   {
+    "name": "AudioEvent",
+    "type": "foreignrow"
+   },
+   {
+    "name": null,
+    "type": "bool"
+   },
+   {
+    "name": "IsAttribute",
+    "type": "bool"
+   },
+   {
+    "name": "AtlasSubTree",
+    "type": "foreignrow"
+   },
+   {
+    "name": "IsRootOfAtlasTree",
+    "type": "bool"
+   },
+   {
+    "name": "GrantedSkill",
+    "type": "foreignrow"
+   },
+   {
+    "name": "WeaponPointsGranted",
+    "type": "i32"
+   },
+   {
+    "name": "IsFree",
+    "type": "bool"
+   },
+   {
+    "name": "HideConnection",
+    "type": "bool"
+   },
+   {
+    "name": "UnlockedBy",
+    "type": "row",
+    "array": true
+   },
+   {
+    "name": "VisibleForAscendancy",
+    "type": "foreignrow"
+   },
+   {
+    "name": null,
+    "type": "bool"
+   },
+   {
+    "name": "NodeFrameArt",
+    "type": "foreignrow"
+   },
+   {
+    "name": null,
+    "type": "bool"
+   },
+   {
+    "name": null,
+    "type": "i32"
+   },
+   {
+    "name": null,
+    "type": "bool"
+   },
+   {
+    "name": "BrequelTree",
+    "type": "foreignrow"
+   },
+   {
+    "name": null,
+    "type": "i32"
+   },
+   {
+    "name": null,
+    "type": "bool"
+   },
+   {
+    "name": "Stat6Value",
+    "type": "i32"
+   },
+   {
+    "name": "Stat7Value",
+    "type": "i32"
+   },
+   {
+    "name": null,
+    "type": "i32"
+   },
+   {
+    "name": null,
+    "type": "i32"
+   },
+   {
+    "name": "VariantType",
+    "type": "foreignrow"
+   },
+   {
+    "name": null,
+    "type": "i32"
+   },
+   {
+    "name": "QuestFlag",
+    "type": "foreignrow"
+   },
+   {
+    "name": "Requirement",
+    "type": "foreignrow"
+   },
+   {
+    "name": null,
+    "type": "bool"
+   },
+   {
+    "name": null,
+    "type": "bool"
+   },
+   {
+    "name": null,
+    "type": "bool"
+   },
+   {
+    "name": "GrantedItem",
+    "type": "foreignrow"
+   },
+   {
+    "name": null,
+    "type": "bool"
+   },
+   {
+    "name": null,
+    "type": "bool"
+   },
+   {
+    "name": null,
+    "type": "string"
+   }
+  ],
+  "PassiveSkillTrees": [
+   {
+    "name": "Id",
+    "type": "string"
+   },
+   {
+    "name": "PassiveSkillGraph",
+    "type": "string"
+   },
+   {
+    "name": null,
+    "type": "i32"
+   },
+   {
+    "name": null,
+    "type": "f32"
+   },
+   {
+    "name": null,
+    "type": "f32"
+   },
+   {
+    "name": null,
+    "type": "f32"
+   },
+   {
+    "name": null,
+    "type": "bool"
+   },
+   {
+    "name": null,
+    "type": "bool"
+   },
+   {
+    "name": null,
+    "type": "bool"
+   },
+   {
+    "name": null,
+    "type": "bool"
+   },
+   {
+    "name": null,
+    "type": "bool"
+   },
+   {
+    "name": null,
+    "type": "bool"
+   },
+   {
+    "name": null,
+    "type": "bool"
+   },
+   {
+    "name": null,
+    "type": "bool"
+   },
+   {
+    "name": null,
+    "type": "bool"
+   },
+   {
+    "name": null,
+    "type": "bool"
+   },
+   {
+    "name": null,
+    "type": "bool"
+   },
+   {
+    "name": "Name",
+    "type": "foreignrow"
+   },
+   {
+    "name": "UIArt",
+    "type": "foreignrow"
+   },
+   {
+    "name": null,
+    "type": "foreignrow"
+   },
+   {
+    "name": null,
+    "type": "foreignrow"
+   },
+   {
+    "name": null,
+    "type": "f32"
+   },
+   {
+    "name": null,
+    "type": "f32"
+   },
+   {
+    "name": null,
+    "type": "f32"
+   },
+   {
+    "name": null,
+    "type": "bool"
    }
   ]
  }

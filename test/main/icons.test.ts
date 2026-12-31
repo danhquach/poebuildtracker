@@ -9,10 +9,13 @@ const INDEX: IconIndex = {
   uniques: { Testbrand: 'Art/Test/Testbrand.dds' },
 };
 
+const TREE = { nodes: [{ id: 'spells1', num: 7, name: 'Spell Damage' }] };
+
 function fakeCache(opts: { fail?: Set<string> } = {}) {
   const made: string[] = [];
   const cache: IconCache = {
     index: async () => INDEX,
+    passives: async () => TREE,
     png: async (dds) => {
       made.push(dds);
       return opts.fail?.has(dds) ? undefined : `/cache/v1/${dds.split('/').pop()!.toLowerCase().replace('.dds', '.png')}`;
@@ -84,8 +87,16 @@ describe('Icons', () => {
   });
 
   it('turns icons off when the index cannot be built (a patch changed a table)', async () => {
-    const icons = new Icons(async () => ({ index: async () => { throw new Error('schema'); }, png: async () => undefined }), () => {});
+    const icons = new Icons(async () => ({ ...fakeCache().cache, index: async () => { throw new Error('schema'); } }), () => {});
     await icons.ready;
     expect(icons.notice).toBe(ICONS_OFF);
+    expect(icons.passives).toBe(TREE);
+  });
+
+  it('keeps the icons when only the passives cannot be read', async () => {
+    const icons = new Icons(async () => ({ ...fakeCache().cache, passives: async () => { throw new Error('schema'); } }), () => {});
+    await icons.ready;
+    expect(icons.notice).toBeUndefined();
+    expect(icons.passives).toBeUndefined();
   });
 });

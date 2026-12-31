@@ -1,4 +1,5 @@
-import { byNeed, lowMods, type GearResult, type GemResult, type PassiveResult } from './compare';
+import { byNeed, lowMods, type GearResult, type GemResult } from './compare';
+import { passiveNames, type PassiveResult } from './passives';
 
 /** `detail`: a note under the step. `have`: the guide mods the item already has. `low`: those below the guide's value. `mods`: the guide mods to chase, one per line. `brief`: `detail` in a few words, for the window. `later`: an upcoming step. */
 export interface Step { text: string; detail?: string; brief?: string; have?: string[]; low?: string[]; mods?: { label: 'missing' | 'needs'; list: string[] }; later?: boolean }
@@ -31,7 +32,7 @@ function gearStep(r: GearResult): Step {
   return { text, ...(detail ? { detail } : {}), ...(have.length ? { have } : {}), ...(low.length ? { low } : {}), ...(mods ? { mods } : {}) };
 }
 
-/** Order: missing skills (with their supports), missing supports of owned skills, gear below 50% usable now (lowest first), passives not taken, then
+/** Order: missing skills (with their supports), missing supports of owned skills, passives to refund, gear below 50% usable now (lowest first), passives not taken, then
  *  everything the character's level still gates, by level. */
 export function stepInfos(gems: GemResult[], gear: GearResult[], passives: PassiveResult): StepInfo[] {
   const out: StepInfo[] = [];
@@ -50,10 +51,15 @@ export function stepInfos(gems: GemResult[], gear: GearResult[], passives: Passi
     if (g.status !== 'missing') for (const s of g.supports)
       if (s.status === 'missing') out.push({ kind: 'gem', gem: g.skill, step: { text: `Add ${s.name} to ${g.name}`, ...(s.levelMin !== undefined ? { detail: `guide: from character level ${s.levelMin}` } : {}) } });
 
+  const passive = (step: Step) => out.push({ kind: 'passive', step });
+  const { offGuide = [], refund = [], missing = [] } = passives;
+  if (offGuide.length) passive({ text: `Refund ${passiveNames(offGuide)}`, detail: offGuide.length === 1 ? 'passive not in the guide' : `${offGuide.length} passives not in the guide` });
+  if (refund.length) passive({ text: `Refund ${passiveNames(refund)}`, detail: `the guide drops ${refund.length === 1 ? 'this passive' : `these ${refund.length} passives`} by this stage` });
+
   const low = gear.filter((r) => r.pct < 50).sort(byNeed);
   for (const r of low) if (r.upcoming === undefined) out.push({ kind: 'gear', gear: r, step: gearStep(r) });
 
-  if (passives.notTaken) out.push({ kind: 'passive', step: { text: `${passives.notTaken} guide passive nodes not taken` } });
+  if (missing.length) passive({ text: `${missing.length} guide passive ${missing.length === 1 ? 'node' : 'nodes'} not taken`, ...(missing.some((n) => n.name) ? { detail: passiveNames(missing) } : {}) });
 
   for (const g of gems) {
     if (g.status === 'upcoming') later(g.name, g.levelMin!, { gem: g.skill });

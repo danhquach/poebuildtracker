@@ -13,8 +13,6 @@ export interface GemResult { skill: string; name: string; status: GemStatus; lev
 /** `estimated`: PoB didn't save the roll, so `yours` is the middle of its range. */
 export interface ModMatch { guide: string; yours?: string; pct: number; estimated?: true }
 export interface GearResult { slot: string; want: string; have?: string; from?: string; baseMatch: boolean; pct: number; missing: string[]; matched: string[]; mods: ModMatch[]; modsTotal: number; unique: boolean; upcoming?: number; next: boolean }
-/** `allocated`: with no log data, the PoB tree count − 1 (the class start node), shown as "allocated (from PoB)". */
-export interface PassiveResult { taken?: number; total: number; notTaken?: number; since?: string; allocated?: number }
 
 /** 'have' if the group holds the family at the same or a higher tier, 'upgrade' if only lower, else undefined. */
 function inGroup(id: string, group: string[]): 'have' | 'upgrade' | undefined {
@@ -246,15 +244,6 @@ export function compareGear(stage: Stage, snap: CharacterSnapshot, level = snap.
   const [next] = rows.filter((r) => r.upcoming === undefined && r.pct < 100).sort(byNeed);
   if (next) next.next = true;
   return rows;
-}
-
-/** `since`: when the log starts; allocations before that aren't in the log. `treeNodeCount`: the snapshot's, used when there's no log data. */
-export function comparePassives(stage: Stage, log?: CharLogState, opts: { since?: string; treeNodeCount?: number } = {}): PassiveResult {
-  const { since, treeNodeCount } = opts;
-  const total = stage.passives.length;
-  if (!log) return { total, ...(treeNodeCount ? { allocated: treeNodeCount - 1 } : {}) };
-  const taken = stage.passives.filter((p) => log.passives.has(p)).length;
-  return { taken, total, notTaken: total - taken, ...(since ? { since } : {}) };
 }
 
 /** Review Focus 3: a snapshot of another class, or a character that leveled since the paste.

@@ -1,6 +1,7 @@
-import type { GearResult, GemResult, PassiveResult, SupportResult } from '../core/compare';
+import type { GearResult, GemResult, SupportResult } from '../core/compare';
 import { evaluate, type Warning } from '../core/evaluate';
 import type { Step } from '../core/nextSteps';
+import { groupPassives, type PassiveGroup, type PassiveLists, type PassiveResult, type PassiveTree } from '../core/passives';
 import type { CharacterSnapshot, Guide, LogState, Stage } from '../core/types';
 import { guideTitle } from './format';
 
@@ -12,8 +13,11 @@ export interface IconLookup {
   item(base: string | undefined, unique?: string): string | undefined;
 }
 export type GemView = Omit<GemResult, 'supports'> & { icon?: string; supports: (SupportResult & { icon?: string })[] };
-/** `goto`: the board row the step is about, "gem:<skill id>" or "gear:<slot>". */
+/** `goto`: the board row the step is about, "gem:<skill id>" or "gear:<slot>", or "passives" for the passives window. */
 export type StepView = Step & { goto?: string };
+/** One list in the passives window. */
+export interface PassiveListView { status: keyof PassiveLists; title: string; hint: string; count: number; rows: PassiveGroup[] }
+export interface PassivesView { note?: string; lists: PassiveListView[] }
 export type GearView = GearResult & { wantIcon?: string; haveIcon?: string };
 
 /** Everything the window draws; built in the main process and sent over IPC. */
@@ -30,6 +34,7 @@ export interface ViewModel {
   gems: GemView[];
   gear: GearView[];
   passivesLine: string;
+  passives?: PassivesView;
   nextSteps: StepView[];
   notices: string[];
 }
@@ -49,11 +54,35 @@ export function age(fromIso: string, now: Date): string {
 function passivesLine(p: PassiveResult | undefined): string {
   if (!p) return '';
   if (p.taken !== undefined) {
-    const since = p.since ? ` · counted from the log since ${p.since}` : '';
-    return `PASSIVES ${p.taken} / ${p.total} guide nodes (follow in-game planner)${since}`;
+    const parts = [
+      `PASSIVES ${p.incomplete ? 'at least ' : ''}${p.taken} / ${p.total} guide nodes`,
+      ...(p.offGuide?.length ? [`${p.offGuide.length} off the guide`] : []),
+      ...(p.refund?.length ? [`${p.refund.length} to refund`] : []),
+      ...(p.ahead?.length ? [`${p.ahead.length} ahead`] : []),
+      ...(p.incomplete ? [`check incomplete${p.since ? ` (log since ${p.since})` : ''}`] : []),
+    ];
+    return parts.join(' · ');
   }
+  if (p.otherClass) return `PASSIVES not compared: the guide is for a ${p.otherClass}`;
   if (p.allocated !== undefined) return `PASSIVES ${p.allocated} allocated (from PoB) · ${p.total} guide nodes`;
   return `PASSIVES ${p.total} guide nodes`;
+}
+
+const LISTS: [keyof PassiveLists, string, string][] = [
+  ['offGuide', 'Off the guide', 'No stage from here on uses these: refund them.'],
+  ['refund', 'To refund', 'An earlier stage used these, and the guide drops them by this stage.'],
+  ['missing', 'To take', 'In this stage and not taken yet.'],
+  ['ahead', 'Ahead', 'Taken early: a later stage uses these.'],
+];
+const INCOMPLETE = {
+  sync: "This check is incomplete: some passives were taken before the game log starts. Sync your character from PoB to fill them in. Until then, nodes you haven't taken aren't listed.",
+  'game-files': "This check is incomplete: some passives were taken before the game log starts, and your PoB nodes couldn't all be looked up in the game files. Nodes you haven't taken aren't listed.",
+};
+
+function passivesView(p: PassiveResult | undefined): PassivesView | undefined {
+  if (p?.taken === undefined) return undefined;
+  const lists = LISTS.map(([status, title, hint]) => ({ status, title, hint, count: p[status]?.length ?? 0, rows: groupPassives(p[status] ?? []) }));
+  return { ...(p.incomplete ? { note: INCOMPLETE[p.incomplete] } : {}), lists: lists.filter((l) => l.count) };
 }
 
 const withIcon = <T>(row: T, key: string, url: string | undefined): T => (url ? { ...row, [key]: url } : row);
@@ -79,10 +108,11 @@ export function buildViewModel(
   stage: Stage | undefined,
   snap: CharacterSnapshot | undefined,
   log: LogState | undefined,
-  opts: { guides?: Guide[]; now?: Date; pobFile?: string; guideLoadedAt?: string; icons?: IconLookup } = {},
+  opts: { guides?: Guide[]; now?: Date; pobFile?: string; guideLoadedAt?: string; icons?: IconLookup; tree?: PassiveTree } = {},
 ): ViewModel {
   const now = opts.now ?? new Date();
-  const { char, warning, compared, gems, gear, passives, steps } = evaluate(stage, snap, log);
+  const { char, warning, compared, gems, gear, passives, steps } = evaluate(stage, snap, log, { ...(guide ? { guide } : {}), ...(opts.tree ? { tree: opts.tree } : {}) });
+  const passiveLists = passivesView(passives);
 
   const who = char ? [char.name, `${char.className} Lv ${char.level}`] : snap ? [`${snap.className} Lv ${snap.level}`] : [];
   const where = [log?.act !== undefined ? `Act ${log.act}` : undefined, log?.zone].filter((x): x is string => !!x);
@@ -107,7 +137,8 @@ export function buildViewModel(
     gems: withGemIcons(gems, opts.icons),
     gear: compared ? withGearIcons(gear, stage!, snap!, opts.icons) : gear,
     passivesLine: passivesLine(passives),
-    nextSteps: steps.map(({ step, gear: row, gem }) => (row ? { ...step, goto: `gear:${row.slot}` } : gem ? { ...step, goto: `gem:${gem}` } : step)),
+    ...(passiveLists ? { passives: passiveLists } : {}),
+    nextSteps: steps.map(({ step, kind, gear: row, gem }) => (kind === 'passive' ? { ...step, goto: 'passives' } : row ? { ...step, goto: `gear:${row.slot}` } : gem ? { ...step, goto: `gem:${gem}` } : step)),
     notices: (guide?.skipped ?? []).map((p) => `Skipped ${p.split(/[\\/]/).pop()}: not a valid .build file`),
   };
 }

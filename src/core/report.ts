@@ -60,7 +60,7 @@ export function buildReport({ description, state, notices, mine, others }: Repor
     notices: notices.map(clean),
     guide: g && { name: clean(g.name), stage: g.stage === null ? null : clean(g.stage) },
     character: { class: c.class, ascendancy: c.ascendancy, level: c.level },
-    passives: state.passives,
+    passives: { matched: state.passives.matched, guideTotal: state.passives.guideTotal, complete: state.passives.complete },
     ...deepCut({ nextSteps: state.nextSteps, gems: state.gems, gear: state.gear }),
   };
   const line = text.replace(/\s+/g, ' ');

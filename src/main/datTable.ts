@@ -17,6 +17,9 @@ export interface DatTable {
   /** Row numbers in the referenced table; null where the row points nowhere. */
   keys(column: string): (number | null)[];
   bools(column: string): boolean[];
+  ints(column: string): number[];
+  /** How many entries each row's array holds. */
+  counts(column: string): number[];
 }
 
 function columnSize(c: DatColumn): number {
@@ -55,9 +58,9 @@ export function readDat(name: TableName, bytes: Uint8Array, columns: DatColumn[]
   }
   if (rowCount && total !== rowLength) throw new Error(`${name}: rows are ${rowLength} bytes, schema says ${total}`);
 
-  function column(col: string, types: string[]): number {
+  function column(col: string, types: string[], array = false): number {
     const found = offsets.get(col);
-    if (!found || found.column.array || found.column.interval || !types.includes(found.column.type)) {
+    if (!found || !!found.column.array !== array || found.column.interval || !types.includes(found.column.type)) {
       throw new Error(`${name}: no ${types.join('/')} column ${col}`);
     }
     return found.offset;
@@ -81,5 +84,11 @@ export function readDat(name: TableName, bytes: Uint8Array, columns: DatColumn[]
       return row === NULL_KEY ? null : row;
     }),
     bools: (col) => each(column(col, ['bool']), (at) => bytes[at] !== 0),
+    ints(col) {
+      const at = column(col, ['u16', 'i32']);
+      const u16 = offsets.get(col)!.column.type === 'u16';
+      return each(at, (p) => (u16 ? view.getUint16(p, true) : view.getInt32(p, true)));
+    },
+    counts: (col) => each(column(col, ['foreignrow'], true), (at) => view.getUint32(at, true)),
   };
 }
