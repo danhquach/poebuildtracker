@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { comparePassives } from '../../src/core/passives';
-import { guidePath, holdingNodes, type MapEdge, type TreeMap } from '../../src/core/treeMap';
+import { guidePath, holdingNodes, impliedNodes, type MapEdge, type TreeMap } from '../../src/core/treeMap';
 import type { CharLogState, Stage } from '../../src/core/types';
 
 /** "S-a a-b": nodes and lines; capitals S and T are class starts, "W3…" ids are ascendancy nodes. */
@@ -61,5 +61,34 @@ describe('nodes that hold the tree together', () => {
     expect(comparePassives(s, { char: char(set('xy'), false), map })).toMatchObject({ link: [{ id: 'x' }], offGuide: [{ id: 'y' }], path: { next: [] } });
     // Without the map nobody can tell.
     expect(comparePassives(s, { char: char(set('axcy')) }).link).toEqual([]);
+  });
+});
+
+describe('nodes the log and PoB miss', () => {
+  // Like the tree's attribute nodes (p, q): both lead to the branch b-c.
+  const map = makeMap('S-a a-p p-q p-m m-c q-b b-c a-y T-z');
+
+  it('a branch can only be taken through the node before it', () => {
+    expect(impliedNodes(set('amc'), ['a', 'p', 'm', 'c'], map)).toEqual(['p']);
+    // Several in a row, along the guide.
+    expect(impliedNodes(set('ac'), ['a', 'p', 'm', 'c'], map).sort()).toEqual(['m', 'p']);
+    // Off the guide, when only one node fits.
+    expect(impliedNodes(set('am'), ['a'], map)).toEqual(['p']);
+  });
+
+  it('leaves alone what is joined, what is unclear and what is not on the map', () => {
+    expect(impliedNodes(set('apmc'), ['a', 'p', 'q', 'm', 'c'], map)).toEqual([]);
+    expect(impliedNodes(set('ac'), ['a'], map)).toEqual([]);
+    expect(impliedNodes(new Set(['a', 'gone']), ['a'], map)).toEqual([]);
+    const two = makeMap('S-a a-p a-q p-b q-b');
+    expect(impliedNodes(set('ab'), ['a'], two)).toEqual([]);
+    expect(impliedNodes(set('ab'), ['a', 'q'], two)).toEqual(['q']);
+  });
+
+  it('are not called missing, next or a gap, also after a refund line in the log', () => {
+    const c: CharLogState = { name: 'CharA', className: 'Witch', level: 9, passives: set('amc'), refunded: set('p'), whole: true, leveledAt: '' };
+    const r = comparePassives(stage(['a', 'p', 'm', 'c']), { char: c, map });
+    expect(r).toMatchObject({ taken: 4, missing: [], offGuide: [], path: { gap: [], next: [] } });
+    expect(r.path!.taken).toContain('p');
   });
 });

@@ -1,4 +1,4 @@
-import { guidePath, holdingNodes, type TreeMap } from './treeMap';
+import { guidePath, holdingNodes, impliedNodes, type TreeMap } from './treeMap';
 import type { CharLogState, CharacterSnapshot, Guide, Stage } from './types';
 
 /** A passive from the game's own table. `num`: the id PoB uses. `start`: a class or ascendancy start, never a point spent. */
@@ -104,6 +104,7 @@ export function comparePassives(stage: Stage, input: PassiveInput = {}): Passive
   if (other) return { total, otherClass: other, ...path(new Set()) };
 
   const stages = guide?.stages ?? [stage];
+  if (map) for (const id of impliedNodes(ids, [...new Set([...stage.passives, ...stages.flatMap((s) => s.passives)])], map)) ids.add(id);
   const at = stages.findIndex((s) => s.file === stage.file);
   const inStages = (list: Stage[]) => new Set(list.flatMap((s) => s.passives));
   const now = new Set(stage.passives);
