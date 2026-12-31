@@ -47,7 +47,7 @@ export interface GuidePath {
 
 /** Where the class and the ascendancies in play begin. The guide doesn't name the class start: it is the one its nodes, or the
  *  taken ones, begin at. */
-function startNodes(stage: Stage, taken: Set<string>, { at, near }: MapIndex): { main: string[]; ascendancy: string[] } {
+function startNodes(stage: Pick<Stage, 'passives'>, taken: Set<string>, { at, near }: MapIndex): { main: string[]; ascendancy: string[] } {
   const starts = (id: string) => (near.get(id) ?? []).filter((n) => at.get(n)?.start);
   const all = [...taken, ...stage.passives];
   const first = all.find((id) => !at.get(id)?.asc && starts(id).length);
@@ -82,6 +82,48 @@ export function guidePath(stage: Stage, taken: Set<string>, map: TreeMap, ascend
   const inAscendancy = ascended || [...taken].some((id) => at.get(id)?.asc);
   const from = new Set([...taken, ...main, ...(inAscendancy ? ascendancy : [])]);
   return { gap, next: [...stage.passives, ...gap].filter((id) => !taken.has(id) && (near.get(id) ?? []).some((n) => from.has(n))) };
+}
+
+/** Nodes that must be taken although neither the log nor PoB has them: a taken part the start doesn't reach is joined by the
+ *  shortest way through the guide's nodes, else by one node when only one fits. Anything less certain is left out. */
+export function impliedNodes(taken: Set<string>, guide: string[], map: TreeMap): string[] {
+  const ix = indexMap(map);
+  const { at, near } = ix;
+  const { main, ascendancy } = startNodes({ passives: guide }, taken, ix);
+  const wanted = new Set(guide);
+  const members = new Set(taken);
+  const free = (id: string) => !members.has(id) && !at.get(id)?.start;
+
+  const wayBack = (part: Set<string>, joined: Set<string>): string[] => {
+    const via = new Map<string, string | undefined>([...part].map((id) => [id, undefined]));
+    for (const id of via.keys()) {
+      if (!part.has(id) && near.get(id)!.some((n) => joined.has(n))) {
+        const way: string[] = [];
+        for (let n: string | undefined = id; n !== undefined && !part.has(n); n = via.get(n)) way.push(n);
+        return way;
+      }
+      for (const n of near.get(id) ?? []) if (!via.has(n) && wanted.has(n) && free(n)) via.set(n, id);
+    }
+    const single = new Set([...part].flatMap((id) => near.get(id) ?? []).filter((n) => free(n) && near.get(n)!.some((m) => joined.has(m))));
+    return single.size === 1 ? [...single] : [];
+  };
+
+  const implied: string[] = [];
+  for (let found = true; found; ) {
+    found = false;
+    const joined = reach(ix, [...main, ...ascendancy], members);
+    const seen = new Set(joined);
+    for (const id of taken) {
+      if (seen.has(id) || !at.has(id)) continue;
+      const part = reach(ix, [id], members);
+      for (const n of part) seen.add(n);
+      const way = wayBack(part, joined);
+      for (const n of way) members.add(n);
+      implied.push(...way);
+      if (way.length) { found = true; break; }
+    }
+  }
+  return implied;
 }
 
 /** Which of `extra` can't be refunded without cutting `wanted` nodes off from the start. */
